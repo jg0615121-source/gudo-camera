@@ -1,0 +1,211 @@
+// 화면이 움직여도 처음 본 장면의 위치를 따라가는 추적기
+// 피라미드 Lucas-Kanade로 특징점을 맞추고, 전체 움직임을 이동·확대·회전 하나로 묶는다.
+function makeTracker(w, h) {
+  const LEVELS = 3, R = 4, AREA = (2 * R + 1) ** 2, TOP = LEVELS - 1;
+  const size = l => [w >> l, h >> l];
+  const buf = new Float32Array(AREA);
+
+  const soften = g => {
+    const t = new Float32Array(g.length), o = new Float32Array(g.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      t[i] = (g[x ? i - 1 : i] + 2 * g[i] + g[x < w - 1 ? i + 1 : i]) / 4;
+    }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      o[i] = (t[y ? i - w : i] + 2 * t[i] + t[y < h - 1 ? i + w : i]) / 4;
+    }
+    return o;
+  };
+  const half = (g, gw, gh) => {
+    const W = gw >> 1, H = gh >> 1, o = new Float32Array(W * H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = 2 * y * gw + 2 * x;
+      o[y * W + x] = (g[i] + g[i + 1] + g[i + gw] + g[i + gw + 1]) / 4;
+    }
+    return o;
+  };
+  const pyramid = g => {
+    const p = [soften(g)];
+    for (let l = 1; l < LEVELS; l++) p.push(half(p[l - 1], ...size(l - 1)));
+    return p;
+  };
+  const at = (g, gw, gh, x, y) => {
+    x = x < 0 ? 0 : x > gw - 1.001 ? gw - 1.001 : x;
+    y = y < 0 ? 0 : y > gh - 1.001 ? gh - 1.001 : y;
+    const x0 = x | 0, y0 = y | 0, fx = x - x0, fy = y - y0, i = y0 * gw + x0;
+    return (g[i] * (1 - fx) + g[i + 1] * fx) * (1 - fy) + (g[i + gw] * (1 - fx) + g[i + gw + 1] * fx) * fy;
+  };
+
+  // 칸마다 가장 또렷한 모서리 하나씩
+  const corners = g => {
+    const gx = new Float32Array(w * h), gy = new Float32Array(w * h), M = 6, found = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      gx[i] = (g[i + 1] - g[i - 1]) / 2;
+      gy[i] = (g[i + w] - g[i - w]) / 2;
+    }
+    const cols = Math.round(w / 17), rows = Math.round(h / 17);
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const x1 = Math.max(M, Math.round(c * w / cols)), x2 = Math.min(w - M, Math.round((c + 1) * w / cols));
+      const y1 = Math.max(M, Math.round(r * h / rows)), y2 = Math.min(h - M, Math.round((r + 1) * h / rows));
+      let best = 0, bx = 0, by = 0;
+      for (let y = y1; y < y2; y += 2) for (let x = x1; x < x2; x += 2) {
+        let a = 0, b = 0, d = 0;
+        for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) {
+          const i = (y + v) * w + x + u;
+          a += gx[i] * gx[i]; b += gx[i] * gy[i]; d += gy[i] * gy[i];
+        }
+        const e = (a + d) / 2 - Math.hypot((a - d) / 2, b);
+        if (e > best) { best = e; bx = x; by = y; }
+      }
+      if (best) found.push({ x: bx, y: by, e: best });
+    }
+    const top = Math.max(...found.map(f => f.e), 0);
+    return found.filter(f => f.e > Math.max(60, top * .01));
+  };
+
+  // 기준 장면: 특징점마다 단계별 조각과 기울기를 미리 계산
+  const makeKey = pyr => ({
+    pyr,
+    pts: corners(pyr[0]).map(({ x, y }) => ({
+      x, y,
+      lv: pyr.map((g, l) => {
+        const [gw, gh] = size(l), k = 1 << l, X = (x + .5) / k - .5, Y = (y + .5) / k - .5;
+        const t = new Float32Array(AREA), gx = new Float32Array(AREA), gy = new Float32Array(AREA);
+        let j = 0, m = 0, mx = 0, my = 0;
+        for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++, j++) {
+          t[j] = at(g, gw, gh, X + u, Y + v);
+          gx[j] = (at(g, gw, gh, X + u + 1, Y + v) - at(g, gw, gh, X + u - 1, Y + v)) / 2;
+          gy[j] = (at(g, gw, gh, X + u, Y + v + 1) - at(g, gw, gh, X + u, Y + v - 1)) / 2;
+          m += t[j]; mx += gx[j]; my += gy[j];
+        }
+        m /= AREA; mx /= AREA; my /= AREA;
+        let a = 0, b = 0, d = 0, tt = 0;
+        for (j = 0; j < AREA; j++) {
+          t[j] -= m; gx[j] -= mx; gy[j] -= my;
+          a += gx[j] * gx[j]; b += gx[j] * gy[j]; d += gy[j] * gy[j]; tt += t[j] * t[j];
+        }
+        const det = a * d - b * b;
+        return det > 1 ? { t, gx, gy, tt, i11: d / det, i12: -b / det, i22: a / det } : null;
+      }),
+    })),
+  });
+
+  // 튀는 점을 무시하면서 [a,b,tx,ty] 맞추기: x' = a·x − b·y + tx, y' = b·x + a·y + ty
+  const fit = (P, Q, T) => {
+    const n = P.length;
+    if (n < 6) return null;
+    const mid = v => v.sort((p, q) => p - q)[n >> 1];
+    const px = P.map(p => T[0] * p[0] - T[1] * p[1] + T[2]), py = P.map(p => T[1] * p[0] + T[0] * p[1] + T[3]);
+    T = [T[0], T[1], T[2] + mid(Q.map((q, i) => q[0] - px[i])), T[3] + mid(Q.map((q, i) => q[1] - py[i]))];
+    let good = 0;
+    for (let it = 0; it < 8; it++) {
+      const [a, b, tx, ty] = T;
+      const err = P.map((p, i) => Math.hypot(a * p[0] - b * p[1] + tx - Q[i][0], b * p[0] + a * p[1] + ty - Q[i][1]));
+      const cut = Math.max(1.2, 4.7 * 1.48 * mid([...err]));
+      let W = 0, x = 0, y = 0, X = 0, Y = 0;
+      const wt = err.map(e => e < cut ? (1 - (e / cut) ** 2) ** 2 : 0);
+      good = err.filter(e => e < 1.5).length;
+      for (let i = 0; i < n; i++) { W += wt[i]; x += wt[i] * P[i][0]; y += wt[i] * P[i][1]; X += wt[i] * Q[i][0]; Y += wt[i] * Q[i][1]; }
+      if (W < 3) return null;
+      x /= W; y /= W; X /= W; Y /= W;
+      let s = 0, A = 0, B = 0;
+      for (let i = 0; i < n; i++) {
+        const u = P[i][0] - x, v = P[i][1] - y, U = Q[i][0] - X, V = Q[i][1] - Y;
+        s += wt[i] * (u * u + v * v); A += wt[i] * (u * U + v * V); B += wt[i] * (u * V - v * U);
+      }
+      if (s < 50) return null;
+      A /= s; B /= s;
+      T = [A, B, X - (A * x - B * y), Y - (B * x + A * y)];
+    }
+    return { T, good };
+  };
+
+  const align = (key, cur, T) => {
+    let res = null;
+    for (let l = TOP; l >= 0; l--) {
+      const k = 1 << l, [gw, gh] = size(l), J = cur[l], [a, b, tx, ty] = T, P = [], Q = [];
+      for (const p of key.pts) {
+        const X = a * p.x - b * p.y + tx, Y = b * p.x + a * p.y + ty, L = p.lv[l];
+        if (!L || X < 2 || Y < 2 || X > w - 3 || Y > h - 3) continue;
+        let x = (X + .5) / k - .5, y = (Y + .5) / k - .5, m = 0;
+        const x0 = x, y0 = y;
+        for (let it = 0; it < 6; it++) {
+          let j = 0; m = 0;
+          for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++, j++) {
+            buf[j] = at(J, gw, gh, x + a * u - b * v, y + b * u + a * v);
+            m += buf[j];
+          }
+          m /= AREA;
+          let ex = 0, ey = 0;
+          for (j = 0; j < AREA; j++) { const d = buf[j] - m - L.t[j]; ex += d * L.gx[j]; ey += d * L.gy[j]; }
+          const dx = L.i11 * ex + L.i12 * ey, dy = L.i12 * ex + L.i22 * ey;
+          x -= a * dx - b * dy; y -= b * dx + a * dy;
+          if (dx * dx + dy * dy < 4e-4) break;
+        }
+        if (Math.hypot(x - x0, y - y0) > 2 * R) continue;
+        let c = 0, s = 0;
+        for (let j = 0; j < AREA; j++) { const d = buf[j] - m; c += d * L.t[j]; s += d * d; }
+        if (c < .7 * Math.sqrt(s * L.tt)) continue;
+        P.push([p.x, p.y]); Q.push([(x + .5) * k - .5, (y + .5) * k - .5]);
+      }
+      const r = fit(P, Q, T);
+      if (!r) return null;
+      const s = Math.hypot(r.T[0], r.T[1]);
+      if (s < .4 || s > 2.5) return null;
+      T = r.T; res = { T, good: r.good, seen: P.length };
+    }
+    return res.good >= 8 && res.good >= res.seen * .4 ? res : null;
+  };
+
+  // 가장 작은 화면에서 직전 장면과 비교해 크게 움직인 만큼만 먼저 찾는다
+  const nudge = (a, b) => {
+    const [gw, gh] = size(TOP);
+    let best = 1 / 0, X = 0, Y = 0;
+    for (let dy = -9; dy <= 9; dy++) for (let dx = -8; dx <= 8; dx++) {
+      let s = 0, n = 0;
+      for (let y = Math.max(0, -dy); y < Math.min(gh, gh - dy); y += 2)
+        for (let x = Math.max(0, -dx); x < Math.min(gw, gw - dx); x += 2) {
+          s += Math.abs(a[y * gw + x] - b[(y + dy) * gw + x + dx]); n++;
+        }
+      s = s / n + .03 * Math.hypot(dx, dy);
+      if (s < best) { best = s; X = dx; Y = dy; }
+    }
+    return [X * (1 << TOP), Y * (1 << TOP)];
+  };
+  const after = (B, A) => [ // A 다음 B
+    B[0] * A[0] - B[1] * A[1], B[1] * A[0] + B[0] * A[1],
+    B[0] * A[2] - B[1] * A[3] + B[2], B[1] * A[2] + B[0] * A[3] + B[3]];
+
+  let first = null, key = null, K = null, T = null, prev = null, miss = 0;
+  return {
+    start(g) {
+      const p = pyramid(g);
+      first = key = makeKey(p); K = [1, 0, 0, 0]; T = [1, 0, 0, 0]; prev = p[TOP]; miss = 0;
+      return key.pts.length >= 12;
+    },
+    step(g) {
+      const cur = pyramid(g), top = cur[TOP], [dx, dy] = nudge(prev, top);
+      prev = top;
+      let r = align(key, cur, [T[0], T[1], T[2] + dx, T[3] + dy]);
+      if (!r && (dx || dy)) r = align(key, cur, T);
+      if (!r && miss > 3) { // 놓쳤으면 처음 장면으로 돌아왔는지 본다
+        const [ex, ey] = nudge(first.pyr[TOP], top);
+        r = align(first, cur, [1, 0, ex, ey]);
+        if (r) { key = first; K = [1, 0, 0, 0]; }
+      }
+      if (!r) { miss++; return false; }
+      miss = 0; T = r.T;
+      const s = Math.hypot(T[0], T[1]);
+      const cx = T[0] * w / 2 - T[1] * h / 2 + T[2] - w / 2, cy = T[1] * w / 2 + T[0] * h / 2 + T[3] - h / 2;
+      if (r.good < key.pts.length * .45 || s > 1.4 || s < .71 || Math.hypot(cx, cy) > w * .35) {
+        const next = makeKey(cur);
+        if (next.pts.length >= 12) { K = after(T, K); key = next; T = [1, 0, 0, 0]; }
+      }
+      return true;
+    },
+    get T() { return after(T, K); },
+    get lost() { return miss > 12; },
+  };
+}
