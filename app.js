@@ -166,8 +166,8 @@ function drawZooms() {
 $('zooms').addEventListener('click', e => {
   const to = +e.target.closest('button')?.dataset.to;
   if (!to) return;
-  if (to === .5 !== wide && (to === .5 || to === 1)) changeLens(() => { wide = to === .5; });
-  else slide(to / (wide ? .5 : 1));
+  if (to === .5 !== wide) changeLens(() => { wide = to === .5; }).then(() => { if (to > 1) slide(to); }); // 1×부터는 기본 렌즈가 더 선명하다
+  else slide(wide ? 1 : to);
 });
 function slide(to) { glide = { from: zoom, to: clamp(to, 1, MAX), at: performance.now() }; }
 
