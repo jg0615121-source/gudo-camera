@@ -1,0 +1,101 @@
+iOS 18.5 (18.5 - 22F77) - com.apple.CoreSimulator.SimRuntime.iOS-18-5
+iOS 18.6 (18.6 - 22G86) - com.apple.CoreSimulator.SimRuntime.iOS-18-6
+iOS 26.0 (26.0.1 - 23A8464) - com.apple.CoreSimulator.SimRuntime.iOS-26-0
+iOS 26.1 (26.1 - 23B86) - com.apple.CoreSimulator.SimRuntime.iOS-26-1
+iOS 26.2 (26.2 - 23C54) - com.apple.CoreSimulator.SimRuntime.iOS-26-2
+15.8.3
+Apple M1 (Virtual)
+== table
+37.1 {"t":468,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+41.7 {"t":4923,"size":[393,695]}
+41.7 {"t":4925,"s":"cam|off|seek|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+42.1 {"t":4926,"on":true}
+42.5 {"t":5779,"s":"cam|off|lock|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0.67,"cost":0,"slip":4.4,"frames":2}
+58.6 {"t":22000,"s":"cam|count|seek|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0.67,"cost":20.1,"slip":1.67,"frames":230}
+58.8 {"t":22176,"s":"cam|count|seek|||false|","zoom":1,"r":0.67,"cost":22.8,"slip":1.17,"frames":231}
+64.9 {"t":28207,"s":"cam|count|lock|||false|","zoom":1,"r":0.68,"cost":35.4,"slip":0.93,"frames":294}
+67.3 {"t":30670,"s":"cam|aim|seek|||false|","zoom":1,"r":0.67,"cost":43.9,"slip":0.27,"ms":1417,"frames":302}
+67.6 {"t":30950,"s":"cam|aim|seek|맞았어요. 확대 단추를 누르세요||false|","zoom":1,"r":0.67,"cost":52,"slip":0.22,"ms":1417,"frames":304}
+72.2 {"t":35580,"s":"cam|zoom|lock|확대 중||false|","zoom":1.05,"r":0.66,"cost":43.9,"slip":0.48,"ms":1417,"frames":350}
+72.8 {"t":36198,"s":"cam|fit|lock|||false|컵- 앞쪽 오렌지- 뒤쪽 오렌지-","zoom":1.18,"r":0.64,"cost":40.1,"slip":1.91,"ms":1417,"frames":354}
+73.2 {"t":36551,"s":"cam|fit|lock|컵을 왼쪽 앞으로 조금|조금 당겨서 컵과 오렌지 2개에 집중하고, 셋이 삼각형을 이루게 놓으세요.|false|컵- 앞쪽 오렌지- 뒤쪽 오렌지-","zoom":1.18,"r":0.64,"cost":29.6,"slip":1.03,"ms":1417,"frames":356}
+77.3 {"t":40675,"s":"cam|fit|lock|뒤쪽 오렌지를 오른쪽 뒤로 조금|조금 당겨서 컵과 오렌지 2개에 집중하고, 셋이 삼각형을 이루게 놓으세요.|false|컵+ 앞쪽 오렌지- 뒤쪽 오렌지-","zoom":1.18,"r":0.63,"cost":25.1,"slip":0.84,"ms":428,"frames":392}
+79.3 {"t":42665,"ready":true}
+79.3 {"t":42667,"s":"cam|fit|lock|좋아요. 지금 찍으세요|조금 당겨서 컵과 오렌지 2개에 집중하고, 셋이 삼각형을 이루게 놓으세요.|true|컵+ 앞쪽 오렌지+ 뒤쪽 오렌지+","zoom":1.18,"r":0.63,"cost":22,"slip":1.01,"ms":476,"frames":400}
+== coffee
+93.6 {"t":373,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+96.9 {"t":3324,"size":[393,695]}
+96.9 {"t":3325,"s":"cam|off|seek|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+97.1 {"t":3326,"on":true}
+97.1 {"t":4038,"s":"cam|off|lock|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0.49,"cost":0,"slip":4.38,"frames":2}
+108.3 {"t":14917,"s":"cam|count|seek|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0.49,"cost":38.6,"slip":0.73,"frames":261}
+108.3 {"t":15032,"s":"cam|count|seek|||false|","zoom":1,"r":0.49,"cost":40.8,"slip":0.67,"frames":263}
+108.6 {"t":15509,"s":"cam|count|lock|||false|","zoom":1,"r":0.49,"cost":52.8,"slip":0.33,"frames":269}
+113.2 {"t":20097,"s":"cam|aim|seek|||false|","zoom":1,"r":0.5,"cost":35.6,"slip":0.22,"ms":911,"frames":368}
+113.2 {"t":20199,"s":"cam|aim|seek|초록 점을 가운데 원에 맞추세요||false|","zoom":1,"r":0.51,"cost":29.7,"slip":0.13,"ms":911,"frames":370}
+115.5 {"t":22490,"s":"cam|aim|lock|초록 점을 가운데 원에 맞추세요||false|","zoom":1,"r":0.51,"cost":29.3,"slip":0.48,"ms":911,"frames":424}
+116.0 {"t":22881,"s":"cam|aim|lock|맞았어요. 확대 단추를 누르세요||false|","zoom":1,"r":0.51,"cost":41.9,"slip":0.67,"ms":911,"frames":428}
+120.7 {"t":27626,"s":"cam|zoom|lock|맞았어요. 확대 단추를 누르세요||false|","zoom":1,"r":0.51,"cost":41.9,"slip":0.67,"ms":911,"frames":535}
+120.7 {"t":27697,"s":"cam|zoom|lock|확대 중||false|","zoom":1.03,"r":0.51,"cost":42.9,"slip":0.52,"ms":911,"frames":536}
+121.6 {"t":28538,"s":"cam|fit|lock|||false|컵-","zoom":1.09,"r":0.49,"cost":26.7,"slip":1.08,"ms":911,"frames":544}
+122.1 {"t":28903,"s":"cam|fit|lock|좋아요. 지금 찍으세요|조금 당겨서 컵에 집중하고, 둘레 여백을 똑같이 맞추세요.|true|컵+","zoom":1.09,"r":0.49,"cost":29.2,"slip":0.44,"ms":911,"frames":546}
+124.9 {"t":31729,"ready":true}
+127.1 {"t":34016,"s":"cam|fit|lock|||true|컵+","zoom":1.09,"r":0.49,"cost":29.9,"slip":0.35,"ms":666,"frames":658}
+128.5 {"t":35415,"s":"cam|fit|lock|그대로 들고 계세요||true|컵+","zoom":1.09,"r":0.49,"cost":29.9,"slip":0.35,"ms":666,"frames":660}
+128.9 {"t":35816,"shot":true,"ms":1860}
+128.9 {"t":35816,"s":"cam|fit|lock|||true|컵+","zoom":1.09,"r":0.49,"cost":29.9,"slip":0.35,"ms":666,"frames":663}
+129.4 {"t":36018,"s":"cam|fit|lock|좋아요. 지금 찍으세요|조금 당겨서 컵에 집중하고, 둘레 여백을 똑같이 맞추세요.|true|컵+","zoom":1.09,"r":0.52,"cost":29.9,"slip":0.48,"ms":666,"frames":664}
+131.2 {"t":37664,"photo":[3024,4032],"bytes":3423718,"info":{"model":"iPhone 15","iso":80}}
+131.3 {"t":37673,"s":"photo|off|lock|좋아요. 지금 찍으세요||false|","zoom":1.09,"r":0.51,"cost":29.1,"slip":0.06,"ms":612,"frames":672}
+133.1 {"t":39994,"open":true,"ms":2322}
+134.9 {"t":41683,"review":true,"ms":4010}
+138.4 {"t":45308,"note":"가운데 구도로 잘 담았어요."}
+144.2 {"t":50925,"shared":[["gudo_20261227_185538.jpg",3579780]],"page":"photo"}
+144.2 {"t":50987,"s":"cam|off|seek|좋아요. 지금 찍으세요||false|","zoom":1.09,"r":0,"cost":29.1,"slip":0.06,"ms":861,"frames":897}
+144.6 {"t":51356,"s":"cam|off|seek|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1.09,"r":0.45,"cost":30.7,"slip":0.27,"ms":861,"frames":898}
+154.7 {"t":61472,"s":"cam|off|far|초점이 안 맞아요. 조금 떨어지세요||false|","zoom":1.09,"r":0.45,"cost":34,"slip":0.33,"ms":861,"frames":1106}
+162.6 {"t":69558,"s":"cam|off|lock|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1.09,"r":0.47,"cost":38.9,"slip":1.57,"ms":861,"frames":1269}
+== road
+201.8 {"t":330,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+204.5 {"t":2653,"size":[393,695]}
+204.5 {"t":2653,"s":"cam|off|seek|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+204.5 {"t":2654,"on":true}
+204.6 {"t":3044,"s":"cam|off|lock|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0.58,"cost":0,"slip":4.39,"frames":2}
+216.9 {"t":15387,"s":"cam|count|seek|||false|","zoom":1,"r":0.58,"cost":39.9,"slip":0.34,"frames":302}
+217.2 {"t":15657,"s":"cam|count|lock|||false|","zoom":1,"r":0.58,"cost":38.1,"slip":0.16,"frames":306}
+228.0 {"t":26481,"s":"cam|aim|seek|||false|","zoom":1,"r":0.58,"cost":25.2,"slip":0.12,"ms":3342,"frames":547}
+228.0 {"t":26546,"s":"cam|aim|seek|초록 점을 가운데 원에 맞추세요||false|","zoom":1,"r":0.58,"cost":25.2,"slip":0.12,"ms":3342,"frames":547}
+231.7 {"t":30275,"s":"cam|aim|lock|초록 점을 가운데 원에 맞추세요||false|","zoom":1,"r":0.56,"cost":24.6,"slip":0.64,"ms":3342,"frames":638}
+232.8 {"t":31385,"s":"cam|aim|lock|맞았어요. 확대 단추를 누르세요||false|","zoom":1,"r":0.53,"cost":26.1,"slip":0.77,"ms":3342,"frames":650}
+236.6 {"t":35176,"s":"cam|zoom|lock|확대 중||false|","zoom":1.02,"r":0.53,"cost":25.8,"slip":0.85,"ms":3342,"frames":735}
+237.3 {"t":35886,"s":"cam|fit|lock|||false|","zoom":1.18,"r":0.49,"cost":26.7,"slip":0.54,"ms":3342,"frames":747}
+237.6 {"t":36054,"s":"cam|fit|lock|좋아요. 지금 찍으세요|선들이 모이는 곳에 맞추면 깊이가 살아나요.|true|","zoom":1.18,"r":0.49,"cost":25.6,"slip":0.21,"ms":3342,"frames":749}
+241.1 {"t":39688,"ready":true}
+== cat
+268.8 {"t":149,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+270.8 {"t":1868,"size":[393,695]}
+270.9 {"t":1870,"s":"cam|off|seek|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+271.0 {"t":1871,"on":true}
+271.4 {"t":2614,"s":"cam|off|lock|가이드를 누르면 구도를 잡아 드려요||false|","zoom":1,"r":0.57,"cost":0,"slip":4.39,"frames":2}
+283.6 {"t":14987,"s":"cam|count|seek|||false|","zoom":1,"r":0.57,"cost":39,"slip":0.85,"frames":309}
+289.5 {"t":20826,"s":"cam|count|lock|||false|","zoom":1,"r":0.56,"cost":35.1,"slip":0.63,"frames":459}
+291.4 {"t":22699,"s":"cam|aim|seek|||false|","zoom":1,"r":0.57,"cost":43.1,"slip":0.17,"ms":1114,"frames":480}
+291.5 {"t":22836,"s":"cam|aim|seek|화면에 꽉 찼어요. 축소 단추를 누르세요||false|","zoom":1,"r":0.57,"cost":38,"slip":0.17,"ms":1114,"frames":481}
+300.9 {"t":32337,"s":"cam|zoom|seek|화면에 꽉 찼어요. 축소 단추를 누르세요||false|","zoom":1,"r":0.57,"cost":38,"slip":0.17,"ms":1114,"frames":687}
+301.1 {"t":32520,"s":"cam|zoom|seek|축소 중||false|","zoom":0.9,"r":0.56,"cost":35.6,"slip":0.4,"ms":1114,"frames":688}
+301.6 {"t":32967,"s":"cam|zoom|lock|축소 중||false|","zoom":0.76,"r":0.64,"cost":27.8,"slip":2.28,"ms":1114,"frames":694}
+301.7 {"t":33062,"s":"cam|fit|lock|||false|고양이-","zoom":0.76,"r":0.64,"cost":26.9,"slip":1.59,"ms":1114,"frames":696}
+302.2 {"t":33307,"s":"cam|fit|lock|좋아요. 지금 찍으세요|조금 넓혀서 둘레까지 담고, 둘레 여백을 똑같이 맞추세요.|true|고양이+","zoom":0.76,"r":0.64,"cost":22,"slip":0.57,"ms":1114,"frames":698}
+305.7 {"t":37095,"ready":true}
+== bench
+326.5 {"t":134,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+327.9 {"t":1588,"size":[393,695]}
+329.5 {"t":3105,"video":[1080,1440],"stop":true}
+337.7 {"t":11403,"way":"큰GPU→작은CPU","mid":25,"low":22}
+338.3 {"t":12034,"way":"바로 작은CPU","mid":9,"low":4}
+339.1 {"t":12789,"way":"큰CPU→작은CPU","mid":12,"low":6}
+340.2 {"t":13911,"way":"큰GPU→작은GPU","mid":29,"low":22}
+341.4 {"t":15177,"way":"비트맵","mid":34,"low":29}
+342.1 {"t":15854,"way":"초점 5곳 CPU","mid":9,"low":4}
+342.6 {"t":16350,"way":"초점 1곳 CPU","mid":1,"low":0}
+343.7 {"t":17456,"way":"초점 5곳 GPU","mid":28,"low":22}
