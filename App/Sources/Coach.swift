@@ -1,6 +1,10 @@
 import Foundation
+import simd
 
-struct Pose: Equatable { var down: Double, roll: Double, shake: Double } // down 0 똑바로, 90 바로 위에서 내려다봄. roll 양수 = 오른쪽으로 기움
+struct Pose: Equatable { var down: Double, roll: Double, shake: Double, R = matrix_identity_double3x3 // R: 폰이 놓인 방향
+    /// 이 자세에서 to 자세로 가는 동안 화면이 돈 각(라디안, 시계 방향 +)
+    func twist(_ to: Pose) -> Float { let r = R.transpose * to.R; return Float(atan2(r[0][1] - r[1][0], r[0][0] + r[1][1])) }
+} // down 0 똑바로, 90 바로 위에서 내려다봄. roll 양수 = 오른쪽으로 기움
 
 /// 사진가가 찍기 전에 보는 것(빛, 거리, 각도)을 재고, 물건을 어디에 두면 좋은지 정한다
 enum Coach {
@@ -83,7 +87,7 @@ enum Coach {
         if let m = mv.first { let rest = mv.dropFirst().first.map { ", \(josa($0.name, "은", "는")) \(toward($0.way))" } ?? ""; return "\(josa(m.name, "을", "를")) \(toward(m.way))\(rest) 조금 옮기면 \(kind.name)가 돼요." }
         let who = group(s), a = who.map { zoomed > 1.08 ? "\($0)만 남게 조금 좁혔어요. " : "" } ?? ""
         switch kind {
-        case .triangle: return a + (s.count > 1 ? "\(josa(who!, "이", "가")) 삼각형으로 잘 놓였어요." : "아래가 넓은 삼각 구도예요. 발밑을 조금 남기세요.")
+        case .triangle: return a + (s.count > 1 ? (a.isEmpty ? josa(who!, "이", "가") + " " : "") + "삼각형으로 잘 놓였어요." : "아래가 넓은 삼각 구도예요. 발밑을 조금 남기세요.")
         case .down, .up: return a + "비스듬한 선을 따라 눈이 움직여요. 이대로가 좋아요."
         case .symmetry: return "좌우가 닮은 장면이에요. 가운데 선에 맞추면 힘이 생겨요."
         case .center: return a.isEmpty ? (who.map { "\(josa($0, "을", "를")) 한가운데 두고 둘레를 비웠어요." } ?? "가운데에 힘을 준 구도예요.") : a + "한가운데 두면 돼요."

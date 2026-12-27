@@ -21,6 +21,7 @@ final class Tracker {
     var move: Move { T.after(K) }
     var lost: Bool { miss > 12 }
     private(set) var solid = false
+    var spin: Float? // 처음 장면보다 화면이 돈 각(라디안). 폰 센서가 알려 주면 그대로 믿는다
     typealias Patch = (x1: Float, y1: Float, x2: Float, y2: Float)
     private var skip: [Patch] = []
     /// 사람이 옮기는 물건 위의 점은 빼고 배경만 보고 따라간다. 처음 장면 좌표(px)
@@ -47,7 +48,7 @@ final class Tracker {
         }
         var base = key
         if r == nil, miss > 3 { // 놓쳤으면 처음 장면으로 돌아왔는지 본다
-            let (ex, ey) = nudge(first.pyr[levels - 1], top); r = align(first, cur, Move(a: 1, b: 0, x: ex, y: ey))
+            let (ex, ey) = nudge(first.pyr[levels - 1], top); r = align(first, cur, Move(a: 1, b: 0, x: ex, y: ey), whole: true)
             if r != nil { base = first; self.key = first; K = Move() }
         }
         guard let r else { miss += 1; return false }
@@ -112,7 +113,7 @@ final class Tracker {
         return Key(pyr: pyr, pts: pts)
     }
     private func mid(_ v: [Float]) -> Float { v.sorted()[v.count >> 1] }
-    private func fit(_ P: [(Float, Float)], _ Q: [(Float, Float)], _ T0: Move) -> (Move, Int)? { // 튀는 점을 무시하면서 맞추기
+    private func fit(_ P: [(Float, Float)], _ Q: [(Float, Float)], _ T0: Move, _ aim: Float?) -> (Move, Int)? { // 튀는 점을 무시하면서 맞추기
         let n = P.count; if n < 6 { return nil }; var T = T0
         T.x += mid((0..<n).map { Q[$0].0 - (T0.a * P[$0].0 - T0.b * P[$0].1 + T0.x) }); T.y += mid((0..<n).map { Q[$0].1 - (T0.b * P[$0].0 + T0.a * P[$0].1 + T0.y) }); var good = 0
         for _ in 0..<8 {
@@ -122,11 +123,12 @@ final class Tracker {
             for i in 0..<n { W += wt[i]; x += wt[i] * P[i].0; y += wt[i] * P[i].1; X += wt[i] * Q[i].0; Y += wt[i] * Q[i].1 }
             if W < 3 { return nil }; x /= W; y /= W; X /= W; Y /= W; var s: Float = 0, A: Float = 0, B: Float = 0
             for i in 0..<n { let u = P[i].0 - x, v = P[i].1 - y, U = Q[i].0 - X, V = Q[i].1 - Y; s += wt[i] * (u * u + v * v); A += wt[i] * (u * U + v * V); B += wt[i] * (u * V - v * U) }
-            if s < 50 { return nil }; A /= s; B /= s; T = Move(a: A, b: B, x: X - (A * x - B * y), y: Y - (B * x + A * y))
+            if s < 50 { return nil }; A /= s; B /= s; if let aim { let r = hypotf(A, B); A = r * cosf(aim); B = r * sinf(aim) }; T = Move(a: A, b: B, x: X - (A * x - B * y), y: Y - (B * x + A * y))
         }
         return (T, good)
     }
-    private func align(_ key: Key, _ cur: [[Float]], _ T0: Move) -> Fit? {
+    private func align(_ key: Key, _ cur: [[Float]], _ T0: Move, whole: Bool = false) -> Fit? {
+        let aim = spin.map { $0 - (whole ? 0 : atan2f(K.b, K.a)) } // whole: 처음 장면에 바로 맞출 때
         var T = T0, res: Fit?; var buf = [Float](repeating: 0, count: area); let A = Float(area)
         for l in stride(from: levels - 1, through: 0, by: -1) {
             let k = Float(1 << l), (gw, gh) = size(l), a = T.a, b = T.b; var P: [(Float, Float)] = [], Q = P
@@ -147,7 +149,7 @@ final class Tracker {
                     P.append((p.x, p.y)); Q.append(((x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5))
                 }
             }
-            guard let (F, good) = fit(P, Q, T) else { return nil }
+            guard let (F, good) = fit(P, Q, T, aim) else { return nil }
             let s = F.scale; if s < 0.4 || s > 2.5 { return nil }; T = F; res = Fit(T: F, good: good, seen: P.count)
         }
         guard let r = res, r.good >= 8, Double(r.good) >= Double(r.seen) * 0.4 else { return nil }; return r

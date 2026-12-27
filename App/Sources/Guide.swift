@@ -18,7 +18,7 @@ final class Guide {
     private(set) var stage: Stage = .off, main: Thing?, seen: Look?, light: Coach.Light?
     private let ctx = CIContext(options: [.cacheIntermediates: false])
     private var tw = 144, th = 192, last: [Float] = [], tr: Tracker?, next: Tracker?, zoom0 = 1.0, zoomN = 1.0, turn = 0, asking = false, calm = 0, moveAmt = 9.0, spin = 0
-    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0
+    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0, pose0: Pose?, poseN: Pose?
 
     func boot() { stage = enabled ? .load : .off; Brain.shared.load() }
     private func halt() { turn += 1; stage = .off; tr = nil; seen = nil; main = nil; places = []; matched = false }
@@ -51,9 +51,9 @@ final class Guide {
     /* ---------- AI에게 보여주기 ---------- */
     private func ask(_ pb: CVPixelBuffer, _ g: [Float], full: Bool, _ then: @escaping (Look?) -> Void) {
         if full { turn += 1 }; let me = turn, a = shape, i = upright(pb), D = 640, dw = a >= 1 ? D : Int((Double(D) * a).rounded()), dh = a >= 1 ? Int((Double(D) / a).rounded()) : D; asking = true
-        let det = i.pixels(ctx, dw, dh, canvas: D); var small: Pixels?; if full { func snap(_ v: Double) -> Int { Int((v / 32).rounded()) * 32 }; small = i.pixels(ctx, snap(a >= 1 ? 256 * a : 256), snap(a >= 1 ? 256 : 256 / a)); let n = Tracker(tw, th); n.start(g); next = n; zoomN = zoom }
+        let det = i.pixels(ctx, dw, dh, canvas: D); var small: Pixels?; if full { func snap(_ v: Double) -> Int { Int((v / 32).rounded()) * 32 }; small = i.pixels(ctx, snap(a >= 1 ? 256 * a : 256), snap(a >= 1 ? 256 : 256 / a)); let n = Tracker(tw, th); n.start(g); next = n; zoomN = zoom; poseN = pose }
         let was = tr?.lost == false ? main : nil, p = full ? pick.map { q in moved(q.x, q.y) } : nil
-        Brain.shared.look(det: det, small: small, ar: a, live: true, pick: p, was: was) { [weak self] r in self?.back { s in if me != s.turn { return }; s.asking = false; s.seenAt = s.t; if full, r != nil { s.tr = s.next; s.zoom0 = s.zoomN; s.next = nil }; then(r) } }
+        Brain.shared.look(det: det, small: small, ar: a, live: true, pick: p, was: was) { [weak self] r in self?.back { s in if me != s.turn { return }; s.asking = false; s.seenAt = s.t; if full, r != nil { s.tr = s.next; s.zoom0 = s.zoomN; s.pose0 = s.poseN; s.next = nil }; then(r) } }
     }
     var back: ((@escaping (Guide) -> Void) -> Void) = { _ in } // 프레임 줄로 돌아오기
 
@@ -61,6 +61,7 @@ final class Guide {
     func step(_ pb: CVPixelBuffer, _ now: Double) {
         t = now; if stage == .load { if Brain.shared.ready { stage = .look; wait(true) } else if Brain.shared.failed != nil { stage = .off } }
         turnPhone(); let g = gray(pb); if last.count == g.count { var d: Float = 0; for i in stride(from: 0, to: g.count, by: 3) { d += abs(g[i] - last[i]) }; moveAmt += (Double(d) / Double(g.count / 3) - moveAmt) * 0.4 } else { moveAmt = 9 }; last = g
+        if let pose { tr?.spin = pose0.map { $0.twist(pose) }; next?.spin = poseN.map { $0.twist(pose) } }
         tr?.step(g, scale: Float(zoom / zoom0)); next?.step(g, scale: Float(zoom / zoomN)); let W = CVPixelBufferGetWidth(pb), H = CVPixelBufferGetHeight(pb)
         if let s = seen, stage == .aim || stage == .place, t - lightAt > 0.25 { lightAt = t; main = s.subjects.first.map(shift); light = Coach.measure(upright(pb).pixels(ctx, tw, th), main) }
         if t - sharpAt > 0.18 { sharpAt = t; checkSharp(pb, W, H) }
