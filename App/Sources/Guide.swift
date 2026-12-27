@@ -18,13 +18,14 @@ final class Guide {
     private(set) var stage: Stage = .off, main: Thing?, seen: Look?, light: Coach.Light?
     private let ctx = CIContext(options: [.cacheIntermediates: false])
     private var tw = 144, th = 192, last: [Float] = [], tr: Tracker?, next: Tracker?, zoom0 = 1.0, zoomN = 1.0, turn = 0, asking = false, calm = 0, moveAmt = 9.0, spin = 0
-    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0
+    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false
 
     func boot() { stage = enabled ? .load : .off; Brain.shared.load() }
     private func halt() { turn += 1; stage = .off; tr = nil; seen = nil; main = nil; places = []; matched = false }
     func wait(_ fresh: Bool) { guard enabled else { return }; if stage != .load { stage = .look }; turn += 1; asking = false; next = nil; waitAt = t; calm = 0; matched = false; holdAt = 0; lostAt = 0; places = []; words = ""; if fresh { seen = nil; main = nil; tr = nil; tips = [:]; pick = nil; lockShown = false } }
     func choose(_ p: Spot) { wait(true); pick = p; focusAtT = t }
-    func shot() { if enabled, stage != .load { wait(false); if abs(zoom - base) > 0.03 { zoomTo?(base) } } }
+    /// 장면이 바뀌었다. 당겨 둔 만큼 되돌리고 처음부터
+    private func restart() { wait(true); if pulled { pulled = false; zoomTo?(base) } }
 
     /* ---------- 화면 읽기 ---------- */
     private func region(_ W: Int, _ H: Int) -> CGRect { let a = Double(W) / Double(H); let w = ar <= a ? Double(H) * ar : Double(W), h = w / ar; return CGRect(x: (Double(W) - w) / 2, y: (Double(H) - h) / 2, width: w, height: h) } // 화면 비율로 잘라 보이는 자리
@@ -38,10 +39,6 @@ final class Guide {
         var o = [Float](repeating: 0, count: w * h); for y in 0..<h { for x in 0..<w { o[y * w + x] = Float(spin == 90 ? small[(sh - 1 - x) * sw + y] : small[x * sw + (sw - 1 - y)]) } }; return o // 옆으로 든 폰: 바로 세운다
     }
     private func upright(_ pb: CVPixelBuffer) -> CIImage { let W = CVPixelBufferGetWidth(pb), H = CVPixelBufferGetHeight(pb), r = region(W, H); var i = CIImage(cvPixelBuffer: pb).cropped(to: CGRect(x: r.minX, y: CGFloat(H) - r.maxY, width: r.width, height: r.height)); if spin != 0 { i = i.oriented(spin == 90 ? .right : .left) }; return i.transformed(by: CGAffineTransform(translationX: -i.extent.minX, y: -i.extent.minY)) }
-    func pixels(_ i: CIImage, _ w: Int, _ h: Int, canvas: Int? = nil) -> Pixels {
-        let W = canvas ?? w, H = canvas ?? h, s = i.transformed(by: CGAffineTransform(scaleX: CGFloat(w) / i.extent.width, y: CGFloat(h) / i.extent.height)).transformed(by: CGAffineTransform(translationX: 0, y: CGFloat(H - h))), back = CIImage(color: CIColor(red: 114 / 255, green: 114 / 255, blue: 114 / 255, alpha: 1, colorSpace: Looks.srgb)!).cropped(to: CGRect(x: 0, y: 0, width: W, height: H)); var d = [UInt8](repeating: 0, count: W * H * 4)
-        ctx.render(s.composited(over: back), toBitmap: &d, rowBytes: W * 4, bounds: CGRect(x: 0, y: 0, width: W, height: H), format: .RGBA8, colorSpace: Looks.srgb); return Pixels(w: W, h: H, d: d)
-    }
     /// 화면 좌표 → 영상 픽셀
     private func toVideo(_ p: Spot, _ W: Int, _ H: Int) -> (Int, Int) { let r = region(W, H); var x = p.x, y = p.y * shape; if spin == 90 { (x, y) = (y, 1 - x) } else if spin == -90 { (x, y) = (1 - y, x) }; return (Int(r.minX + x * r.width), Int(r.minY + y * r.height)) }
 
@@ -54,7 +51,7 @@ final class Guide {
     /* ---------- AI에게 보여주기 ---------- */
     private func ask(_ pb: CVPixelBuffer, _ g: [Float], full: Bool, _ then: @escaping (Look?) -> Void) {
         if full { turn += 1 }; let me = turn, a = shape, i = upright(pb), D = 640, dw = a >= 1 ? D : Int((Double(D) * a).rounded()), dh = a >= 1 ? Int((Double(D) / a).rounded()) : D; asking = true
-        let det = pixels(i, dw, dh, canvas: D); var small: Pixels?; if full { func snap(_ v: Double) -> Int { Int((v / 32).rounded()) * 32 }; small = pixels(i, snap(a >= 1 ? 256 * a : 256), snap(a >= 1 ? 256 : 256 / a)); let n = Tracker(tw, th); n.start(g); next = n; zoomN = zoom }
+        let det = i.pixels(ctx, dw, dh, canvas: D); var small: Pixels?; if full { func snap(_ v: Double) -> Int { Int((v / 32).rounded()) * 32 }; small = i.pixels(ctx, snap(a >= 1 ? 256 * a : 256), snap(a >= 1 ? 256 : 256 / a)); let n = Tracker(tw, th); n.start(g); next = n; zoomN = zoom }
         let was = tr?.lost == false ? main : nil, p = full ? pick.map { q in moved(q.x, q.y) } : nil
         Brain.shared.look(det: det, small: small, ar: a, live: true, pick: p, was: was) { [weak self] r in self?.back { s in if me != s.turn { return }; s.asking = false; s.seenAt = s.t; if full, r != nil { s.tr = s.next; s.zoom0 = s.zoomN; s.next = nil }; then(r) } }
     }
@@ -65,7 +62,7 @@ final class Guide {
         t = now; if stage == .load { if Brain.shared.ready { stage = .look; wait(true) } else if Brain.shared.failed != nil { stage = .off } }
         turnPhone(); let g = gray(pb); if last.count == g.count { var d: Float = 0; for i in stride(from: 0, to: g.count, by: 3) { d += abs(g[i] - last[i]) }; moveAmt += (Double(d) / Double(g.count / 3) - moveAmt) * 0.4 } else { moveAmt = 9 }; last = g
         tr?.step(g, scale: Float(zoom / zoom0)); next?.step(g, scale: Float(zoom / zoomN)); let W = CVPixelBufferGetWidth(pb), H = CVPixelBufferGetHeight(pb)
-        if let s = seen, stage == .aim || stage == .place, t - lightAt > 0.25 { lightAt = t; main = s.subjects.first.map(shift); light = Coach.measure(pixels(upright(pb), tw, th), main) }
+        if let s = seen, stage == .aim || stage == .place, t - lightAt > 0.25 { lightAt = t; main = s.subjects.first.map(shift); light = Coach.measure(upright(pb).pixels(ctx, tw, th), main) }
         if t - sharpAt > 0.18 { sharpAt = t; checkSharp(pb, W, H) }
         var o = Out(); o.ar = shape; o.spin = spin; o.pose = pose; think(pb, g, &o); o.stage = stage; emit?(o)
     }
@@ -91,8 +88,8 @@ final class Guide {
         case .off: return
         case .load: o.hint = "구도 추천 준비 중"
         case .look:
-            calm = moveAmt < 4.5 ? calm + 1 : 0
-            if sharp, calm >= 4, !asking, abs(zoom - base) < 0.06 || t - waitAt > 1.5 { stage = .ask; ask(pb, g, full: true) { [self] r in guard stage == .ask else { return }; guard let r, let p = r.plan else { return wait(false) }; seen = r; main = r.subjects.first
+            calm = moveAmt < 4.5 ? calm + 1 : 0; if calm > 0 { movedAt = t }; if o.hint.isEmpty, t - movedAt > (helped ? 4 : 1.2) { o.hint = "잠깐 멈춰 보세요" }
+            if sharp, calm >= 4, !asking, abs(zoom - base) < 0.06 || t - waitAt > 1.5 { stage = .ask; ask(pb, g, full: true) { [self] r in guard stage == .ask else { return }; guard let r, let p = r.plan else { return wait(false) }; seen = r; main = r.subjects.first; helped = true
                     if let m = main { focusAt?(m.face.map { Spot(x: $0.box.cx, y: $0.box.cy) } ?? Spot(x: m.box.cx, y: m.box.cy)); focusAtT = t }; stage = p.kept ? .place : .aim; holdAt = 0; if p.kept { zoomed = 1; arrange() } } }
         case .ask: break
         case .aim, .place: guide(pb, g, sharp, &o)
@@ -100,22 +97,22 @@ final class Guide {
     }
     private func guide(_ pb: CVPixelBuffer, _ g: [Float], _ sharp: Bool, _ o: inout Out) {
         guard let s = seen, let p = s.plan else { return wait(true) }
-        if tr?.lost == true { if lostAt == 0 { lostAt = t }; if t - lostAt > 0.45 { return wait(true) } } else { lostAt = 0 }
+        if tr?.lost == true { if lostAt == 0 { lostAt = t }; if t - lostAt > 0.45 { return restart() } } else { lostAt = 0 }
         let c = moved(p.x, p.y), w = p.w * growth, off = hypot(c.x - 0.5, c.y - 0.5 / s.ar), m = tr?.move ?? .none; let tilt = atan2(Double(m.b), Double(m.a))
         if sharp, lostAt == 0 { o.frame = (c.x, c.y, w, tilt); o.kind = stage == .place ? kind : p.kind }
         if stage == .aim {
             if sharp, off < 0.05, lostAt == 0 { if holdAt == 0 { holdAt = t }
-                if t - holdAt > 0.18 { if p.partial { return wait(false) }; let z = reach(zoom / w); zoomed = z / zoom; if abs(zoomed - 1) > 0.02 { zoomTo?(z) }; stage = .place; placeAt = t; tick?(); arrange() } } else { holdAt = 0 }
+                if t - holdAt > 0.18 { if p.partial { return wait(false) }; let z = reach(zoom / w); zoomed = z / zoom; if abs(zoomed - 1) > 0.02 { pulled = true; zoomTo?(z) }; stage = .place; placeAt = t; tick?(); arrange() } } else { holdAt = 0 }
             if o.hint.isEmpty, sharp { o.hint = tip() ?? "노란 십자를 가운데로 맞추세요" }; return
         }
         // 당긴 뒤: 물건 배치와 한마디
-        if !asking, steady, t - seenAt > (places.contains { $0.move > 0 } ? 0.45 : 1.4), t - placeAt > 0.7 { ask(pb, g, full: false) { [self] r in guard stage == .place, let r else { return }; refresh(r) } }
+        if !asking, steady, t - seenAt > (places.contains { $0.move > 0 } ? 0.2 : 1), t - placeAt > 0.7 { ask(pb, g, full: false) { [self] r in guard stage == .place, let r else { return }; refresh(r) } }
         let need = places.filter { !$0.way.isEmpty }; matched = need.isEmpty; if matched, goodAt < placeAt { goodAt = t }
         o.title = p.kind == .thirds && s.subjects.isEmpty ? "삼분할 구도" : kind.name; o.text = words; o.places = places
         let hit = sharp && lostAt == 0 && off < 0.09 && w < 1.16; o.matched = hit && matched; o.ready = hit && steady && (matched || t - placeAt > 5) && t - placeAt > 0.5
         if o.ready != wasReady { wasReady = o.ready; if o.ready { goodAt = t; tick?() } }
         if o.hint.isEmpty, sharp { if o.ready, t - goodAt < 1.8 { o.hint = "지금 찍으세요"; o.on = true } else if let q = tip() { o.hint = q } else if w > 1.16 { o.hint = "한 걸음 뒤로" } }
-        if off > 0.16, steady, t - placeAt > 1.2 { wait(true) } // 다른 곳을 보고 멈췄으면 새로 추천
+        if off > 0.16, steady, t - placeAt > 1.2 { restart() } // 다른 곳을 보고 멈췄으면 새로 추천
     }
     private func arrange() { // 지금 보이는 것들로 배치와 말을 정한다
         guard let s = seen, let p = s.plan else { return }; placeAt = max(placeAt, t); let (k, l) = Coach.places(s.subjects, p.box, ar: s.ar); places = l; kind = l.contains { !$0.way.isEmpty } ? k : p.kind; words = Coach.words(s.subjects, p, kind, l, zoomed: zoomed)

@@ -3,7 +3,7 @@ import CoreImage
 import UIKit
 
 enum CameraState { case off, running, denied, missing }
-struct Captured { var data: Data; var ext: String; var meta: [String: Any]; var iso: Double, time: Double, size: CGSize }
+struct Captured { var data: Data; var ext: String; var meta: [String: Any]; var iso: Double, time: Double, size: CGSize; var proxy = false } // proxy: 마무리 처리를 사진 앱이 이어서 하는 사진
 
 /// 폰 카메라. 렌즈 전환, 초점·노출, 최고 화질 촬영
 class Camera: NSObject {
@@ -32,7 +32,7 @@ class Camera: NSObject {
             guard session.canAddInput(i) else { session.commitConfiguration(); return end(.missing) }; session.addInput(i); input = i; device = d; self.front = front
             if !session.outputs.contains(photoOut), session.canAddOutput(photoOut) { session.addOutput(photoOut) }
             if !session.outputs.contains(videoOut), session.canAddOutput(videoOut) { videoOut.alwaysDiscardsLateVideoFrames = true; videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]; videoOut.setSampleBufferDelegate(self, queue: frames); session.addOutput(videoOut) }
-            photoOut.maxPhotoQualityPrioritization = .quality
+            photoOut.maxPhotoQualityPrioritization = .quality; defer24()
             let dims = d.activeFormat.supportedMaxPhotoDimensions.filter { Int($0.width) * Int($0.height) <= 26_000_000 }; if let best = dims.max(by: { $0.width * $0.height < $1.width * $1.height }) { photoOut.maxPhotoDimensions = best } // 2400만 화소가 되는 폰은 2400만으로
             if photoOut.isResponsiveCaptureSupported { photoOut.isResponsiveCaptureEnabled = true }
             if let c = videoOut.connection(with: .video) { if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = front } }
@@ -41,6 +41,9 @@ class Camera: NSObject {
             DispatchQueue.main.async { [self] in preview.session = session; preview.videoGravity = .resizeAspectFill; rotation = AVCaptureDevice.RotationCoordinator(device: d, previewLayer: preview); if let c = preview.connection, c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; done(.running) }
         }
     }
+    /// 원본으로 찍을 때만 켠다. 2400만 화소는 애플이 이 길로만 내준다. 색감을 입힐 때는 완성된 사진이 바로 있어야 해서 끈다
+    var original = true { didSet { if original != oldValue { queue.async { [self] in guard photoOut.isAutoDeferredPhotoDeliverySupported, photoOut.isAutoDeferredPhotoDeliveryEnabled != original else { return }; session.beginConfiguration(); defer24(); session.commitConfiguration() } } } }
+    private func defer24() { if photoOut.isAutoDeferredPhotoDeliverySupported { photoOut.isAutoDeferredPhotoDeliveryEnabled = original } }
     func stop() { queue.async { [self] in if session.isRunning { session.stopRunning() } } }
     func resume() { queue.async { [self] in if device != nil, !session.isRunning { session.startRunning() } } }
 
@@ -88,9 +91,11 @@ private final class Shutter: NSObject, AVCapturePhotoCaptureDelegate {
     let blink: () -> Void, done: (Captured?) -> Void; var got: Captured?
     init(blink: @escaping () -> Void, done: @escaping (Captured?) -> Void) { self.blink = blink; self.done = done }
     func photoOutput(_ o: AVCapturePhotoOutput, willCapturePhotoFor s: AVCaptureResolvedPhotoSettings) { blink() }
-    func photoOutput(_ o: AVCapturePhotoOutput, didFinishProcessingPhoto p: AVCapturePhoto, error: Error?) {
-        guard error == nil, let d = p.fileDataRepresentation() else { print("촬영", error as Any); return }; let ex = p.metadata[kCGImagePropertyExifDictionary as String] as? [String: Any], iso = (ex?[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber])?.first?.doubleValue ?? 0, t = (ex?[kCGImagePropertyExifExposureTime as String] as? NSNumber)?.doubleValue ?? 0, z = p.resolvedSettings.photoDimensions
-        got = Captured(data: d, ext: "heic", meta: p.metadata, iso: iso, time: t, size: CGSize(width: Int(z.width), height: Int(z.height)))
+    func photoOutput(_ o: AVCapturePhotoOutput, didFinishProcessingPhoto p: AVCapturePhoto, error: Error?) { if error == nil { take(p, false) } else { print("촬영", error as Any) } }
+    func photoOutput(_ o: AVCapturePhotoOutput, didFinishCapturingDeferredPhotoProxy p: AVCaptureDeferredPhotoProxy?, error: Error?) { if error == nil, let p { take(p, true) } else { print("촬영", error as Any) } }
+    private func take(_ p: AVCapturePhoto, _ proxy: Bool) {
+        guard let d = p.fileDataRepresentation() else { return }; let ex = p.metadata[kCGImagePropertyExifDictionary as String] as? [String: Any], iso = (ex?[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber])?.first?.doubleValue ?? 0, t = (ex?[kCGImagePropertyExifExposureTime as String] as? NSNumber)?.doubleValue ?? 0, z = p.resolvedSettings.photoDimensions
+        got = Captured(data: d, ext: p.resolvedSettings.photoDimensions.width > 0 && d.starts(with: [0xff, 0xd8]) ? "jpg" : "heic", meta: p.metadata, iso: iso, time: t, size: CGSize(width: Int(z.width), height: Int(z.height)), proxy: proxy)
     }
     func photoOutput(_ o: AVCapturePhotoOutput, didFinishCaptureFor s: AVCaptureResolvedPhotoSettings, error: Error?) { done(got) }
 }

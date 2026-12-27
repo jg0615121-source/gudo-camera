@@ -4,7 +4,7 @@ import Photos
 import ImageIO
 import UniformTypeIdentifiers
 
-struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: Edit, box: Box?, kind: String, iso = 0.0, time = 0.0, w = 0, h = 0, saved = false, blurred = false, asset: String? = nil }
+struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: Edit, box: Box?, kind: String, iso = 0.0, time = 0.0, w = 0, h = 0, saved = false, blurred = false, proxy = false, asset: String? = nil }
 
 /// 찍은 사진. 원본은 앱 안에 두고, 색감을 입힌 결과를 사진 앱에 저장한다
 @MainActor final class Shots: ObservableObject {
@@ -16,7 +16,7 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
     private func keep() { if let d = try? JSONEncoder().encode(list) { try? d.write(to: Shots.dir.appendingPathComponent("list.json")) } }
 
     func add(_ c: Captured, edit: Edit, main: Thing?, blurred: Bool, save: Bool) {
-        var s = Shot(id: Int(Date().timeIntervalSince1970 * 1000), ext: c.ext, edit: edit, box: main?.face?.box ?? main?.box, kind: main?.kind ?? "", iso: c.iso, time: c.time, w: Int(c.size.width), h: Int(c.size.height)); s.blurred = blurred; try? c.data.write(to: Shots.file(s)); list.insert(s, at: 0); keep(); if list.count > 200 { for old in list.suffix(from: 200) { try? FileManager.default.removeItem(at: Shots.file(old)) }; list = Array(list.prefix(200)); keep() }
+        var s = Shot(id: Int(Date().timeIntervalSince1970 * 1000), ext: c.ext, edit: edit, box: main?.face?.box ?? main?.box, kind: main?.kind ?? "", iso: c.iso, time: c.time, w: Int(c.size.width), h: Int(c.size.height)); s.blurred = blurred; s.proxy = c.proxy; try? c.data.write(to: Shots.file(s)); list.insert(s, at: 0); keep(); if list.count > 200 { for old in list.suffix(from: 200) { try? FileManager.default.removeItem(at: Shots.file(old)) }; list = Array(list.prefix(200)); keep() }
         if save { self.save(s) } else { refreshThumb(s) }
     }
     func update(_ s: Shot) { if let i = list.firstIndex(where: { $0.id == s.id }) { list[i] = s; keep() } }
@@ -46,13 +46,20 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
         let q = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
         if let d = ctx.heifRepresentation(of: o, format: .RGBA8, colorSpace: Looks.p3, options: [q: 0.94]) { return (d, "heic") }; return ctx.jpegRepresentation(of: o, colorSpace: Looks.p3, options: [q: 0.95]).map { ($0, "jpg") }
     }
+    /// 원본으로 찍은 2400만 화소 사진은 사진 앱이 마무리한다. 색을 입히려면 마무리된 것을 받아 온다
+    nonisolated static func finish(_ s: Shot, _ go: @escaping () -> Void) {
+        guard s.proxy, !untouched(s.edit), let id = s.asset else { return go() }
+        PHPhotoLibrary.requestAuthorization(for: .readWrite) { a in guard a == .authorized || a == .limited, let x = PHAsset.fetchAssets(withLocalIdentifiers: [id], options: nil).firstObject else { return go() }
+            let o = PHImageRequestOptions(); o.isNetworkAccessAllowed = true; o.deliveryMode = .highQualityFormat; o.version = .original
+            PHImageManager.default().requestImageDataAndOrientation(for: x, options: o) { d, _, _, _ in if let d { try? d.write(to: file(s)); DispatchQueue.main.async { if var n = shared.list.first(where: { $0.id == s.id }) { n.proxy = false; shared.update(n) } } }; go() } }
+    }
     func save(_ s: Shot, done: ((Bool) -> Void)? = nil) {
-        working += 1; Shots.line.async { let r = Shots.export(s); if let i = Shots.look(s, 360) { try? i.jpegData(compressionQuality: 0.85)?.write(to: Shots.dir.appendingPathComponent("\(s.id).thumb")); DispatchQueue.main.async { self.thumbs[s.id] = i } }
+        working += 1; Shots.finish(s) { Shots.line.async { let r = Shots.export(s); if let i = Shots.look(s, 360) { try? i.jpegData(compressionQuality: 0.85)?.write(to: Shots.dir.appendingPathComponent("\(s.id).thumb")); DispatchQueue.main.async { self.thumbs[s.id] = i } }
             guard let (d, ext) = r else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { a in
                 guard a == .authorized || a == .limited else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
-                PHPhotoLibrary.shared().performChanges({ let q = PHAssetCreationRequest.forAsset(), o = PHAssetResourceCreationOptions(); o.uniformTypeIdentifier = ext == "heic" ? UTType.heic.identifier : UTType.jpeg.identifier; q.addResource(with: .photo, data: d, options: o) }) { ok, e in if let e { print("저장", e) }
-                    DispatchQueue.main.async { self.working -= 1; if ok, var n = self.list.first(where: { $0.id == s.id }) { n.saved = n.edit == s.edit; self.update(n) }; done?(ok) } }
-            } }
+                var made: String?; PHPhotoLibrary.shared().performChanges({ let q = PHAssetCreationRequest.forAsset(), o = PHAssetResourceCreationOptions(); if s.proxy, Shots.untouched(s.edit) { q.addResource(with: .photoProxy, data: d, options: nil) } else { o.uniformTypeIdentifier = ext == "heic" ? UTType.heic.identifier : UTType.jpeg.identifier; q.addResource(with: .photo, data: d, options: o) }; made = q.placeholderForCreatedAsset?.localIdentifier }) { ok, e in if let e { print("저장", e) }
+                    DispatchQueue.main.async { self.working -= 1; if ok, var n = self.list.first(where: { $0.id == s.id }) { n.saved = n.edit == s.edit; if Shots.untouched(s.edit) { n.asset = made }; self.update(n) }; done?(ok) } }
+            } } }
     }
 }
