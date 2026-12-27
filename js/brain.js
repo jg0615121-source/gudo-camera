@@ -17,7 +17,7 @@ const VAGUE = { 도넛: '빵', 샌드위치: '빵', 케이크: '디저트', 바�
 const NEAR = new Set(['cup', 'glass', 'dish', 'cake', 'fruit']); // 탁자 위 물건은 자주 찍으니 조금 덜 확실해도 부른다
 function label(t, sure, alone) { // 틀린 이름으로 부르느니 두루뭉술하게
   if (t.kind === 'person') return t.name; if (t.kind === 'pet') return t.p >= (SURE[t.id] ?? .95) || sure.has(t.id) && t.p > .6 ? t.id : '동물'; if (['변기', '세면대'].includes(t.id)) return '물건'; if (t.p >= (NEAR.has(t.kind) ? .74 : .86) || sure.has(t.id)) return t.id; // 변기, 세면대: 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
-  return ['fruit', 'cake', 'dish'].includes(t.kind) && t.p > .45 ? t.p > .6 && VAGUE[t.id] && t.big < .14 ? VAGUE[t.id] : '음식' : alone ? '주인공' : '물건';
+  return ['fruit', 'cake', 'dish'].includes(t.kind) && t.p > .45 ? t.p > .6 && VAGUE[t.id] && t.big < .14 ? VAGUE[t.id] : '음식' : alone ? '주인공' : t.kind === 'car' ? '탈것' : '물건';
 }
 const ALIVE = new Set(['person', 'pet']), TABLETOP = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool']);
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
@@ -147,7 +147,7 @@ async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈�
   }
   if (land && hit.box[2] - hit.box[0] > .45) return chosen; // 풍경에서 옆으로 긴 덩어리는 산이나 숲이다
   if (!lost && things.some(t => t.legs && area(common(t.box, hit.box)) > .5 * area(hit.box))) return chosen;
-  if (!lost && !q.pick) { const [a, b, c, d] = hit.box, e = .012, ends = (a < e) + (b < e) + (c > 1 - e) + (d > all - e); if (a < e && c > 1 - e || b < e && d > all - e || ends > 1 && area(hit.box) / all > .3) return chosen; } // 양쪽 끝에 닿는 덩어리는 물건이 아니라 벽이나 풍경
+  if (!lost && !q.pick) { const [a, b, c, d] = hit.box, e = .012, ends = (a < e) + (b < e) + (c > 1 - e) + (d > all - e); if (land ? a < e && c > 1 - e || ends > 1 : ends > 2 || b < e && d > all - e) return chosen; } // 풍경에서 양쪽 끝에 닿는 덩어리는 산이나 숲이고, 위아래 끝에 닿는 것은 벽이나 기둥이다
   const s = { name, kind, p: .9, box: hit.box, big: area(hit.box) / all, rate: 1, peak: hit.peak };
   return { subjects: [s], rest: things.filter(t => area(common(t.box, s.box)) < .6 * area(t.box)) };
 }
@@ -287,8 +287,8 @@ function skyline(d, w, h) { // 나무나 산처럼 들쭉날쭉한 경계. 세�
   return top.length < 11 ? null : top.reduce((a, s) => a + at[s], 0) / top.length / h;
 }
 function sky(d, w, h, up) { // 그 선 위가 하늘처럼 밝고 매끈한지
-  const at = Math.round(up * h); let a = 0, b = 0, g = 0, n = 0, m = 0; for (let y = 1; y < h - 1; y += 2) for (let x = 2; x < w - 2; x += 2) { const i = (y * w + x) * 4, v = luma(d, i); if (y < at - 4) { a += v; g += Math.abs(luma(d, i + 8) - luma(d, i - 8)); n++; } else if (y > at + 4) { b += v; m++; } }
-  return n > 60 && m > 60 && g / n < 9 && a / n > b / m + 8;
+  const at = Math.round(up * h); let a = 0, b = 0, g = 0, n = 0, m = 0, f = 0, k = 0; for (let y = 1; y < h - 1; y += 2) for (let x = 2; x < w - 2; x += 2) { const i = (y * w + x) * 4, v = luma(d, i); if (y < at - 4) { a += v; g += Math.abs(luma(d, i + 8) - luma(d, i - 8)); n++; } else if (y > at + 4) { b += v; m++; } if (y > h * .94) { f += v; k++; } }
+  return n > 60 && m > 60 && g / n < 9 && a / n > b / m + 8 && Math.abs(a / n - f / k) > 8; // 맨 아래가 위와 같은 색이면 흰 종이 위에 놓인 물건이다
 }
 function vanish(d, w, h) { // 길이나 복도처럼 선들이 모이는 곳(화면 비율 0~1). 없으면 null
   const L = new Float32Array(w * h), E = []; for (let i = 0; i < w * h; i++) L[i] = luma(d, i * 4);
