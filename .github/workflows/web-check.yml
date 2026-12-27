@@ -1,0 +1,16 @@
+name: web-check
+on:
+  push:
+    branches: [web-check]
+permissions:
+  contents: write
+concurrency:
+  group: web-check
+  cancel-in-progress: true
+jobs:
+  safari:
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/loop.sh

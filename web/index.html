@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>구도 카메라</title>
+<meta name="description" content="구도를 잡아 주는 카메라">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="구도 카메라">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden><defs>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 2.8 5.6 13.4h5.3l-.9 7.8 8-11.2h-5.5z"/></symbol>
+  <symbol id="i-bolt-off" viewBox="0 0 24 24"><path d="M11 5.9l2.2-3.1-.6 5.6M9 8.7 5.6 13.4h5.3l-.9 7.8 3.7-5.2M16 13l2-3h-4M4.5 4.5l15 15"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16M12 8.5v7M8.5 12h7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4.2 10.5A8 8 0 0 1 18.6 7.4M19.8 13.5A8 8 0 0 1 5.4 16.6M18.9 3.7v3.9H15M5.1 20.3v-3.9H9"/></symbol>
+  <symbol id="i-album" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.6" cy="9.4" r="1.4"/><path d="M4 16.5l4.7-4.2 3.5 3.2 2.8-2.3 5 4.3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 4.5 7 12l7.5 7.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.3h5v2.2M6.3 6.5l.9 13h9.6l.9-13M10 10.3v5.7M14 10.3v5.7"/></symbol>
+  <symbol id="i-look" viewBox="0 0 24 24"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.7" r="5"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h2M11 12h9M4 17h7M16 17h4"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="12" r="2.3"/><circle cx="13.5" cy="17" r="2.3"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M5.8 18.2l1.7-1.7M16.5 7.5l1.7-1.7"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</defs></svg>
+
+<div id="app" data-page="cam">
+
+<section id="start">
+  <h1>구도 카메라</h1>
+  <p id="startSay" role="status">카메라를 켜면 구도를 잡아 드려요. 사진은 폰 밖으로 나가지 않아요.</p>
+  <button class="fill" id="open">카메라 켜기</button>
+  <button class="plain" id="copy" hidden>주소 복사</button>
+  <label class="plain pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기</label>
+</section>
+
+<section id="cam">
+  <header>
+    <button id="flash" aria-label="플래시"><svg class="i"><use href="#i-bolt-off"/></svg></button>
+    <button id="ratio" aria-label="화면 비율">3:4</button>
+    <button id="guide" aria-label="구도 추천" aria-pressed="true"><svg class="i"><use href="#i-guide"/></svg></button>
+    <button id="more" aria-label="더 보기" aria-haspopup="dialog"><svg class="i"><use href="#i-more"/></svg></button>
+  </header>
+  <main><div id="finder">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="live" hidden></canvas>
+    <canvas id="hold" hidden></canvas>
+    <canvas id="over"></canvas>
+    <div id="says"><p id="hint" role="status" hidden></p><div id="card"><b id="cardName"></b><p id="cardText"></p></div></div>
+    <div id="count" hidden></div>
+    <div id="zooms"></div>
+    <div id="ev" role="slider" tabindex="0" aria-label="밝기" aria-orientation="vertical" aria-valuemin="-1.5" aria-valuemax="1.5" aria-valuenow="0"><svg class="i"><use href="#i-sun"/></svg></div>
+    <div id="blink"></div>
+  </div></main>
+  <div id="task" hidden><button id="taskPrev" aria-label="이전 컷"><svg class="i"><use href="#i-back"/></svg></button><p><b id="taskName"></b><span id="taskTip"></span></p><button id="taskEnd">그만</button></div>
+  <div id="looks" role="radiogroup" aria-label="색감"><div></div></div>
+  <footer>
+    <button id="last" aria-label="찍은 사진 보기"><svg class="i"><use href="#i-album"/></svg></button>
+    <button id="shutter" aria-label="찍기"><i></i></button>
+    <button id="flip" aria-label="앞뒤 카메라 바꾸기"><svg class="i"><use href="#i-flip"/></svg></button>
+  </footer>
+</section>
+
+<section id="photo">
+  <header>
+    <button id="toCam" aria-label="카메라로"><svg class="i"><use href="#i-back"/></svg></button>
+    <button id="toGrid" aria-label="찍은 사진 모두 보기"></button>
+    <button id="save">저장</button>
+  </header>
+  <main id="view"></main>
+  <p id="note" role="status"></p>
+  <div id="tray">
+    <div data-tab="look"><div id="strip" role="radiogroup" aria-label="색감"></div><label class="rule"><output id="powerValue"></output><input type="range" id="power" min="0" max="100" aria-label="세기"></label></div>
+    <div data-tab="tune"><div class="words" id="knobs" role="radiogroup" aria-label="조절"></div><label class="rule"><output id="knobValue"></output><input type="range" id="knob" min="-100" max="100" aria-label="값"></label></div>
+    <div data-tab="crop"><div class="words" id="crops" role="radiogroup" aria-label="비율"></div><label class="rule"><output id="rotValue"></output><input type="range" id="rot" min="-100" max="100" aria-label="기울기"></label></div>
+  </div>
+  <footer>
+    <button data-tab="look"><svg class="i"><use href="#i-look"/></svg>색감</button>
+    <button data-tab="tune"><svg class="i"><use href="#i-tune"/></svg>조절</button>
+    <button data-tab="crop"><svg class="i"><use href="#i-crop"/></svg>자르기</button>
+    <button id="trash"><svg class="i"><use href="#i-trash"/></svg>삭제</button>
+  </footer>
+  <div id="grid" hidden>
+    <header><button id="gridClose" aria-label="닫기"><svg class="i"><use href="#i-back"/></svg></button><b id="gridTitle"></b><button id="saveAll"></button></header>
+    <div id="cells"></div>
+  </div>
+</section>
+
+<section id="practice">
+  <header><button id="practiceClose" aria-label="카메라로"><svg class="i"><use href="#i-back"/></svg></button><b>연습</b><span></span></header>
+  <div id="practiceBody"></div>
+</section>
+
+<dialog id="menu" aria-label="더 보기"><div id="menuBody"></div>
+  <div class="links">
+    <button id="toPractice">연습과 촬영 목록<svg class="i"><use href="#i-next"/></svg></button>
+    <label class="pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기<svg class="i"><use href="#i-next"/></svg></label>
+    <label class="pick"><input type="file" accept="image/*" capture="environment" id="native">기본 카메라로 찍기<svg class="i"><use href="#i-next"/></svg></label>
+  </div>
+  <p class="foot" id="install" hidden></p>
+  <button class="fill" id="menuClose">닫기</button>
+</dialog>
+
+<dialog id="sure" aria-label="확인"><p id="sureText"></p><button class="fill" id="sureYes"></button><button class="plain" id="sureNo">취소</button></dialog>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
