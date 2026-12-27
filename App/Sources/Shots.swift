@@ -1,0 +1,56 @@
+import SwiftUI
+import CoreImage
+import Photos
+import ImageIO
+import UniformTypeIdentifiers
+
+struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: Edit, box: Box?, kind: String, iso = 0.0, time = 0.0, w = 0, h = 0, saved = false, blurred = false, asset: String? = nil }
+
+/// 찍은 사진. 원본은 앱 안에 두고, 색감을 입힌 결과를 사진 앱에 저장한다
+@MainActor final class Shots: ObservableObject {
+    static let shared = Shots(); @Published var list: [Shot] = []; @Published var thumbs: [Int: UIImage] = [:]; @Published var working = 0
+    nonisolated static let dir: URL = { let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }()
+    nonisolated static let ctx = CIContext(options: [.workingFormat: CIFormat.RGBAh, .cacheIntermediates: false]); nonisolated static let line = DispatchQueue(label: "develop", qos: .userInitiated)
+    nonisolated static func file(_ s: Shot) -> URL { dir.appendingPathComponent("\(s.id).\(s.ext)") }
+    init() { if let d = try? Data(contentsOf: Shots.dir.appendingPathComponent("list.json")), let l = try? JSONDecoder().decode([Shot].self, from: d) { list = l.filter { FileManager.default.fileExists(atPath: Shots.file($0).path) } }; for s in list.prefix(60) { if let i = UIImage(contentsOfFile: Shots.dir.appendingPathComponent("\(s.id).thumb").path) { thumbs[s.id] = i } } }
+    private func keep() { if let d = try? JSONEncoder().encode(list) { try? d.write(to: Shots.dir.appendingPathComponent("list.json")) } }
+
+    func add(_ c: Captured, edit: Edit, main: Thing?, blurred: Bool, save: Bool) {
+        var s = Shot(id: Int(Date().timeIntervalSince1970 * 1000), ext: c.ext, edit: edit, box: main?.face?.box ?? main?.box, kind: main?.kind ?? "", iso: c.iso, time: c.time, w: Int(c.size.width), h: Int(c.size.height)); s.blurred = blurred; try? c.data.write(to: Shots.file(s)); list.insert(s, at: 0); keep(); if list.count > 200 { for old in list.suffix(from: 200) { try? FileManager.default.removeItem(at: Shots.file(old)) }; list = Array(list.prefix(200)); keep() }
+        if save { self.save(s) } else { refreshThumb(s) }
+    }
+    func update(_ s: Shot) { if let i = list.firstIndex(where: { $0.id == s.id }) { list[i] = s; keep() } }
+    func drop(_ s: Shot) { list.removeAll { $0.id == s.id }; thumbs[s.id] = nil; try? FileManager.default.removeItem(at: Shots.file(s)); try? FileManager.default.removeItem(at: Shots.dir.appendingPathComponent("\(s.id).thumb")); keep() }
+    func refreshThumb(_ s: Shot) { Shots.line.async { if let i = Shots.look(s, 360) { try? i.jpegData(compressionQuality: 0.85)?.write(to: Shots.dir.appendingPathComponent("\(s.id).thumb")); DispatchQueue.main.async { self.thumbs[s.id] = i } } } }
+
+    nonisolated static func tone(_ s: Shot, _ i: CIImage) -> Tone { let k = 256 / max(i.extent.width, i.extent.height), w = Int(i.extent.width * k), h = Int(i.extent.height * k); var d = [UInt8](repeating: 0, count: w * h * 4); ctx.render(i.transformed(by: CGAffineTransform(scaleX: k, y: k)), toBitmap: &d, rowBytes: w * 4, bounds: CGRect(x: 0, y: 0, width: w, height: h), format: .RGBA8, colorSpace: Looks.srgb); let a = Double(w) / Double(h), b = s.box.map { Box($0.x1, $0.y1 * a, $0.x2, $0.y2 * a) }; return Looks.auto(Pixels(w: w, h: h, d: d), subject: b, kind: s.kind == "person" ? "person" : ["cake", "dish", "fruit", "cup", "glass"].contains(s.kind) ? "food" : "") }
+    nonisolated static func open(_ s: Shot, _ side: CGFloat? = nil) -> CIImage? { // side: 줄여서 열기
+        if let side, let src = CGImageSourceCreateWithURL(file(s) as CFURL, nil), let c = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: side] as CFDictionary) { return CIImage(cgImage: c) }
+        return CIImage(contentsOf: file(s), options: [.applyOrientationProperty: true])
+    }
+    /// 자르기·수평
+    nonisolated static func crop(_ i: CIImage, _ e: Edit) -> CIImage {
+        let W = i.extent.width, H = i.extent.height, a = W / H, r = e.ratio.map { W < H ? $0 : ($0 < 1 && $0 != 1 ? 1 / $0 : $0) } ?? Double(a); if e.ratio == nil, e.rot == 0, e.zoom == 1 { return i }
+        let rad = e.rot * .pi / 180, c = abs(cos(rad)), s = abs(sin(rad)); var w = min(W, H * r), h = w / r; let k = min(1, W / (w * c + h * s), H / (w * s + h * c)); w *= k / e.zoom; h *= k / e.zoom
+        let j = i.transformed(by: CGAffineTransform(translationX: -W / 2, y: -H / 2)).transformed(by: CGAffineTransform(rotationAngle: rad)), mx = max(0, (W * c + H * s - w) / 2 - (H * s)), my = max(0, (H * c + W * s - h) / 2 - (W * s)), x = clamp(e.dx * W, -mx, mx), y = clamp(e.dy * H, -my, my)
+        return j.cropped(to: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)).transformed(by: CGAffineTransform(translationX: w / 2 - x, y: h / 2 - y))
+    }
+    nonisolated static func look(_ s: Shot, _ side: CGFloat) -> UIImage? { guard let i = open(s, side) else { return nil }; let o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i), fast: side < 500); return ctx.createCGImage(o, from: o.extent.integral, format: .RGBA8, colorSpace: Looks.p3).map { UIImage(cgImage: $0) } }
+    nonisolated static func untouched(_ e: Edit) -> Bool { e.look == .none && e.hand == Hand() && e.ratio == nil && e.rot == 0 && e.zoom == 1 }
+    /// 원래 크기로 만든 파일. 손대지 않았으면 찍힌 파일 그대로
+    nonisolated static func export(_ s: Shot) -> (Data, String)? {
+        guard let raw = try? Data(contentsOf: file(s)) else { return nil }; if untouched(s.edit) { return (raw, s.ext) }; guard let i = open(s) else { return nil }
+        var o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i)); var p = i.properties; p[kCGImagePropertyOrientation as String] = 1; if var t = p[kCGImagePropertyTIFFDictionary as String] as? [String: Any] { t[kCGImagePropertyTIFFOrientation as String] = 1; p[kCGImagePropertyTIFFDictionary as String] = t }; o = o.settingProperties(p)
+        let q = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
+        if let d = ctx.heifRepresentation(of: o, format: .RGBA8, colorSpace: Looks.p3, options: [q: 0.94]) { return (d, "heic") }; return ctx.jpegRepresentation(of: o, colorSpace: Looks.p3, options: [q: 0.95]).map { ($0, "jpg") }
+    }
+    func save(_ s: Shot, done: ((Bool) -> Void)? = nil) {
+        working += 1; Shots.line.async { let r = Shots.export(s); if let i = Shots.look(s, 360) { try? i.jpegData(compressionQuality: 0.85)?.write(to: Shots.dir.appendingPathComponent("\(s.id).thumb")); DispatchQueue.main.async { self.thumbs[s.id] = i } }
+            guard let (d, ext) = r else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
+            PHPhotoLibrary.requestAuthorization(for: .addOnly) { a in
+                guard a == .authorized || a == .limited else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
+                PHPhotoLibrary.shared().performChanges({ let q = PHAssetCreationRequest.forAsset(), o = PHAssetResourceCreationOptions(); o.uniformTypeIdentifier = ext == "heic" ? UTType.heic.identifier : UTType.jpeg.identifier; q.addResource(with: .photo, data: d, options: o) }) { ok, e in if let e { print("저장", e) }
+                    DispatchQueue.main.async { self.working -= 1; if ok, var n = self.list.first(where: { $0.id == s.id }) { n.saved = n.edit == s.edit; self.update(n) }; done?(ok) } }
+            } }
+    }
+}
