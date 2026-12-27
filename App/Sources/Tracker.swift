@@ -21,9 +21,19 @@ final class Tracker {
     var move: Move { T.after(K) }
     var lost: Bool { miss > 12 }
     private(set) var solid = false
+    typealias Patch = (x1: Float, y1: Float, x2: Float, y2: Float)
+    private var skip: [Patch] = []
+    /// 사람이 옮기는 물건 위의 점은 빼고 배경만 보고 따라간다. 처음 장면 좌표(px)
+    func ignore(_ l: [Patch]) {
+        skip = l; if var f = first { f.pts = kept(f.pts, Move()); if f.pts.count >= 10 { first = f } }; if var k = key { k.pts = kept(k.pts, K); if k.pts.count >= 10 { key = k } }
+    }
+    private func kept(_ p: [Point], _ M: Move) -> [Point] {
+        if skip.isEmpty { return p }; let d = M.a * M.a + M.b * M.b
+        return p.filter { q in let x = q.x - M.x, y = q.y - M.y, X = (M.a * x + M.b * y) / d, Y = (M.a * y - M.b * x) / d; return !skip.contains { X > $0.x1 && X < $0.x2 && Y > $0.y1 && Y < $0.y2 } }
+    }
 
     @discardableResult func start(_ g: [Float]) -> Bool {
-        let p = pyramid(g); let k = makeKey(p); first = k; key = k; K = Move(); T = Move(); prev = p[levels - 1]; miss = 0; solid = k.pts.count >= 12; return solid
+        let p = pyramid(g); let k = makeKey(p); first = k; key = k; K = Move(); T = Move(); prev = p[levels - 1]; miss = 0; skip = []; solid = k.pts.count >= 12; return solid
     }
     /// scale: 렌즈 배율로 짐작한 처음 장면 대비 크기
     @discardableResult func step(_ g: [Float], scale: Float) -> Bool {
@@ -45,7 +55,7 @@ final class Tracker {
         let W = Float(w), H = Float(h), s = T.scale
         let cx = T.a * W / 2 - T.b * H / 2 + T.x - W / 2, cy = T.b * W / 2 + T.a * H / 2 + T.y - H / 2
         if Float(r.good) < Float(base.pts.count) * 0.45 || s > 1.4 || s < 0.71 || hypotf(cx, cy) > W * 0.35 {
-            let next = makeKey(cur); if next.pts.count >= 12 { K = T.after(K); self.key = next; T = Move() }
+            var next = makeKey(cur); let clean = kept(next.pts, T.after(K)); if clean.count >= 10 { next.pts = clean }; if next.pts.count >= 10 { K = T.after(K); self.key = next; T = Move() }
         }
         return true
     }

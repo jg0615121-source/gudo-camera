@@ -18,7 +18,7 @@ final class Guide {
     private(set) var stage: Stage = .off, main: Thing?, seen: Look?, light: Coach.Light?
     private let ctx = CIContext(options: [.cacheIntermediates: false])
     private var tw = 144, th = 192, last: [Float] = [], tr: Tracker?, next: Tracker?, zoom0 = 1.0, zoomN = 1.0, turn = 0, asking = false, calm = 0, moveAmt = 9.0, spin = 0
-    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false
+    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0
 
     func boot() { stage = enabled ? .load : .off; Brain.shared.load() }
     private func halt() { turn += 1; stage = .off; tr = nil; seen = nil; main = nil; places = []; matched = false }
@@ -107,23 +107,32 @@ final class Guide {
         }
         // 당긴 뒤: 물건 배치와 한마디
         if !asking, steady, t - seenAt > (places.contains { $0.move > 0 } ? 0.2 : 1), t - placeAt > 0.7 { ask(pb, g, full: false) { [self] r in guard stage == .place, let r else { return }; refresh(r) } }
-        let need = places.filter { !$0.way.isEmpty }; matched = need.isEmpty; if matched, goodAt < placeAt { goodAt = t }
+        if places.contains(where: { $0.move > 0 }), t - nudgedAt > 8 { settle() }; matched = !places.contains { $0.move > 0 }; if matched, goodAt < placeAt { goodAt = t }
         o.title = p.kind == .thirds && s.subjects.isEmpty ? "삼분할 구도" : kind.name; o.text = words; o.places = places
-        let hit = sharp && lostAt == 0 && off < 0.09 && w < 1.16; o.matched = hit && matched; o.ready = hit && steady && (matched || t - placeAt > 5) && t - placeAt > 0.5
+        let hit = sharp && lostAt == 0 && off < 0.09 && w < 1.16; o.matched = hit && matched; o.ready = hit && steady && matched && t - placeAt > 0.5
         if o.ready != wasReady { wasReady = o.ready; if o.ready { goodAt = t; tick?() } }
         if o.hint.isEmpty, sharp { if o.ready, t - goodAt < 1.8 { o.hint = "지금 찍으세요"; o.on = true } else if let q = tip() { o.hint = q } else if w > 1.16 { o.hint = "한 걸음 뒤로" } }
         if off > 0.16, steady, t - placeAt > 1.2 { restart() } // 다른 곳을 보고 멈췄으면 새로 추천
     }
     private func arrange() { // 지금 보이는 것들로 배치와 말을 정한다
-        guard let s = seen, let p = s.plan else { return }; placeAt = max(placeAt, t); let (k, l) = Coach.places(s.subjects, p.box, ar: s.ar); places = l; kind = l.contains { !$0.way.isEmpty } ? k : p.kind; words = Coach.words(s.subjects, p, kind, l, zoomed: zoomed)
+        guard let s = seen, let p = s.plan else { return }; placeAt = max(placeAt, t); nudgedAt = t; let (k, l) = Coach.places(s.subjects, p.box, ar: s.ar); places = l; kind = l.contains { !$0.way.isEmpty } ? k : p.kind; words = Coach.words(s.subjects, p, kind, l, zoomed: zoomed); if l.contains(where: { $0.move > 0 }) { ignore(s.subjects + s.rest) }
+    }
+    private func ignore(_ l: [Thing]) { // 옮기는 물건은 추적에서 뺀다
+        let W = Double(tw); tr?.ignore(l.filter { $0.kind != "table" && $0.kind != "room" }.map { q in let b = q.box; return (x1: Float(b.x1 * W - 6), y1: Float(b.y1 * W - 6), x2: Float(b.x2 * W + 6), y2: Float(b.y2 * W + 6)) })
+    }
+    private func settle() { // 더 옮기지 않으면 지금 놓인 대로 받아들인다
+        guard let s = seen, let p = s.plan else { return }; for i in places.indices { places[i].way = ""; places[i].move = 0; places[i].to = places[i].now }; kind = p.kind; words = Coach.words(s.subjects, p, kind, places, zoomed: zoomed); placeAt = t
     }
     private func refresh(_ r: Look) { // 물건을 옮기는 동안 지금 자리를 따라간다. 목표 자리는 그대로 둔다
-        guard let s = seen, let p = s.plan, let m = tr?.move, tr?.lost == false else { return }; let W = Double(tw), a = Double(m.a), b = Double(m.b), d = a * a + b * b
-        func inv(_ q: Box) -> Box { let X = q.cx * W - 0.5 - Double(m.x), Y = q.cy * W - 0.5 - Double(m.y), x = ((a * X + b * Y) / d + 0.5) / W, y = ((-b * X + a * Y) / d + 0.5) / W, k = 1 / d.squareRoot(); return Box(x - q.w * k / 2, y - q.h * k / 2, x + q.w * k / 2, y + q.h * k / 2) }
-        let all = (r.subjects + r.rest).map { q -> Thing in var q = q; q.box = inv(q.box); return q }; var used = Set<Int>()
-        for i in places.indices { let want = s.subjects[i]; guard let j = all.indices.filter({ !used.contains($0) && all[$0].kind == want.kind }).min(by: { hypot(all[$0].box.cx - want.box.cx, all[$0].box.cy - want.box.cy) < hypot(all[$1].box.cx - want.box.cx, all[$1].box.cy - want.box.cy) }) else { continue }
-            used.insert(j); let now = Brain.inCrop(all[j].box, p.box); places[i].now = now; let dx = places[i].to.cx - now.cx, dy = places[i].to.cy - now.cy
-            if places[i].move > 0 { let left = hypot(dx, dy); if left < 0.075 { places[i].way = ""; places[i].move = 0; tick?() } } else if hypot(dx, dy) > 0.2, i == 0 { return wait(true) } }
+        guard let s = seen, let p = s.plan, let m = tr?.move, tr?.lost == false else { return }; let W = Double(tw), a = Double(m.a), b = Double(m.b), d = a * a + b * b, shrink = 1 / d.squareRoot()
+        func inv(_ q: Box) -> Box { let X: Double = q.cx * W - 0.5 - Double(m.x), Y: Double = q.cy * W - 0.5 - Double(m.y), x: Double = ((a * X + b * Y) / d + 0.5) / W, y: Double = ((a * Y - b * X) / d + 0.5) / W, hw: Double = q.w * shrink / 2, hh: Double = q.h * shrink / 2; return Box(x - hw, y - hh, x + hw, y + hh) }
+        let all = (r.subjects + r.rest).map { q -> Thing in var q = q; q.box = inv(q.box); return q }; var used = Set<Int>(), changed = false
+        for i in places.indices { let want = s.subjects[i].kind, at = places[i].now; var j = -1, best = 9.0 // 방금 있던 자리에서 가장 가까운 같은 종류
+            for k in all.indices where !used.contains(k) && all[k].kind == want { let c = Brain.inCrop(all[k].box, p.box), e = hypot(c.cx - at.cx, c.cy - at.cy); if e < best { best = e; j = k } }
+            if j < 0 || best > 0.35 { continue }; used.insert(j); let now = Brain.inCrop(all[j].box, p.box), dx = places[i].to.cx - now.cx, dy = places[i].to.cy - now.cy, left = hypot(dx, dy)
+            if hypot(now.cx - at.cx, now.cy - at.cy) > 0.02 { nudgedAt = t }; places[i].now = now
+            if places[i].move > 0 { if left < 0.075 { places[i].way = ""; places[i].move = 0; changed = true; tick?() } } else if left > 0.2, i == 0 { return restart() } }
+        if changed { placeAt = t; words = Coach.words(s.subjects, p, kind, places, zoomed: 1) }; if places.contains(where: { $0.move > 0 }) { ignore(all) }
     }
     private func tip() -> String? { // 반 초 넘게 이어진 문제만, 한 장면에서 5초까지만 말한다
         let rule = Coach.rule(main, front: front), list: [(String, String?)] = [("light", light.flatMap { Coach.light($0, main) }), ("near", main?.face.flatMap { f in !front && main?.many != true && Coach.distance(f, zoom: zoom, ar: shape) < 1.05 && zoom < 1.8 ? "두 걸음 물러나서 2×로" : nil }), ("angle", Coach.angle(pose, rule))]

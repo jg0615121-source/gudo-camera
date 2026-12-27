@@ -55,29 +55,39 @@ enum Coach {
     static let movable: Set<String> = ["cake", "dish", "fruit", "cup", "glass", "plant", "tool", "desk", "etc"]
     static func places(_ s: [Thing], _ r: Box, ar: Double) -> (Kind, [Place]) {
         let now = s.map { Brain.inCrop($0.box, r) }, c = now.map { ($0.cx, $0.cy) }; var to = c, kind: Kind = .thirds
-        let free = s.allSatisfy { movable.contains($0.kind) }
+        let free = s.allSatisfy { movable.contains($0.kind) }, names = called(s)
         if s.count >= 3, free { // 삼각형: 가장 높은(먼) 것이 위 꼭짓점
             kind = .triangle; let o = [0, 1, 2].sorted { c[$0].1 < c[$1].1 }, base = [o[1], o[2]].sorted { c[$0].0 < c[$1].0 }; to[o[0]] = (clamp(c[o[0]].0, 0.42, 0.6), 0.32); to[base[0]] = (0.31, 0.62); to[base[1]] = (0.69, 0.66)
         } else if s.count == 2, free { // 둘: 위에 있는 것은 위로, 앞의 것은 아래로 어긋나게
             let u = c[0].1 <= c[1].1 ? 0 : 1, l = 1 - u, left = c[u].0 <= c[l].0; to[u] = (left ? 0.36 : 0.64, 0.38); to[l] = (left ? 0.62 : 0.38, 0.62); kind = .triangle
         }
         let out: [Place] = s.indices.map { i in let b = now[i]; var dx = to[i].0 - c[i].0, dy = to[i].1 - c[i].1, d = hypot(dx, dy); if d > 0.2 { dx *= 0.2 / d; dy *= 0.2 / d; d = 0.2 } // 한 번에 많이 옮기라고 하지 않는다
-            if d < 0.07 || !free || s.count < 2 { return Place(name: s[i].name, now: b, to: b, move: 0, way: "") }
-            let way = [abs(dx) > 0.05 ? (dx > 0 ? "오른쪽" : "왼쪽") : nil, abs(dy) > 0.05 ? (dy > 0 ? "앞" : "뒤") : nil].compactMap { $0 }.joined(separator: " "); return Place(name: s[i].name, now: b, to: Box(b.x1 + dx, b.y1 + dy, b.x2 + dx, b.y2 + dy), move: d, way: way) }
+            if d < 0.07 || !free || s.count < 2 { return Place(name: names[i], now: b, to: b, move: 0, way: "") }
+            let way = [abs(dx) > 0.05 ? (dx > 0 ? "오른쪽" : "왼쪽") : nil, abs(dy) > 0.05 ? (dy > 0 ? "앞" : "뒤") : nil].compactMap { $0 }.joined(separator: " "); return Place(name: names[i], now: b, to: Box(b.x1 + dx, b.y1 + dy, b.x2 + dx, b.y2 + dy), move: d, way: way) }
         return (kind, out)
+    }
+    /// 같은 이름이 여럿이면 어느 것인지 붙여 부른다
+    static func called(_ s: [Thing]) -> [String] {
+        s.indices.map { i in let same = s.indices.filter { s[$0].name == s[i].name }; if same.count < 2 { return s[i].name }
+            let x = same.map { s[$0].box.cx }, y = same.map { s[$0].box.cy }, wide = (x.max()! - x.min()!) >= (y.max()! - y.min()!), me = wide ? s[i].box.cx : s[i].box.cy, all = wide ? x : y
+            return (me == all.min()! ? (wide ? "왼쪽 " : "뒤쪽 ") : me == all.max()! ? (wide ? "오른쪽 " : "앞쪽 ") : "가운데 ") + s[i].name }
+    }
+    private static func group(_ s: [Thing]) -> String? { // 컵과 오렌지 2개
+        var names: [String] = []; for t in s where !names.contains(t.name) { names.append(t.name) }; if names.isEmpty { return nil }
+        let l = names.map { n -> String in let c = s.filter { $0.name == n }.count; return c > 1 ? "\(n) \(c)개" : n }
+        return l.dropLast().map { josa($0, "과", "와") }.joined(separator: " ") + (l.count > 1 ? " " : "") + l.last!
     }
     /// 이 장면에 맞춘 한마디
     static func words(_ s: [Thing], _ p: Plan, _ kind: Kind, _ places: [Place], zoomed: Double) -> String {
-        let names = s.prefix(3).map(\.name), who = names.count > 1 ? names.dropLast().map { josa($0, "과", "와") }.joined(separator: " ") + " " + names.last! : names.first
-        var a = ""; if let who { a = zoomed > 1.08 ? "\(josa(who, "만", "만")) 남게 조금 좁혔어요. " : "" }
         let mv = places.filter { !$0.way.isEmpty }.sorted { $0.move > $1.move }
-        if let m = mv.first { let rest = mv.dropFirst().first.map { ", \(josa($0.name, "은", "는")) \(toward($0.way))" } ?? ""; return a + "\(josa(m.name, "을", "를")) \(toward(m.way))\(rest) 조금 옮기면 \(kind.name)가 돼요." }
+        if let m = mv.first { let rest = mv.dropFirst().first.map { ", \(josa($0.name, "은", "는")) \(toward($0.way))" } ?? ""; return "\(josa(m.name, "을", "를")) \(toward(m.way))\(rest) 조금 옮기면 \(kind.name)가 돼요." }
+        let who = group(s), a = who.map { zoomed > 1.08 ? "\($0)만 남게 조금 좁혔어요. " : "" } ?? ""
         switch kind {
-        case .triangle: return a + (names.count > 1 ? "\(josa(who!, "이", "가")) 삼각형으로 잘 놓였어요." : "아래가 넓은 삼각 구도예요. 발밑을 조금 남기세요.")
+        case .triangle: return a + (s.count > 1 ? "\(josa(who!, "이", "가")) 삼각형으로 잘 놓였어요." : "아래가 넓은 삼각 구도예요. 발밑을 조금 남기세요.")
         case .down, .up: return a + "비스듬한 선을 따라 눈이 움직여요. 이대로가 좋아요."
         case .symmetry: return "좌우가 닮은 장면이에요. 가운데 선에 맞추면 힘이 생겨요."
-        case .center: return a + (who.map { "\(josa($0, "을", "를")) 한가운데 두고 둘레를 비웠어요." } ?? "가운데에 힘을 준 구도예요.")
-        case .thirds: return a + (who.map { "\(josa($0, "을", "를")) 옆으로 비켜 두고 남은 쪽을 비웠어요." } ?? "하늘이나 바닥을 3분의 1만 담으면 편안해 보여요.")
+        case .center: return a.isEmpty ? (who.map { "\(josa($0, "을", "를")) 한가운데 두고 둘레를 비웠어요." } ?? "가운데에 힘을 준 구도예요.") : a + "한가운데 두면 돼요."
+        case .thirds: return a.isEmpty ? (who.map { "\(josa($0, "을", "를")) 옆으로 비켜 두고 남은 쪽을 비웠어요." } ?? "하늘이나 바닥을 3분의 1만 담으면 편안해 보여요.") : a + "옆으로 비켜 두고 남은 쪽을 비우세요."
         }
     }
 }
