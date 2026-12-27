@@ -173,7 +173,8 @@ function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 
   const subjects = [main];
   for (const t of by) {
     if (subjects.length === 3) break;
-    if (t === main || t.rate < main.rate * .42 || t.kind === 'table' || t.kind === 'room') continue;
+    const twin = TABLETOP.has(t.kind) && subjects.some(s => s.kind === t.kind && t.big > s.big * .5); // 오렌지 둘 중 하나만 고르지 않는다
+    if (t === main || t.rate < main.rate * (twin ? .24 : .42) || t.kind === 'table' || t.kind === 'room') continue;
     if (TABLETOP.has(main.kind) !== TABLETOP.has(t.kind)) continue; // 탁자 위 물건과 창밖 풍경을 섞지 않는다
     if (subjects.some(s => area(common(s.box, t.box)) > .7 * Math.min(area(s.box), area(t.box)))) continue; // 겹쳐 있으면 한 덩어리로 본다
     subjects.push(t);

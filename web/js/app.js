@@ -102,7 +102,7 @@ $('zooms').addEventListener('click', e => { const to = +e.target.closest('button
 const touch = new Map(); let pinch = null, tap = null;
 const spread = () => { const [a, b] = [...touch.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 finder.addEventListener('pointerdown', e => {
-  if (e.target.closest('button,#ev')) return;
+  if (e.target.closest('button,#ev,#card.on')) return;
   touch.set(e.pointerId, [e.clientX, e.clientY]); tap = touch.size === 1 ? [e.clientX, e.clientY, performance.now()] : null;
   if (touch.size === 2) { pinch = { d: spread(), z: cam.zoom }; S.glide = null; }
 });
@@ -158,7 +158,7 @@ function stage(s) {
   const on = guiding() || s === 'load', b = $('guide'); b.setAttribute('aria-pressed', String(on)); b.querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-guide'); b.lastElementChild.textContent = on ? '끝내기' : '가이드';
 }
 function begin(quick = false, keep = false) { // quick: 셋을 세지 않고 바로 본다. keep: 방금 누른 주인공을 그대로
-  ai.wake(); S.turn++; S.asking = false; S.seen = S.cur = S.next = S.main = null; if (!keep && !quick) S.pick = null; S.asked = S.moved = S.redo = S.auto = false; S.quick = quick; S.told.clear(); focus.again(); card();
+  ai.wake(); S.turn++; S.asking = false; S.seen = S.cur = S.next = S.main = null; if (!keep && !quick) S.pick = null; S.asked = S.moved = S.redo = S.auto = false; S.quick = quick; S.told.clear(); read.clear(); focus.again(); card();
   if (ai.state === 'dead') { stage('off'); return say(navigator.onLine ? '이 폰에서는 가이드를 쓸 수 없어요' : '인터넷에 연결하고 다시 열어 주세요'); }
   if (ai.state !== 'ready') return stage('load');
   if (!quick) { saved.set('learned', String(learned() + 1)); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); } // 지난번에 당겨 둔 배율은 되돌리고 새로 본다
@@ -219,7 +219,12 @@ function follow(r) { // 물건들이 지금 어디 있는지
     if (near) { used.add(near); q.now = frac(near.box).map(v => clamp(v, 0, 1)); q.raw = r.T0 && !S.cur.tr.lost ? unmoved(near.box, r.T0) : null; }
   }
 }
-function card(title = '', text = '') { const c = $('card'), a = $('cardName'), b = $('cardText'); if (a.textContent !== title) a.textContent = title; if (b.textContent !== text) b.textContent = text; a.hidden = !title; c.classList.toggle('on', !!text); }
+const read = new Map(); // 읽을 시간이 지난 설명은 구도 이름만 남기고 접는다. 물건 자리를 가리지 않게
+function card(title = '', text = '') {
+  const c = $('card'), a = $('cardName'), b = $('cardText'), key = title + text, now = performance.now(); if (a.textContent !== title) a.textContent = title; if (b.textContent !== text) b.textContent = text; a.hidden = !title; c.classList.toggle('on', !!text); if (!text) return;
+  if (!read.has(key)) read.set(key, now); c.classList.toggle('mini', !!title && now - read.get(key) > 2500 + text.length * 70);
+}
+$('card').addEventListener('click', () => { const k = $('cardName').textContent + $('cardText').textContent; read.set(k, $('card').classList.contains('mini') ? performance.now() : -1e9); });
 
 /* ---------- 초점 ---------- */
 function spots() { // 초점을 볼 자리: 주인공이 있으면 그 안, 없으면 가운데
@@ -325,7 +330,7 @@ function layout() { // 구도 선과 물건 자리. 화면에 고정돼 있어�
   const l = S.lay; if (!l) return; const age = clamp((performance.now() - S.layAt) / 260, 0, 1); pen.globalAlpha = age; if (opt.line) lines(l.kind, l.at); if (!opt.box) return;
   for (const q of l.items) {
     const b = q.to, w = (b[2] - b[0]) * VW, h = (b[3] - b[1]) * VH, x = b[0] * VW, y = b[1] * VH; pen.save(); if (!q.ok) pen.setLineDash([9, 6]); stroke(ON, 2.4, () => { const r = Math.min(10, w * .2, h * .2); pen.roundRect ? pen.roundRect(x, y, w, h, r) : pen.rect(x, y, w, h); }); pen.restore();
-    pen.font = '600 13px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; const tw2 = pen.measureText(q.name).width + 14, small = h < 70 || w < tw2 + 12, bx = clamp(small ? x : x + 6, 4, VW - tw2 - 4), by = clamp(small ? y - 27 : y + 6, 4, VH - 28); pen.fillStyle = ON; pen.beginPath(); pen.roundRect ? pen.roundRect(bx, by, tw2, 22, 6) : pen.rect(bx, by, tw2, 22); pen.fill(); pen.fillStyle = '#000'; pen.textBaseline = 'middle'; pen.fillText(q.name, bx + 7, by + 11.5);
+    pen.font = '600 13px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; const tw2 = pen.measureText(q.name).width + 14, small = h < 70 || w < tw2 + 12, bx = clamp(small ? x : x + 6, 4, VW - tw2 - 4), by = clamp(small ? y - 27 : y + 6, 50, VH - 28); pen.fillStyle = ON; pen.beginPath(); pen.roundRect ? pen.roundRect(bx, by, tw2, 22, 6) : pen.rect(bx, by, tw2, 22); pen.fill(); pen.fillStyle = '#000'; pen.textBaseline = 'middle'; pen.fillText(q.name, bx + 7, by + 11.5);
     if (l.items[l.push] === q) { const [u, v] = middle(q.now), ax = u * VW, ay = v * VH, ex = x + w / 2, ey = y + h / 2, d = Math.hypot(ex - ax, ey - ay); if (d > 30) { const i = (ex - ax) / d, j = (ey - ay) / d; stroke(WHITE, 2.4, () => { pen.moveTo(ax, ay); pen.lineTo(ex, ey); pen.moveTo(ex - i * 10 - j * 6, ey - j * 10 + i * 6); pen.lineTo(ex, ey); pen.lineTo(ex - i * 10 + j * 6, ey - j * 10 - i * 6); }, .9, true); } }
   }
 }
