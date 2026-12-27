@@ -89,6 +89,7 @@ enum Looks {
     }
     /// 고른 색감에 손으로 만진 값과 세기를 더해 사진에 입힌다
     static func dress(_ image: CIImage, _ e: Edit, _ auto: Tone, fast: Bool = false) -> CIImage {
+        if e.look == .none, e.hand == Hand() { return image }
         let none = e.look == .none, k = e.power, h = e.hand, N = fast ? 25 : 33; var a = none ? Tone() : auto; let shade = (none ? 0 : a.dark * (e.look == .base ? k : 1)) + h.dark * 0.7, bright = (none ? 0 : a.light * (e.look == .base ? k : 1)) - h.light * 1.0
         a.expo += h.expo * 1.1; a.contrast += h.contrast * 0.9; a.warm += h.warm * 0.7; a.sat += h.sat * (h.sat < 0 ? 1 : 0.7); a.dark = 0; a.light = 0
         var lut = bake(e.look, a, N); if !none, k < 0.995 { var b = none ? Tone() : e.look == .base ? Tone() : a; if e.look == .base { b.expo = h.expo * 1.1; b.contrast = h.contrast * 0.9; b.warm = h.warm * 0.7; b.sat = a.sat }; let plain = bake(e.look == .base ? .none : .base, b, N); for i in lut.indices { lut[i] = plain[i] + (lut[i] - plain[i]) * Float(k) } }

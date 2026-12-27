@@ -8,7 +8,7 @@ final class Guide {
     enum Stage { case off, load, look, ask, aim, place }
     struct Out { // 화면에 그릴 것. 좌표는 보이는 화면 폭 = 1
         var stage: Stage = .off, frame: (x: Double, y: Double, w: Double, turn: Double)?, ar = 0.75, kind: Kind?, places: [Coach.Place] = [], tri: [Spot] = []
-        var matched = false, ready = false, hint = "", on = false, title = "", text = "", spin = 0, seeking = false, spot: Spot?, size = 0.2, blur = false, pose: Pose?, person = false
+        var matched = false, ready = false, hint = "", on = false, title = "", text = "", spin = 0, seeking = false, spot: Spot?, size = 0.2, blur = false, pose: Pose?, eye: Double? // 사람: 눈높이 선(또는 발끝 선)
     }
     var emit: ((Out) -> Void)?, zoomTo: ((Double) -> Void)?, focusAt: ((Spot) -> Void)?, locked: ((Spot, Double) -> Void)?, tick: (() -> Void)?
     // 바깥에서 넣어 주는 값
@@ -102,6 +102,7 @@ final class Guide {
         if tr?.lost == true, !(pose.flatMap { p in poseL.map { $0.apart(p) < 0.05 } } ?? false) { if lostAt == 0 { lostAt = t }; if t - lostAt > 0.45 { return restart() } } else { lostAt = 0 }
         let c = moved(p.x, p.y), w = p.w * growth, off = hypot(c.x - 0.5, c.y - 0.5 / s.ar), m = tr?.move ?? .none; let tilt = atan2(Double(m.b), Double(m.a))
         if sharp, lostAt == 0 { o.frame = (c.x, c.y, w, tilt); o.kind = stage == .place ? kind : p.kind }
+        if let q = s.subjects.first, s.subjects.count == 1, let e = Brain.person(q, p.box) { o.eye = e.tv }
         if stage == .aim {
             if sharp, off < 0.05, lostAt == 0 { if holdAt == 0 { holdAt = t }
                 if t - holdAt > 0.18 { if p.partial { return wait(false) }; let z = reach(zoom / w); zoomed = z / zoom; if abs(zoomed - 1) > 0.02 { pulled = true; zoomTo?(z) }; stage = .place; placeAt = t; tick?(); arrange() } } else { holdAt = 0 }
@@ -110,7 +111,7 @@ final class Guide {
         // 당긴 뒤: 물건 배치와 한마디
         if !asking, steady, t - seenAt > (places.contains { $0.move > 0 } ? 0.2 : 1), t - placeAt > 0.7 { ask(pb, g, full: false) { [self] r in guard stage == .place, let r else { return }; refresh(r) } }
         if places.contains(where: { $0.move > 0 }), t - nudgedAt > 8 { settle() }; matched = !places.contains { $0.move > 0 }; if matched, goodAt < placeAt { goodAt = t }
-        o.title = p.kind == .thirds && s.subjects.isEmpty ? "삼분할 구도" : kind.name; o.text = words; o.person = main?.kind == "person"; o.places = places.filter { p in !(main?.kind == "person") && max(p.to.w, p.to.h) < 0.9 }
+        o.title = p.kind == .thirds && s.subjects.isEmpty ? "삼분할 구도" : kind.name; o.text = words; o.places = places.filter { p in !(main?.kind == "person") && max(p.to.w, p.to.h) < 0.9 }
         let hit = sharp && lostAt == 0 && off < 0.09 && w < 1.16; o.matched = hit && matched; o.ready = hit && steady && matched && t - placeAt > 0.5
         if o.ready != wasReady { wasReady = o.ready; if o.ready { goodAt = t; tick?() } }
         if o.hint.isEmpty, sharp { if o.ready, t - goodAt < 1.8 { o.hint = "지금 찍으세요"; o.on = true } else if let q = tip() { o.hint = q } else if w > 1.16 { o.hint = "한 걸음 뒤로" } }

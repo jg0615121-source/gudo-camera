@@ -131,7 +131,7 @@ final class DemoCamera: Camera {
         CVPixelBufferPoolCreate(nil, nil, [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelBufferWidthKey: 1080, kCVPixelBufferHeightKey: 1440, kCVPixelBufferIOSurfacePropertiesKey: [:] as [String: Any]] as CFDictionary, &pool)
         timer?.cancel(); let s = DispatchSource.makeTimerSource(queue: frames); s.schedule(deadline: .now(), repeating: 1 / 30.0); s.setEventHandler { [weak self] in self?.tick() }; s.resume(); timer = s; onZoom?(1); onFocus?(false); done(.running)
     }
-    private var asleep = false
+    private var asleep = false, lastTick = 0.0
     override func stop() { if !asleep { asleep = true; timer?.suspend() } }; override func resume() { if asleep { asleep = false; timer?.resume() } }
     private func scene() -> CIImage? { // 상판 위에 물건을 올린다
         guard var p = photo else { return nil }; let e = p.extent
@@ -144,13 +144,13 @@ final class DemoCamera: Camera {
         if blur > 0.2 { i = i.applyingGaussianBlur(sigma: blur * Double(W) / 1080) }; return i.cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
     }
     private func tick() {
-        t += 1 / 30.0; let e = photo?.extent ?? .zero, across: Double = Double(e.width) * w / Double(z), high: Double = Double(e.height)
-        if let f = follow?() { vx += (f.0 - vx) * 0.12; vy += (f.1 - vy) * 0.12 } else { vx *= 0.8; vy *= 0.8 }
-        x += vx * across * 0.05 / Double(e.width); y += vy * across * 0.05 / high
+        let now = CACurrentMediaTime(), dt = clamp(now - lastTick, 0.01, 0.25); lastTick = now; t += dt; let slide = 1 - exp(-dt * 2.2); let e = photo?.extent ?? .zero, across: Double = Double(e.width) * w / Double(z), high: Double = Double(e.height)
+        if let f = follow?() { vx += (f.0 - vx) * slide; vy += (f.1 - vy) * slide } else { vx *= 0.8; vy *= 0.8 }
+        x += vx * across * slide * 0.8 / Double(e.width); y += vy * across * slide * 0.8 / high
         for m in arrange?() ?? [] { // 사람이 물건을 옮긴다
             let px: Double = x * Double(e.width) + (m.at.x - 0.5) * across, py: Double = y * high + (m.at.y - 0.5 / 0.75) * across; var near = -1, best = 1e9
             for i in items.indices { let d = hypot(items[i].x - px, items[i].y - py); if d < best { best = d; near = i } }
-            if near >= 0 { items[near].x += m.by.x * across * 0.03; items[near].y += m.by.y * across * 0.03 }
+            if near >= 0 { items[near].x += m.by.x * across * slide * 0.5; items[near].y += m.by.y * across * slide * 0.5 }
         }
         if abs(target - z) > 0.002 { z += (target - z) * 0.18; onZoom?(z) }
         var b: CVPixelBuffer?; guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b) == kCVReturnSuccess, let b, let i = view(1080, 1440) else { return }; ctx.render(i, to: b, bounds: CGRect(x: 0, y: 0, width: 1080, height: 1440), colorSpace: Looks.srgb); onFrame?(b)

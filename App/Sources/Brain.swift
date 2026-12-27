@@ -167,12 +167,17 @@ final class Brain {
         if m.count >= 3 { let tri = abs((m[1].0 - m[0].0) * (m[2].1 - m[0].1) - (m[2].0 - m[0].0) * (m[1].1 - m[0].1)) / 2, cx = (m[0].0 + m[1].0 + m[2].0) / 3, cy = (m[0].1 + m[1].1 + m[2].1) / 3; return near(hypot(cx - 0.5, cy - 0.52), 0.14) * clamp(tri / 0.08, 0.5, 1) }
         if m.count == 2 { let slope = (m[1].0 - m[0].0) * (m[1].1 - m[0].1) > 0, d = m.reduce(0.0) { $0 + abs(slope ? $1.0 - $1.1 : $1.0 + $1.1 - 1) / 2.0.squareRoot() } / 2; return near(hypot((m[0].0 + m[1].0) / 2 - 0.5, (m[0].1 + m[1].1) / 2 - 0.52), 0.12) * (0.6 + 0.4 * near(d, 0.14)) }
         guard let t = s.first else { return 0 }; let (u, v) = m[0], b = inCrop(t.box, r), tall = b.h > 0.6
-        if let f = t.face, !t.many { // 사람: 눈은 위에서 1/3, 바라보는 쪽에 여백
-            let q = inCrop(f.box, r), eye = ((f.at[0].y + f.at[1].y) / 2 - r.y1) / r.h, turn = gaze(f), spots: [Double] = turn > 0.18 ? [1 / 3.0, 0.42] : turn < -0.18 ? [2 / 3.0, 0.58] : [0.5, 1 / 3.0, 2 / 3.0]
-            let side = spots.enumerated().map { i, p in near(q.cx - p, 0.08) * (abs(turn) < 0.18 && i > 0 ? 0.85 : 1) }.max() ?? 0; return near(eye - 0.35, 0.1) * side
-        }
+        if let q = person(t, r) { let side: Double = near(q.u - q.tu, 0.08) * (t.face.map { abs(gaze($0)) < 0.18 } ?? true && q.tu != 0.5 ? 0.85 : 1); return near(q.v - q.tv, standing(t) ? 0.07 : 0.1) * side }
         let thirds = min(abs(u - 1 / 3.0), abs(u - 2 / 3.0)), third = near(tall ? thirds : hypot(thirds, min(abs(v - 1 / 3.0), abs(v - 2 / 3.0))), 0.07), mid = near(hypot(u - 0.5, tall ? 0 : (v - 0.52) * 0.8), 0.08)
         return max(b.w > 0.5 ? 0 : third, 0.85 * mid)
+    }
+    static func standing(_ t: Thing) -> Bool { t.kind == "person" && !t.many && t.box.h / max(0.01, t.box.w) > 2.1 }
+    /// 사람 한 명을 어디에 둘지. u, v: 지금 자리 (v는 눈높이, 온몸이면 발끝), tu, tv: 두면 좋은 자리
+    static func person(_ t: Thing, _ r: Box) -> (u: Double, v: Double, tu: Double, tv: Double)? {
+        guard t.kind == "person", !t.many else { return nil }; let b: Box = inCrop(t.box, r), turn: Double = t.face.map(gaze) ?? 0
+        func side(_ u: Double) -> Double { turn > 0.18 ? lines[0] : turn < -0.18 ? lines[2] : line(u) } // 바라보는 쪽에 여백
+        if standing(t) { let u: Double = t.face.map { inCrop($0.box, r).cx } ?? b.cx; return (u, b.y2, side(u), 0.94) }
+        guard let f = t.face else { return nil }; let q: Box = inCrop(f.box, r), eye: Double = ((f.at[0].y + f.at[1].y) / 2 - r.y1) / r.h; return (q.cx, eye, side(q.cx), q.h > 0.34 ? 0.4 : 0.35)
     }
     static func gaze(_ f: Face) -> Double { let d = hypot(f.at[1].x - f.at[0].x, f.at[1].y - f.at[0].y); return d > 0 ? (f.at[2].x - (f.at[0].x + f.at[1].x) / 2) / d : 0 }
     private static func badCut(_ s: Thing, _ r: Box) -> Double { // 사람을 아래에서 자를 때 관절에 걸리는지
@@ -203,12 +208,16 @@ final class Brain {
     private static func line(_ v: Double) -> Double { var best = lines[0]; for l in lines where abs(l - v) < abs(best - v) { best = l }; return best }
     private static func snap(_ r: Box, _ kind: Kind, _ s: [Thing], _ all: Double, _ live: Bool) -> Box {
         guard let t = s.first else { return r }
+        if s.count == 1, let p = person(t, r) { // 사람: 눈높이나 발끝부터. 화면 밖으로 옮기는 것도 시킨다
+            var dx: Double = p.u - p.tu, dy: Double = p.v - p.tv; if abs(dx) < 0.04 || abs(dx) > 0.28 { dx = 0 }; if abs(dy) < 0.05 || abs(dy) > 0.36 { dy = 0 }; dx *= r.w; dy *= r.h
+            if !live { dx = clamp(dx, -r.x1, 1 - r.x2); dy = clamp(dy, -r.y1, all - r.y2) }; let q = Box(r.x1 + dx, r.y1 + dy, r.x2 + dx, r.y2 + dy), now: Box = inCrop(t.box, r), new: Box = inCrop(t.box, q), top: Double = min(0.02, now.y1), left: Double = min(0.02, now.x1), right: Double = min(0.02, 1 - now.x2)
+            return new.y1 < top || new.x1 < left || 1 - new.x2 < right ? r : q
+        }
         let b: Box = inCrop(t.box, r); var u: Double = b.cx, v: Double = b.cy, tu: Double = u, tv: Double = v
         switch kind {
         case .center, .symmetry: tu = 0.5; tv = clamp(v, 0.46, 0.54)
         case .thirds:
-            if let f = t.face, !t.many { let q: Box = inCrop(f.box, r), eye: Double = (f.at[0].y + f.at[1].y) / 2; u = q.cx; v = (eye - r.y1) / r.h; tv = 0.35; tu = line(u) }
-            else { tu = u < 0.5 ? lines[0] : lines[2]; tv = b.h > 0.6 ? v : line(v) }
+            tu = u < 0.5 ? lines[0] : lines[2]; tv = b.h > 0.6 ? v : line(v)
         default:
             var su: Double = 0, sv: Double = 0; for q in s { let c: Box = inCrop(q.box, r); su += c.cx; sv += c.cy }
             u = su / Double(s.count); v = sv / Double(s.count); tu = 0.5; tv = 0.52
