@@ -13,7 +13,7 @@ while [ $SECONDS -lt $end ] && [ $((SECONDS - idle)) -lt 1500 ]; do
   h=$last; git fetch -q "$URL" web-check && h=$(git rev-parse FETCH_HEAD)
   if [ "$h" != "$last" ]; then
     last=$h; git checkout -qf "$h"; [ -f ci/stop ] && break; rm -rf $OUT && mkdir -p $OUT; t=$SECONDS; say "시작 ${h:0:7}"
-    limit 600 bash ci/run.sh > $OUT/all.txt 2>&1; echo "code $?  $((SECONDS - t))s  commit ${h:0:7}" > $OUT/done.txt; give "${h:0:7}"; idle=$SECONDS
+    limit 1100 bash ci/run.sh > $OUT/all.txt 2>&1; echo "code $?  $((SECONDS - t))s  commit ${h:0:7}" > $OUT/done.txt; give "${h:0:7}"; idle=$SECONDS
   fi
   sleep 3
 done

@@ -1,4 +1,0 @@
-table cfg=%7B%22photo%22%3A%22/test/table.jpg%22%2C%22pose%22%3A%7B%22x%22%3A0.44%2C%22y%22%3A0.56%2C%22w%22%3A0.86%2C%22down%22%3A42%7D%2C%22items%22%3A%5B%7B%22src%22%3A%22/test/cup.png%22%2C%22x%22%3A1950%2C%22y%22%3A2150%2C%22w%22%3A980%7D%2C%7B%22src%22%3A%22/test/orange.png%22%2C%22x%22%3A800%2C%22y%22%3A1980%2C%22w%22%3A420%7D%2C%7B%22src%22%3A%22/test/orange.png%22%2C%22x%22%3A1080%2C%22y%22%3A2650%2C%22w%22%3A460%7D%5D%7D&robot=look
-coffee cfg=%7B%22photo%22%3A%22/test/coffee.jpg%22%2C%22pose%22%3A%7B%22x%22%3A0.5%2C%22y%22%3A0.5%2C%22w%22%3A0.6%2C%22down%22%3A40%2C%22level%22%3Atrue%7D%7D&robot=shoot
-cat cfg=%7B%22photo%22%3A%22/test/chelsea.jpg%22%2C%22pose%22%3A%7B%22x%22%3A0.5%2C%22y%22%3A0.5%2C%22w%22%3A0.7%2C%22down%22%3A5%7D%2C%22nosensor%22%3Atrue%7D&robot=look
-road cfg=%7B%22photo%22%3A%22/test/road.jpg%22%2C%22pose%22%3A%7B%22x%22%3A0.5%2C%22y%22%3A0.5%2C%22w%22%3A0.9%2C%22down%22%3A3%7D%7D&robot=look

@@ -1,0 +1,5 @@
+{"tag": "table", "photo": "/test/table.jpg", "pose": {"x": 0.44, "y": 0.56, "w": 0.86, "down": 42}, "items": [{"src": "/test/cup.png", "x": 1950, "y": 2150, "w": 980}, {"src": "/test/orange.png", "x": 800, "y": 1980, "w": 420}, {"src": "/test/orange.png", "x": 1080, "y": 2650, "w": 460}], "robot": "look"}
+{"tag": "coffee", "photo": "/test/coffee.jpg", "pose": {"x": 0.5, "y": 0.5, "w": 0.6, "down": 40, "level": true}, "robot": "shoot"}
+{"tag": "road", "photo": "/test/road.jpg", "pose": {"x": 0.5, "y": 0.5, "w": 0.9, "down": 3}, "robot": "look"}
+{"tag": "cat", "photo": "/test/chelsea.jpg", "pose": {"x": 0.5, "y": 0.5, "w": 0.7, "down": 5}, "nosensor": true, "robot": "look"}
+{"tag": "bench", "photo": "/test/table.jpg", "pose": {"x": 0.44, "y": 0.56, "w": 0.86, "down": 42}, "robot": "bench"}

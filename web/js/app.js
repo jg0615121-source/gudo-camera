@@ -274,13 +274,13 @@ function think(t) {
       $('go').classList.toggle('hit', S.hit); const b = `${(S.goal || cam.zoom).toFixed(1)}×`; if ($('goText').textContent !== b) $('goText').textContent = b; $('goZoom').hidden = !S.goal; if (S.hit && t - S.hitAt > (S.goal ? 700 : 350) && (!S.goal || opt.auto)) press();
     } else if (S.stage === 'zoom') { text = S.goal < S.from ? '축소 중' : '확대 중'; if (!S.glide) { arrive(); text = ''; } }
     else if (S.lay) {
-      const l = S.lay, live2 = S.cur.solid && !S.cur.tr.lost; if (!S.asking && t - S.seenAt > (l.items.length ? 330 : 1500)) ask(false).then(r => r && S.stage === 'fit' && S.lay && follow(r));
+      const l = S.lay, live2 = S.cur.solid && !S.cur.tr.lost; if (!S.asking && !S.hush && t - S.seenAt > (l.items.length ? 330 : 1500)) ask(false).then(r => r && S.stage === 'fit' && S.lay && follow(r));
       for (const q of l.items) { if (q.raw && live2) q.now = frac(movedBox(q.raw)); const ok = C.seated(q); if (ok !== q.ok) { q.ok = ok; if (ok) { S.nudgedAt = t; tick(); } } }
       const bad = l.items.filter(q => !q.ok), gap = bad.reduce((a, q) => { const [x, y] = middle(q.now), [u, v] = middle(q.to); return a + Math.hypot(u - x, v - y); }, 0); if (gap < S.gapWas - .03) { S.gapWas = gap; S.nudgedAt = t; }
       if (bad.length && t - S.nudgedAt > 9000) { for (const q of l.items) q.to = q.now; l.text = '이대로도 좋아요. 수평만 맞춰 주세요.'; } // 더 옮기지 않으면 지금 자리를 받아들인다
       const roll2 = pose.on && pose.down < 60 ? Math.abs(posture().roll) : 0, tilted = !l.items.length && roll2 > 2.5 && roll2 < 20, hit = !bad.length && !tilted; if (hit !== S.matched) { S.matched = hit; S.hitAt = t; }
       S.ready = hit && dim < 500 && still() && !(S.task && S.checks.angle?.issue === 'angle'); name = C.KINDS[l.kind]; tell = l.text; const tip = advice(t);
-      if (dim > 700) text = blurry(); else if (S.ready) { text = '좋아요. 지금 찍으세요'; on = true; } else if (hit) text = S.task && S.checks.angle?.issue === 'angle' ? S.checks.angle.tip : '그대로 멈추세요'; else text = steady(tilted ? '수평을 맞추세요' : C.steer(l), t);
+      if (dim > 700) text = blurry(); else if (S.ready) { text = '좋아요. 지금 찍으세요'; on = true; } else if (hit) text = S.task && S.checks.angle?.issue === 'angle' ? S.checks.angle.tip : '그대로 멈추세요'; else { const [msg, who] = tilted ? ['수평을 맞추세요', -1] : C.steer(l); text = steady(msg, t); l.push = text === msg ? who : l.push ?? -1; } if (hit) l.push = -1;
       if (tip && hit) tell += ` ${tip}.`; if (S.ready && opt.auto && t - S.hitAt > 700 && !S.busy && !S.arming && !S.note && !S.auto) { S.auto = true; shoot(); }
     }
   }
@@ -311,7 +311,7 @@ function draw(t) {
   if (S.spin) { [VW, VH] = [FH, FW]; pen.translate(FW / 2, FH / 2); pen.rotate(-S.spin * Math.PI / 180); pen.translate(-VW / 2, -VH / 2); } else [VW, VH] = [FW, FH];
   if (opt.grid || S.task?.lesson?.grid) stroke('rgba(255,255,255,.36)', .75, () => { for (const k of [1 / 3, 2 / 3]) { pen.moveTo(VW * k, 0); pen.lineTo(VW * k, VH); pen.moveTo(0, VH * k); pen.lineTo(VW, VH * k); } });
   if (S.stage === 'find') ring(); else { pen.save(); if (S.stage === 'aim' || S.stage === 'zoom') brackets(); else if (S.stage === 'fit') layout(); else if (S.stage === 'off' && opt.kind !== 'auto') lines(opt.kind, {}, .85); pen.restore(); if (opt.level && S.stage !== 'aim' && S.stage !== 'zoom') level(); spotlight(t); }
-  pen.restore(); const says = $('says'), way = `${VW}x${VH}x${S.spin}`; if (says.dataset.way !== way) { says.dataset.way = way; Object.assign(says.style, { width: VW + 'px', height: VH + 'px', transform: `translate(-50%,-50%) rotate(${-S.spin}deg)` }); app.style.setProperty('--turn', `${-S.spin}deg`); finder.classList.toggle('side', !!S.spin); }
+  pen.restore(); const says = $('says'), way = `${VW}x${VH}x${S.spin}`; if (says.dataset.way !== way) { says.dataset.way = way; Object.assign(says.style, { width: VW + 'px', height: VH + 'px', transform: `translate(-50%,-50%) rotate(${-S.spin}deg)` }); app.style.setProperty('--turn', `${-S.spin}deg`); app.classList.toggle('side', !!S.spin); }
 }
 function brackets() { // 추천 틀의 네 귀퉁이와, 가운데 원에 넣을 초록 점
   if (S.lostAt) return; const g = target(), ar = shape(), k = cam.digital, cx = VW / 2, cy = VH / 2, X = ((g.x - .5) * k + .5) * VW, Y = ((g.y - .5 / ar) * k + .5 / ar) * VW, w = g.w * k * VW, h = w / ar, c = Math.cos(g.turn), n = Math.sin(g.turn), P = (u, v) => [X + c * u - n * v, Y + n * u + c * v];
@@ -326,7 +326,7 @@ function layout() { // 구도 선과 물건 자리. 화면에 고정돼 있어�
   for (const q of l.items) {
     const b = q.to, w = (b[2] - b[0]) * VW, h = (b[3] - b[1]) * VH, x = b[0] * VW, y = b[1] * VH; pen.save(); if (!q.ok) pen.setLineDash([9, 6]); stroke(ON, 2.4, () => { const r = Math.min(10, w * .2, h * .2); pen.roundRect ? pen.roundRect(x, y, w, h, r) : pen.rect(x, y, w, h); }); pen.restore();
     pen.font = '600 13px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; const tw2 = pen.measureText(q.name).width + 14, small = h < 70 || w < tw2 + 12, bx = clamp(small ? x : x + 6, 4, VW - tw2 - 4), by = clamp(small ? y - 27 : y + 6, 4, VH - 28); pen.fillStyle = ON; pen.beginPath(); pen.roundRect ? pen.roundRect(bx, by, tw2, 22, 6) : pen.rect(bx, by, tw2, 22); pen.fill(); pen.fillStyle = '#000'; pen.textBaseline = 'middle'; pen.fillText(q.name, bx + 7, by + 11.5);
-    if (!q.ok && l.free) { const [u, v] = middle(q.now), ax = u * VW, ay = v * VH, ex = x + w / 2, ey = y + h / 2, d = Math.hypot(ex - ax, ey - ay); if (d > 30) { const i = (ex - ax) / d, j = (ey - ay) / d; stroke(WHITE, 2.4, () => { pen.moveTo(ax, ay); pen.lineTo(ex, ey); pen.moveTo(ex - i * 10 - j * 6, ey - j * 10 + i * 6); pen.lineTo(ex, ey); pen.lineTo(ex - i * 10 + j * 6, ey - j * 10 - i * 6); }, .9, true); } }
+    if (l.items[l.push] === q) { const [u, v] = middle(q.now), ax = u * VW, ay = v * VH, ex = x + w / 2, ey = y + h / 2, d = Math.hypot(ex - ax, ey - ay); if (d > 30) { const i = (ex - ax) / d, j = (ey - ay) / d; stroke(WHITE, 2.4, () => { pen.moveTo(ax, ay); pen.lineTo(ex, ey); pen.moveTo(ex - i * 10 - j * 6, ey - j * 10 + i * 6); pen.lineTo(ex, ey); pen.lineTo(ex - i * 10 + j * 6, ey - j * 10 - i * 6); }, .9, true); } }
   }
 }
 function level() { // 수평. 기울었을 때만 보이고, 맞으면 노랗게 바뀌었다가 사라진다
@@ -398,10 +398,10 @@ function quickThumb(src) { const [t, p] = sheet(120, 120), n = Math.min(src.widt
 async function after(rec, task) { // 찍은 사진이 흐린지 바로 확인한다
   if (task?.list) { task.got[task.at] = rec.id; if (task.at + 1 < task.list.shots.length) { task.at++; } else { S.task = null; saved.set('listed', '1'); setTimeout(() => { S.mode = 'auto'; photo.grid(); }, 900); } }
   try {
-    const { s, f } = await photo.check(rec); thumb();
+    S.hush = !!task?.lesson; const { s, f } = await photo.check(rec); thumb(); // 채점하는 동안에는 AI를 비워 둔다
     if (f?.issue) return say(f.issue === 'shake' ? '방금 사진은 흔들렸어요. 한 장 더' : '방금 사진은 흐려요. 한 장 더', false, 4000);
     if (task?.lesson && !task.lesson.find) { const v = await photo.judge(s, task); if (v) { say(v.ok ? '통과! ' + v.msg : v.msg, v.ok, 6000); v.ok && tick(); } }
-  } catch (e) { console.warn(e); }
+  } catch (e) { console.warn(e); } finally { S.hush = false; }
 }
 function thumb() { const r = roll.list[0], b = $('last'); b.classList.toggle('has', !!r?.thumb); r?.thumb ? b.style.setProperty('--shot', `url(${roll.face(r)})`) : b.style.removeProperty('--shot'); }
 
@@ -409,7 +409,8 @@ function thumb() { const r = roll.list[0], b = $('last'); b.classList.toggle('ha
 const flash = () => { const b = $('flash'), v = opt.flash; b.classList.toggle('on', v === 'flash'); b.querySelector('use').setAttribute('href', v === 'off' ? '#i-bolt-off' : '#i-bolt'); b.setAttribute('aria-label', `플래시 ${v === 'off' ? '끔' : v === 'auto' ? '자동' : '켬'}`); b.style.visibility = cam.front ? 'hidden' : ''; };
 $('flash').addEventListener('click', () => { const all = ['off', 'auto', 'flash']; set('flash', all[(all.indexOf(opt.flash) + 1) % 3]); flash(); say(`플래시 ${{ off: '끔', auto: '자동', flash: '켬' }[opt.flash]}`, false, 1200); });
 $('ratio').addEventListener('click', () => { const all = Object.keys(RATIOS); ratio = all[(all.indexOf(ratio) + 1) % all.length]; saved.set('ratio', ratio); $('ratio').textContent = ratio; fitFinder(); if (guiding()) begin(true); });
-$('guide').addEventListener('click', () => { tick(); if (guiding() || S.stage === 'load') { end(); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); } else begin(); });
+$('guide').addEventListener('click', async () => { tick(); while (pose.busy) await sleep(60); // 아이폰이 기울기 센서를 써도 되는지 묻는 창이 닫히면 시작한다
+  if (guiding() || S.stage === 'load') { end(); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); } else begin(); });
 $('goZoom').addEventListener('click', press); $('goNo').addEventListener('click', () => { tick(); end(); });
 const row = r => { app.dataset.row = r; if (r === 'looks') looks(); if (r === 'kinds') kinds(); };
 $('filter').addEventListener('click', () => row('looks')); $('lines').addEventListener('click', () => row(app.dataset.row === 'kinds' ? '' : 'kinds')); for (const b of document.querySelectorAll('.shut')) b.addEventListener('click', () => row(''));
@@ -445,6 +446,6 @@ $('native').addEventListener('change', () => { const f = $('native').files[0]; $
 
 if (!installed && (iphone || android)) { const h = $('install'); h.hidden = false; h.textContent = iphone ? "사파리 공유 단추에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요." : "크롬 메뉴에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요."; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); const h = $('install'); h.replaceChildren(el('button', { textContent: '홈 화면에 추가', onclick: () => e.prompt() })); h.hidden = false; });
-if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (isSecureContext) navigator.serviceWorker?.register('sw.js').catch(() => {});
 roll.load().then(thumb); marks(); kinds(); stage('off'); ai.wake(); // 가이드를 누르기 전에 미리 받아 둔다
 page('cam'); fitFinder(); drawZooms(); looks(); openCamera(); // 링크를 열면 바로 카메라

@@ -64,7 +64,7 @@ export function bake(look, t = {}, wide = false, N = 33) {
     c *= 1 + sat * (sat > 0 ? 1.1 - Math.min(1, c / .25) * .75 : 1); // 이미 진한 색은 덜 올린다
     L = clamp(L + l - dense * c, 0, 1); const u = Math.cos(h * rad), v = Math.sin(h * rad), dk = (1 - L) ** 2 * 1.6, lt = L * L * (1 - L ** 12);
     // 이 밝기·색상에서 낼 수 있는 가장 진한 색을 찾아, 가까워질수록 눌러 담는다(형광빛·뭉개짐 방지)
-    if (c > .02) { let a = 0, e = .4; for (let i = 0; i < 9; i++) { const m = (a + e) / 2; fits(L, m * u, m * v) ? a = m : e = m; } const f = c / Math.max(a, 1e-3); if (f > .72) c = a * (.72 + .28 * (1 - Math.exp(-(f - .72) / .28))); }
+    if (c > .02) { const most = (L, u, v) => { let a = 0, e = .4; for (let i = 0; i < 9; i++) { const m = (a + e) / 2; fits(L, m * u, m * v) ? a = m : e = m; } return a; }; let a = most(L, u, v), f = c / Math.max(a, 1e-3); if (f > .8 && L > L0) { const t = clamp((f - .8) / .5, 0, 1); L += (Math.max(L0, .6) - L) * t * (L0 > .55 ? .85 : .4); a = most(L, u, v); f = c / Math.max(a, 1e-3); } if (f > .72) { const C0 = Math.hypot(o[1], o[2]), knee = clamp(C0 > .02 ? C0 / Math.max(most(L0, o[1] / C0, o[2] / C0), 1e-3) : 0, .72, .985); if (f > knee) c = a * (knee + (1 - knee) * (1 - Math.exp(-(f - knee) / (1 - knee)))); } } // 진한 색은 밝히느라 허옇게 뜨는 것보다 덜 밝히는 쪽을 고른다
     toRgb(L, c * u + low[0] * dk + high[0] * lt, c * v + low[1] * dk + high[1] * lt, q, wide);
     out[p] = clamp(enc(q[0]), 0, 1); out[p + 1] = clamp(enc(q[1]), 0, 1); out[p + 2] = clamp(enc(q[2]), 0, 1);
   }
@@ -82,10 +82,10 @@ export function auto({ data, width: w, height: h }, { subject = null, kind = '',
   const at = (a, q) => a[Math.min(a.length - 1, a.length * q | 0)] ?? 0, s = all.sort((a, b) => a - b); who.sort((a, b) => a - b);
   const p1 = at(s, .01), p10 = at(s, .1), p50 = at(s, .5), p90 = at(s, .9), p99 = at(s, .99), me = who.length > 40 ? at(who, .55) : null, night = p50 < .3 && p90 < .72;
   const want = kind === 'person' ? .67 : kind === 'food' ? .64 : .59, now = me != null ? kind === 'person' ? me : .6 * me + .4 * p50 : p50;
-  let expo = 3 * Math.log2(want / Math.max(.12, now)); expo = clamp(expo * (expo > 0 ? .36 : .2), -.1, .6); if (night) expo = clamp(expo, 0, .3); if (p99 > .985 && expo > 0) expo *= .8;
+  let expo = 3 * Math.log2(want / Math.max(.12, now)); expo = clamp(expo * (expo > 0 ? .32 : .2), -.08, .5); if (night) expo = clamp(expo, 0, .3); if (expo > 0) expo *= clamp((.93 - p90) / .12, .15, 1) * (p99 > .985 ? .8 : 1); // 밝은 곳이 이미 많으면 더 밝히지 않는다
   const enough = W > all.length * .03, mean = (R + G + B) / 3 || 1, cast = enough ? clamp((R - B) / mean / .5, -1, 1) : 0, green = enough ? clamp((G - (R + B) / 2) / mean / .15, -1, 1) : 0;
   return {
-    expo, black: clamp((p1 - .06) * .8, 0, .13), white: p99 < .955 ? clamp(p99 + .035, .9, 1) : 1, contrast: clamp((.5 - (p90 - p10)) * 1.2, -.3, .5),
+    expo, black: clamp((p1 - .06) * .55, 0, .08), white: 1 - (p99 < .955 ? 1 - clamp(p99 + .035, .92, 1) : 0) * clamp((.68 - p50) / .16, 0, 1), contrast: clamp((.5 - (p90 - p10)) * 1.1, -.25, .35),
     warm: Math.abs(cast) > .3 ? -(cast - Math.sign(cast) * .3) * (kind === 'food' && cast > 0 ? .2 : .36) : 0, tint: Math.abs(green) > .4 ? (green - Math.sign(green) * .4) * .25 : 0, sat: 0,
     dark: clamp((.42 - (me ?? p50)) * 1.3 + (night ? 0 : (.24 - p10) * .6), 0, night || merged ? .3 : .5), light: clamp((p99 - .97) * 8, 0, .3), clarity: kind === 'person' ? 0 : .06, sharp: merged ? .3 : .08, night, stats: { p1, p10, p50, p90, p99, me, cast, green },
   };
