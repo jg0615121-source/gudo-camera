@@ -74,11 +74,11 @@ function dress(s, look, e, N = 33) { // 색 표를 만들고, 나머지 값(부�
   const full = bake(look, mix(a), wide, N); lab.setLut(p >= 1 ? full : blend(bake(look === 'base' ? 'none' : 'base', look === 'base' ? hand : mix(a), wide, N), full, p));
   const q = look === 'base' ? p : 1; return { dark: clamp((a.dark ?? 0) * q + k('dark') * .7, -.4, 1), light: clamp((a.light ?? 0) * q - k('light') * 1.1, -1.2, 1.4), clarity: (a.clarity ?? 0) * q + Math.max(0, k('sharp')) * .35, sharp: (a.sharp ?? 0) * q + k('sharp') * .55, clean: a.clean ?? 0, grain: Math.max(0, (L.grain ?? 0) * p + k('grain') * .06), glow: (L.glow ?? 0) * p };
 }
-function draw(plain) { // 화면 크기로 그린다. 저장할 때만 원래 크기로
+function draw(plain, N = 33) { // 화면 크기로 그린다. 저장할 때만 원래 크기로
   const s = P.s; if (!s || !lab?.src) return; const z = size(s.crop, s.W, Math.min(1800, Math.max(view.clientWidth, view.clientHeight, 300) * Math.min(3, devicePixelRatio || 1)));
-  if (plain) { lab.setLut(bake('none')); lab.develop(z, {}, matrix(s.crop, s.AR)); } else lab.develop(z, dress(s, s.edit.look, s.edit), matrix(s.crop, s.AR));
+  if (plain) { lab.setLut(bake('none')); lab.develop(z, {}, matrix(s.crop, s.AR)); } else lab.develop(z, dress(s, s.edit.look, s.edit, N), matrix(s.crop, s.AR));
 }
-const redraw = () => { if (!quick) quick = requestAnimationFrame(() => { quick = 0; draw(); }); changed(); };
+let fine = 0; const redraw = () => { if (!quick) quick = requestAnimationFrame(() => { quick = 0; draw(false, 17); }); clearTimeout(fine); fine = setTimeout(() => draw(), 220); changed(); }; // 막대를 끄는 동안은 가볍게, 멈추면 곱게
 function changed() { // 손을 멈추면 보정값을 보관하고 저장할 파일을 미리 만들어 둔다
   const s = P.s; making = null; if (s.rec.saved) { s.rec.saved = false; } top(); clearTimeout(wait);
   wait = setTimeout(() => { if (P.s !== s) return; roll.put(s.rec); make(s).catch(() => {}); }, 600);
