@@ -9,8 +9,14 @@ concurrency:
   cancel-in-progress: true
 jobs:
   safari:
-    runs-on: macos-26
-    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    env:
+      TO: ci-${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: bash ci/loop.sh

@@ -15,14 +15,16 @@
     const S = window.__S, dt = 1 / 30; s.t += dt; if (!S || !s.follow || S.busy) { blurNow *= .9; return; }
     blurNow *= .9; if (Math.hypot(s.vx, s.vy) > .35) blurNow = Math.max(blurNow, 3);
     const a = window.__target?.(), st = S.stage;
-    if (st === 'aim' && a && S.clear) { s.vx += ((a.x - .5) * (s.front ? -1 : 1) - s.vx) * .14; s.vy += ((a.y - .5 / window.__ar()) - s.vy) * .14; } else { s.vx *= .8; s.vy *= .8; }
-    if (st === 'fit' && a && s.items?.length && CFG.obey !== false) for (const q of S.places ?? []) if (q.move) { // 사람이 물건을 옮긴다
-      const ar = window.__ar(), vw = s.w / s.zoom * s.img.naturalWidth, m = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], [u, v] = m(q.now), [U, V] = m(q.to), px = s.x * s.img.naturalWidth + (a.x + (u - .5) * a.w - .5) * vw, py = s.y * s.img.naturalHeight + (a.y + (v - .5) * a.w / ar - .5 / ar) * vw;
-      const it = s.items.reduce((b, o) => Math.hypot(o.x - px, o.y - py) < Math.hypot(b.x - px, b.y - py) ? o : b); it.x += (U - u) * a.w * vw * .02; it.y += (V - v) * a.w / ar * vw * .02; }
+    if (st === 'aim' && a && !S.wide) { s.vx += ((a.x - .5) * (s.front ? -1 : 1) - s.vx) * .14; s.vy += ((a.y - .5 / window.__ar()) - s.vy) * .14; } else { s.vx *= .8; s.vy *= .8; }
+    if (st === 'aim' && S.hit) { s.pressAt ??= s.t + .5; if (s.t > s.pressAt) { s.pressAt = null; document.getElementById('goZoom').click(); } } else s.pressAt = null;
+    if (st === 'fit' && S.lay?.items.length && CFG.obey !== false) { // 노란 자리에 맞춰 폰을 움직이고 물건을 옮긴다
+      const mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], D = S.lay.items.map(q => { const [u, v] = mid(q.now), [U, V] = mid(q.to); return [U - u, V - v]; }), m = [0, 1].map(k => D.reduce((a, d) => a + d[k], 0) / D.length), ar = window.__ar(), vw = s.w / s.zoom * s.img.naturalWidth, bad = S.lay.items.some(q => !q.ok);
+      if (bad && Math.hypot(...m) > .03) { s.vx += (-m[0] * (s.front ? -1 : 1) - s.vx) * .1; s.vy += (-m[1] / ar - s.vy) * .1; }
+      if (S.lay.free && s.items?.length) for (const [i, q] of S.lay.items.entries()) if (!q.ok) { const [u, v] = mid(q.now), px = s.x * s.img.naturalWidth + (u - .5) * vw, py = s.y * s.img.naturalHeight + (v - .5) / ar * vw, it = s.items.reduce((b, o) => Math.hypot(o.x - px, o.y - py) < Math.hypot(b.x - px, b.y - py) ? o : b); it.x += (D[i][0] - m[0]) * vw * .03; it.y += (D[i][1] - m[1]) / ar * vw * .03; } }
     const tip = document.getElementById('hint').hidden ? '' : document.getElementById('hint').textContent;
-    if (/떨어지|물러나|뒤로/.test(tip)) s.w *= 1.006; if (/다가가/.test(tip)) s.w *= .992;
+    if (/떨어지|물러나|뒤로/.test(tip)) s.w *= 1.006; if (/다가가/.test(tip)) s.w *= .994;
     if (/세우세요|눕|내려다보|낮은 곳|나란히/.test(tip) && S.checks.angle?.want) s.down += Math.sign(S.checks.angle.want.to - s.down) * .6;
-    if (s.level && ['aim', 'fit'].includes(st)) s.roll *= .97;
+    if ((s.level || /수평/.test(tip)) && ['aim', 'fit'].includes(st)) s.roll *= .97;
     const k = s.w / s.zoom; s.x += s.vx * k * dt * 1.3; s.y += s.vy * k * dt * 1.3 * s.img.naturalWidth / s.img.naturalHeight;
   }
   setInterval(() => { if (!s.img) return; human(); paint(x, W, H); if (CFG.grainy) { const d = x.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) { const v = (Math.random() - .5) * CFG.grainy; d.data[i] += v; d.data[i + 1] += v; d.data[i + 2] += v; } x.putImageData(d, 0, 0); } }, CFG.tick ?? 33);

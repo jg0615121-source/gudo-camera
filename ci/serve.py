@@ -1,6 +1,6 @@
 import http.server, os, sys, json, urllib.parse, subprocess, time
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); OUT = os.environ.get('OUT', '/tmp/out'); T0 = time.time()
-PATCH = "\nwindow.__S = S; window.__cam = cam; window.__focus = focus; window.__roll = roll; window.__ar = shape; window.__target = () => S.seen?.plan && S.cur ? target() : null; window.__ai = ai; window.__cost = () => cost; window.__pose = pose;\n"
+PATCH = "\nwindow.__S = S; window.__cam = cam; window.__focus = focus; window.__roll = roll; window.__ar = shape; window.__press = press; window.__target = () => S.stage === 'aim' && S.seen?.plan && S.cur ? target() : null; window.__ai = ai; window.__cost = () => cost; window.__pose = pose;\n"
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.wasm': 'application/wasm', '.mjs': 'text/javascript', '.webmanifest': 'application/manifest+json'}
     def translate_path(self, p):

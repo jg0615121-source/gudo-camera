@@ -6,6 +6,7 @@ import { LOOKS, bake, auto, lift } from './color.js';
 import { makeTracker } from './tracker.js';
 import { matrix, fitIn, upright, focal, size } from './frame.js';
 import { review, focusOf, shutter } from './review.js';
+import { KINDS, linesOf } from './coach.js';
 import { roll } from './roll.js';
 import { saved, passed } from './store.js';
 import { judge } from './lessons.js';
@@ -14,7 +15,7 @@ import { $, clamp, el, page, words, sure, tick, iphone } from './ui.js';
 
 const KNOBS = [['expo', '밝기'], ['contrast', '대비'], ['light', '밝은 곳'], ['dark', '그늘'], ['warm', '색온도'], ['sat', '색 농도'], ['sharp', '선명하게'], ['grain', '입자']];
 const FOOD = ['cake', 'dish', 'fruit', 'cup', 'glass'], STRIP = Object.keys(LOOKS);
-const P = { s: null, tab: 'look', knob: 'expo', turn: 0 };
+const P = { s: null, tab: 'review', knob: 'expo', turn: 0, part: '' };
 let lab = null, making = null, quick = 0, wait = 0;
 const view = $('view'), engine = () => { if (!lab || lab.gl.isContextLost()) lab = new Lab(); return lab; };
 const fresh = () => ({ look: saved.get('look', 'base'), power: 100, knobs: {}, cropId: null, crop: null, rot: null });
@@ -104,7 +105,7 @@ function make(s) { // 원래 크기 파일
 
 /* ---------- 보기 ---------- */
 async function show(rec, again) {
-  if (!rec) return leave(); const me = ++P.turn; clearTimeout(wait); if (P.s) { P.s.pic.width = 0; if (P.s.rec !== rec) roll.rest(P.s.rec); } P.s = null; making = null; page('photo'); $('grid').hidden = true; P.rec = rec; $('note').textContent = ''; top();
+  if (!rec) return leave(); const me = ++P.turn; clearTimeout(wait); if (P.s) { P.s.pic.width = 0; if (P.s.rec !== rec) roll.rest(P.s.rec); } P.s = null; P.part = ''; making = null; page('photo'); $('grid').hidden = true; P.rec = rec; $('note').textContent = ''; top();
   const img = el('img', { src: roll.face(rec), alt: '' }); img.style.setProperty('--ar', rec.at ? (rec.at.spin ? 1 / rec.at.view.ar : rec.at.view.ar) : 1); if (rec.thumb) view.replaceChildren(img); else view.replaceChildren();
   let s; try { s = await build(rec); } catch (e) { console.warn(e); if (me !== P.turn) return; if (!again && lab) { lab = null; return show(rec, true); } $('note').textContent = '이 사진을 펼치지 못했어요.'; return; }
   if (me !== P.turn) return; P.s = s; view.replaceChildren(lab.canvas); fit(); draw(); panel(); strip(); comment(s); changedQuiet(s);
@@ -118,8 +119,9 @@ async function see(s) { // AI로 사진을 다시 본다
   if (was && !was.many && !look.subjects.some(q => share01(q.box, was.box) > .3)) { // 찍기 전에 보던 주인공을 놓쳤으면 그 자리를 짚어 다시 본다
     look = await ask([(was.box[0] + was.box[2]) / 2, (was.box[1] + was.box[3]) / 2]); if (look.subjects[0].name === '주인공' || share01(look.subjects[0].box, was.box) < .3) look.subjects[0] = { ...look.subjects[0], ...was };
   }
+  const top = look.subjects[0]; if (was && top && top.kind !== 'person' && was.name !== '주인공' && share01(top.box, was.box) > .45) Object.assign(top, { name: was.name, kind: was.kind }); // 찍을 때 부르던 이름을 그대로 쓴다
   if (!pic.width) return false; s.look = look; s.main = look.subjects[0] ?? null;
-  s.score = review({ img: pic, look, pose: at?.pose ?? null, zoom: at?.zoom ?? 1, info: rec.info, front: at?.front, mode: at?.mode ?? 'auto', steps: at?.steps ?? [1, 2], rule: at?.rule, guided: !!at?.fit }); return true;
+  s.score = review({ img: pic, look, pose: at?.pose ?? null, zoom: at?.zoom ?? 1, info: rec.info, front: at?.front, mode: at?.mode ?? 'auto', steps: at?.steps ?? [1, 2], rule: at?.rule, guided: !!(at?.fit || at?.guided) }); return true;
 }
 async function think(s) {
   if (!await see(s) || P.s !== s) return; const q = s.score, e = s.edit; tone(s);
@@ -129,7 +131,7 @@ async function think(s) {
 }
 function comment(s) { // 고칠 점 하나, 없으면 촬영 정보
   const i = s.rec.info, facts = i ? [i.time && shutter(i.time), i.iso && `ISO ${i.iso}`, i.mm && `${i.mm}mm`].filter(Boolean).join('   ') : '';
-  $('note').textContent = s.rec.frame && iphone ? 'iOS 18.4 아래에서는 화면 화질로 찍혀요. 업데이트하면 사진 화질로 찍을 수 있어요.' : s.score?.notes[0] ?? (s.rec.merged > 1 ? `${s.rec.merged}장을 합쳤어요.   ${facts}` : facts);
+  $('note').textContent = s.rec.frame && iphone ? 'iOS 18.4 아래에서는 화면 화질로 찍혀요. 업데이트하면 사진 화질로 찍을 수 있어요.' : s.score?.notes[0] ?? (s.score && s.rec.at?.lay ? `${KINDS[s.rec.at.lay.kind]}로 잘 담았어요.` : s.rec.merged > 1 ? `${s.rec.merged}장을 합쳤어요.   ${facts}` : facts);
 }
 function strip() { // 이 사진에 입혀 본 작은 그림들
   const s = P.s, box = $('strip'), n = Math.round(58 * Math.min(3, devicePixelRatio || 1)), side = Math.min(s.crop.w, s.crop.w / s.crop.ar), c = { ...s.crop, w: side, ar: 1 };
@@ -143,10 +145,21 @@ function power() { const s = P.s, none = s.edit.look === 'none'; $('power').pare
 function top() {
   const i = roll.list.indexOf(P.rec); $('toGrid').textContent = roll.list.length > 1 ? `${i + 1} / ${roll.list.length}` : ''; const b = $('save'); b.disabled = !P.s; b.textContent = P.rec?.saved ? '저장됨' : '저장';
 }
+const PARTS = [['comp', '구도', 1.4], ['light', '빛', 1.2], ['sharp', '초점', 1.3], ['back', '배경', .8], ['angle', '각도', .8], ['range', '거리', .7]];
+function marked() { // 리뷰를 볼 때는 어떤 구도로 찍었는지 사진 위에 그려 준다
+  view.querySelector('svg')?.remove(); const s = P.s, l = s?.rec.at?.lay; if (!l || P.tab !== 'review' || !['full', 'best'].includes(s.cropId)) return; const W = 300, H = W / s.crop.ar, X = x => (s.rec.at.front && !opt.mirror ? 1 - x : x) * W, ns = 'http://www.w3.org/2000/svg', g = document.createElementNS(ns, 'svg'), add = (d, c, dash) => { const e = document.createElementNS(ns, 'path'); e.setAttribute('d', d); e.setAttribute('stroke', c); if (dash) e.setAttribute('stroke-dasharray', '8 6'); g.append(e); };
+  g.setAttribute('viewBox', `0 0 ${W} ${H}`); g.style.setProperty('--ar', s.crop.ar); for (const q of linesOf(l.kind, l.at)) add(q.map(([x, y], i) => `${i ? 'L' : 'M'}${X(x).toFixed(1)} ${(y * H).toFixed(1)}`).join(''), '#ff9f0a');
+  for (const { box: b } of l.items) { const [x1, x2] = [X(b[0]), X(b[2])].sort((a, c) => a - c), y1 = b[1] * H, y2 = b[3] * H, r = Math.min(9, (x2 - x1) / 4, (y2 - y1) / 4); add(`M${x1 + r} ${y1}H${x2 - r}Q${x2} ${y1} ${x2} ${y1 + r}V${y2 - r}Q${x2} ${y2} ${x2 - r} ${y2}H${x1 + r}Q${x1} ${y2} ${x1} ${y2 - r}V${y1 + r}Q${x1} ${y1} ${x1 + r} ${y1}Z`, '#ffd60a', true); } view.append(g);
+}
+function reviewTab() { // AI 리뷰: 항목마다 점수, 누르면 까닭
+  marked(); const s = P.s, box = $('review'), v = s?.score?.v; if (!v) return box.replaceChildren(el('p', { textContent: ai.state === 'dead' ? '이 폰에서는 리뷰를 볼 수 없어요.' : '사진을 보는 중' }));
+  const list = PARTS.filter(([k]) => v[k]?.v != null), sum = list.reduce((a, q) => a + q[2], 0), mean = list.reduce((a, q) => a + v[q[0]].v * q[2], 0) / sum, low = Math.min(...list.map(q => v[q[0]].v)), total = Math.round(mean * .8 + low * .2);
+  box.replaceChildren(el('b', {}, String(total), el('small', { textContent: '점' })), el('div', { id: 'parts' }, ...list.map(([k, name]) => { const b = el('button', { type: 'button', className: v[k].v < 60 ? 'low' : '', 'aria-pressed': String(P.part === k), onclick: () => { P.part = P.part === k ? '' : k; P.part ? $('note').textContent = v[k].msg : comment(s); reviewTab(); } }, el('i'), el('span', { textContent: Math.round(v[k].v) }), name); b.style.setProperty('--v', `${v[k].v}%`); return b; })));
+}
 function panel() {
   const s = P.s; if (!s) return; top();
   document.querySelectorAll('#tray>div').forEach(d => d.classList.toggle('now', d.dataset.tab === P.tab)); document.querySelectorAll('#photo>footer [data-tab]').forEach(b => b.classList.toggle('now', b.dataset.tab === P.tab));
-  power(); words($('knobs'), KNOBS, P.knob, k => { P.knob = k; knob(); }); knob();
+  reviewTab(); power(); words($('knobs'), KNOBS, P.knob, k => { P.knob = k; knob(); }); knob();
   words($('crops'), [...(s.best ? [['best', '추천']] : s.idea ? [['idea', '추천']] : []), ['full', '원래대로'], [1, '1:1'], [.8, '4:5'], [.75, '3:4'], [9 / 16, '9:16'], [4 / 3, '4:3'], [16 / 9, '16:9']], s.cropId, cropTo); turn();
 }
 const signed = v => v > 0 ? `+${v}` : String(v);
@@ -156,7 +169,7 @@ function keep() { const s = P.s; Object.assign(s.edit, { crop: { ...s.crop }, cr
 function cropTo(id) {
   const s = P.s; s.cropId = id; const base = id === 'best' ? s.best : id === 'idea' ? s.idea : s.full;
   if (typeof id === 'string') s.crop = place(s, base); else { const f = s.full, h = f.w / f.ar; s.crop = place(s, { x: f.x, y: f.y, w: Math.min(f.w, h * id), ar: id }); }
-  keep(); fit(); redraw(); strip();
+  keep(); fit(); redraw(); strip(); marked();
 }
 $('power').addEventListener('input', e => { P.s.edit.power = +e.target.value; $('powerValue').textContent = e.target.value; redraw(); });
 $('knob').addEventListener('input', e => { let v = +e.target.value; if (Math.abs(v) < 4) v = 0; P.s.edit.knobs[P.knob] = v; $('knobValue').textContent = signed(v); redraw(); });
