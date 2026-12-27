@@ -10,7 +10,7 @@ const good = (c, key, v = 58) => (c.v[key]?.v ?? 100) < v ? no(c.v[key].msg) : n
 
 // c: { main, subjects, m(잰 값), pose, zoom, front, plan, v(항목별 점수), info(촬영 정보), ar }
 export const LESSONS = [
-  { id: 'level', part: 'angle', name: '수평 맞추기', why: '선이 1~2°만 기울어도 어딘가 불안해 보여요.', how: '벽, 문틀, 바닥선이 보이는 곳에서 가운데 선이 초록색이 될 때 찍으세요.', mode: 'room',
+  { id: 'level', part: 'angle', name: '수평 맞추기', why: '선이 1~2°만 기울어도 어딘가 불안해 보여요.', how: '벽, 문틀, 바닥선이 보이는 곳에서 가운데 선이 노랗게 바뀔 때 찍으세요.', mode: 'room',
     test: c => { const a = c.pose && Math.abs(c.pose.down) < 60 ? Math.abs(c.pose.roll) : c.tilt == null ? null : Math.abs(c.tilt); return a == null ? no('곧은 선이 보이지 않아요. 문틀이나 창틀을 넣어보세요.') : a <= 1.2 ? ok(`${a.toFixed(1)}° 차이예요. 잘 맞췄어요.`) : no(`${a.toFixed(1)}° 기울었어요. 1° 안쪽이면 통과예요.`); } },
   { id: 'fill', part: 'comp', name: '다가가기', why: '밋밋한 사진은 대개 너무 멀리서 찍은 사진이에요. 확대하면 화질이 줄지만 다가가면 그대로예요.', how: '확대하지 말고 걸어가서 주인공이 화면 절반을 넘게 채우세요.',
     test: c => !c.main ? no(none) : c.zoom > 1.15 ? no(`${c.zoom.toFixed(1)}×로 당겼어요. 1×에 두고 다가가세요.`) : fill(c) < .5 ? no(`지금 ${pc(fill(c))}예요. 절반이 넘게 더 다가가세요.`) : cut(c) > 1 ? no('너무 다가가서 잘렸어요. 반 걸음 물러나세요.') : ok(`화면의 ${pc(fill(c))}를 채웠어요.`) },
@@ -21,14 +21,14 @@ export const LESSONS = [
   { id: 'side', part: 'light', name: '옆빛 쓰기', why: '창이 옆에 있으면 한쪽이 밝고 한쪽이 살짝 어두워져 두께가 보여요. 정면 빛과 플래시는 납작하게 만들어요.', how: '전등을 끄고 창을 옆에 두세요. 컵이나 사람 얼굴이면 좋아요.',
     test: c => !c.main ? no(none) : c.v.light?.issue && c.v.light.issue !== 'flat' ? no(c.v.light.msg) : c.m.face != null ? c.m.cheeks >= 1.12 && c.m.cheeks <= 2 ? ok(`양쪽 뺨 밝기가 ${c.m.cheeks.toFixed(1)}배 차이예요. 딱 좋아요.`) : no(c.m.cheeks < 1.12 ? '양쪽이 똑같이 밝아요. 창이 옆에 오게 더 돌아보세요.' : '한쪽이 너무 어두워요. 빛 쪽으로 조금 더 돌리세요.') : Math.abs(c.m.side ?? 0) >= .12 ? ok('한쪽에서 오는 빛이 잘 보여요.') : no('양쪽 밝기가 비슷해요. 창이 옆에 오게 자리를 바꿔보세요.') },
   { id: 'still', part: 'sharp', name: '흔들리지 않기', why: '어두울수록 셔터가 길게 열려서 손 떨림이 그대로 찍혀요.', how: '실내에서 팔꿈치를 옆구리에 붙이고, 숨을 내쉰 뒤 멈추고 누르세요.',
-    test: c => !c.v.sharp ? no('또렷한 정도를 잴 선이 없어요. 글자나 무늬가 있는 것을 찍어보세요.') : c.v.sharp.v < 72 ? no(c.v.sharp.msg) : c.info?.time && c.info.time < 1 / 200 ? no('밝은 곳이라 연습이 안 돼요. 조금 어두운 실내에서 찍어보세요.') : ok(`또렷해요.${c.info?.time ? ` 셔터 1/${Math.round(1 / c.info.time)}초를 손으로 버텼어요.` : ''}`) },
+    test: c => !c.v.sharp ? no('또렷한 정도를 잴 선이 없어요. 글자나 무늬가 있는 것을 찍어보세요.') : c.v.sharp.v < 60 ? no(c.v.sharp.issue ? c.v.sharp.msg : '조금만 더 또렷하면 돼요. 숨을 멈추고 한 장 더 찍어 보세요.') : c.info?.time && c.info.time < 1 / 200 ? no('밝은 곳이라 연습이 안 돼요. 조금 어두운 실내에서 찍어보세요.') : ok(`또렷해요.${c.info?.time ? ` 셔터 1/${Math.round(1 / c.info.time)}초를 손으로 버텼어요.` : ''}`) },
   { id: 'half', part: 'comp', name: '인물 상반신', why: '1×로 바짝 찍으면 코가 커져요. 1.5m쯤 떨어져 2×로 당기면 눈으로 본 얼굴 그대로 나와요.', how: '2×를 누르고 두세 걸음 떨어져서, 눈이 위에서 3분의 1에 오게 하세요.', mode: 'person', zoom: 2,
     test: c => { const f = c.main?.face; if (!f) return no('얼굴이 보이지 않아요. 얼굴이 카메라를 보게 하세요.'); const far = distance(f, c.zoom, c.ar), y = (f.at[0][1] + f.at[1][1]) / 2 * c.ar; return far < 1.05 ? no(`${far.toFixed(1)}m쯤이에요. 1.2m 넘게 떨어지고 2×로 당기세요.`) : y < .22 ? no('눈이 너무 위에 있어요. 폰을 조금 위로 올려 머리 위를 남기세요.') : y > .45 ? no('머리 위가 너무 비었어요. 폰을 조금 아래로 내리세요.') : good(c, 'light', 50) ?? ok(`${far.toFixed(1)}m 거리, 눈 높이도 좋아요.`); } },
   { id: 'full', part: 'angle', name: '다리 길게 전신', why: '서서 내려다보면 다리가 짧아져요. 허리 높이에서 똑바로 찍으면 비율이 살아요.', how: '폰을 허리까지 내리고, 발끝을 화면 아래쪽에 가깝게 두세요.', mode: 'person',
     test: c => { const b = c.main?.box; if (!b || c.main.kind !== 'person') return no('사람을 머리부터 발끝까지 담아보세요.'); const foot = 1 - b[3] * c.ar; return (b[3] - b[1]) / (b[2] - b[0]) < 1.9 || foot < .008 || b[1] < .008 ? no('머리나 발이 잘렸어요. 조금 물러나세요.') : c.pose && Math.abs(c.pose.down) > 9 ? no(`${deg(Math.abs(c.pose.down))} ${c.pose.down > 0 ? '내려다봤어요. 폰을 더 낮추고 세우세요.' : '올려다봤어요. 폰을 똑바로 세우세요.'}`) : foot > .16 ? no('발 아래가 많이 비었어요. 발끝을 화면 아래로 더 내리세요.') : ok('비율이 좋아요.'); } },
-  { id: 'food45', part: 'angle', name: '음식 45°', why: '앉아서 내려다보는 눈높이라 가장 먹음직스러워 보여요.', how: '화면의 각도 눈금을 45°에 맞추세요. 창가 자리면 더 좋아요.', mode: 'food', rule: { angle: [[45, 10, '비스듬히']], why: '앉아서 보는 눈높이예요.' },
+  { id: 'food45', part: 'angle', name: '음식 45°', why: '앉아서 내려다보는 눈높이라 가장 먹음직스러워 보여요.', how: '폰을 45°로 기울이세요. 창가 자리면 더 좋아요.', mode: 'food', rule: { angle: [[45, 10, '비스듬히']], why: '앉아서 보는 눈높이예요.' },
     test: c => down(c, 35, 55, '45°') ?? (!c.main ? no(none) : good(c, 'light') ?? ok(c.pose ? `${deg(c.pose.down)}, 좋아요.` : '좋아요.')) },
-  { id: 'food90', part: 'angle', name: '바로 위에서', why: '접시가 여럿이거나 납작한 음식은 위에서 보면 배치가 그대로 보여요.', how: '폰을 탁자와 나란하게 눕히고, 두 원이 겹칠 때 찍으세요.', mode: 'food', rule: { angle: [[89, 5, '바로 위']], why: '위에서 보면 배치가 그대로 보여요.' },
+  { id: 'food90', part: 'angle', name: '바로 위에서', why: '접시가 여럿이거나 납작한 음식은 위에서 보면 배치가 그대로 보여요.', how: '폰을 탁자와 나란히 눕히고, 두 십자가 겹칠 때 찍으세요.', mode: 'food', rule: { angle: [[89, 5, '바로 위']], why: '위에서 보면 배치가 그대로 보여요.' },
     test: c => down(c, 84, 91, '바로 위') ?? good(c, 'light') ?? ok(c.pose ? `${deg(c.pose.down)}, 거의 수직이에요.` : '좋아요.') },
   { id: 'three', part: 'comp', name: '셋으로 삼각형', why: '물건 셋이 삼각형을 이루면 눈이 그 안을 돌며 머물러요.', how: '컵, 접시, 꽃처럼 셋을 높이가 다르게 놓고 세모가 되게 찍으세요.',
     test: c => c.subjects.length < 3 ? no(`물건이 ${c.subjects.length}개로 보여요. 셋을 서로 떨어뜨려 놓으세요.`) : c.plan.kind !== 'triangle' ? no('셋이 한 줄로 서 있어요. 하나를 위나 아래로 옮기세요.') : ok('삼각형이 잘 잡혔어요.') },

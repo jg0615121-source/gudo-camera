@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>구도 카메라</title>
-<meta name="description" content="빛, 배경, 거리, 각도, 구도를 차례로 잡아 주고 찍은 사진을 채점하고 보정하는 카메라">
+<meta name="description" content="초점이 맞으면 구도를 잡아 주는 카메라">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -17,89 +17,97 @@
 </head>
 <body>
 <svg hidden><defs>
-  <symbol id="i-album" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/></symbol>
-  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="2.6"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.2 2.8 5.6 13.4h5.3l-.9 7.8 8-11.2h-5.5z"/></symbol>
+  <symbol id="i-bolt-off" viewBox="0 0 24 24"><path d="M11 5.9l2.2-3.1-.6 5.6M9 8.7 5.6 13.4h5.3l-.9 7.8 3.7-5.2M16 13l2-3h-4M4.5 4.5l15 15"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M3.5 8V5.5a2 2 0 0 1 2-2H8M16 3.5h2.5a2 2 0 0 1 2 2V8M20.5 16v2.5a2 2 0 0 1-2 2H16M8 20.5H5.5a2 2 0 0 1-2-2V16M12 8.5v7M8.5 12h7"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4.2 10.5A8 8 0 0 1 18.6 7.4M19.8 13.5A8 8 0 0 1 5.4 16.6M18.9 3.7v3.9H15M5.1 20.3v-3.9H9"/></symbol>
+  <symbol id="i-album" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="8.6" cy="9.4" r="1.4"/><path d="M4 16.5l4.7-4.2 3.5 3.2 2.8-2.3 5 4.3"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 4.5 7 12l7.5 7.5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9.5 5.5 16 12l-6.5 6.5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.3h5v2.2M6.3 6.5l.9 13h9.6l.9-13M10 10.3v5.7M14 10.3v5.7"/></symbol>
+  <symbol id="i-look" viewBox="0 0 24 24"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.7" r="5"/></symbol>
+  <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h2M11 12h9M4 17h7M16 17h4"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="12" r="2.3"/><circle cx="13.5" cy="17" r="2.3"/></symbol>
+  <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
 </defs></svg>
 
-<div id="app" data-page="home">
+<div id="app" data-page="start">
 
-<!-- 첫 화면 -->
-<section id="home" class="scroll">
-  <header><h1>구도 카메라</h1><button class="text" id="toLog">내 기록</button></header>
-  <div class="open">
-    <button class="btn main" id="open">카메라 켜기</button>
-    <label class="btn pick"><input type="file" accept="image/*" data-pick aria-label="앨범 사진 고르기">앨범 사진 보정하고 채점하기</label>
-    <p class="note" id="homeHint" hidden></p>
-    <p class="note" id="homeSay" role="status"></p>
-  </div>
-  <h2>촬영 목록 <small>챙겨 올 컷을 하나씩</small></h2>
-  <div id="lists"></div>
-  <h2>수업 <small id="lessonCount"></small></h2>
-  <div id="lessons"></div>
+<section id="start">
+  <h1>구도 카메라</h1>
+  <p id="startSay" role="status">카메라를 켜면 초점이 맞은 뒤에 구도를 잡아 드려요. 사진은 폰 밖으로 나가지 않아요.</p>
+  <button class="fill" id="open">카메라 켜기</button>
+  <label class="plain pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기</label>
+  <p class="foot" id="install" hidden></p>
 </section>
 
-<!-- 내 기록 -->
-<section id="log" class="scroll">
-  <header><button class="text" data-home><svg class="i"><use href="#i-back"/></svg>처음</button><h1>내 기록</h1><span></span></header>
-  <div id="logBody"></div>
-</section>
-
-<!-- 카메라와 결과가 같이 쓰는 화면 -->
 <section id="cam">
   <header>
-    <div class="tools live">
-      <button id="ratio" aria-label="화면 비율 바꾸기">3:4</button>
-      <button id="selfie" aria-pressed="false">셀카</button>
-      <button id="more" aria-haspopup="dialog">설정</button>
-      <button id="close">끄기</button>
-    </div>
-    <div class="tools result"><h1 id="shotTitle">찍은 사진</h1><button id="leave">닫기</button></div>
+    <button id="flash" aria-label="플래시"><svg class="i"><use href="#i-bolt-off"/></svg></button>
+    <button id="ratio" aria-label="화면 비율">3:4</button>
+    <button id="guide" aria-label="구도 추천" aria-pressed="true"><svg class="i"><use href="#i-guide"/></svg></button>
+    <button id="more" aria-label="더 보기" aria-haspopup="dialog"><svg class="i"><use href="#i-more"/></svg></button>
   </header>
   <main><div id="finder">
-    <video id="video" class="live" playsinline muted autoplay></video>
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="live" hidden></canvas>
     <canvas id="hold" hidden></canvas>
-    <div id="out" class="result"></div>
-    <canvas id="over" class="live"></canvas>
-    <div id="checks" class="live" hidden></div>
-    <button id="task" class="live" hidden></button>
-    <div id="count" class="live" hidden></div>
-    <div class="pills live" id="zooms"></div>
-    <div class="pills live" id="acts"></div>
-    <div id="flash"></div>
-    <span id="compare" class="result">누르고 있으면 원본</span>
+    <canvas id="over"></canvas>
+    <p id="hint" role="status" hidden></p>
+    <div id="count" hidden></div>
+    <div id="zooms"></div>
+    <div id="blink"></div>
   </div></main>
-
-  <section id="say" class="live" aria-live="polite"><span id="tag"></span><p id="msg"></p><p id="why"></p></section>
-  <div id="modes" class="live" role="tablist" aria-label="무엇을 찍는지"></div>
-
-  <section id="panel" class="result">
-    <p id="verdict" hidden></p>
-    <div class="tabs" role="tablist"><button role="tab" data-tab="score">채점</button><button role="tab" data-tab="tone">보정</button><button role="tab" data-tab="crop">자르기</button></div>
-    <div class="tab" data-tab="score"><div id="score"></div><p id="next"></p></div>
-    <div class="tab" data-tab="tone"><div class="chips" id="styles"></div><div class="chips small" id="knobs"></div><label class="slide"><span id="knobName"></span><input type="range" id="knob" min="-100" max="100" step="1"><output id="knobValue"></output></label></div>
-    <div class="tab" data-tab="crop"><div class="chips" id="crops"></div><label class="slide"><span>수평</span><input type="range" id="rot" min="-100" max="100" step="1"><output id="rotValue"></output></label></div>
-  </section>
-
+  <div id="task" hidden><button id="taskPrev" aria-label="이전 컷"><svg class="i"><use href="#i-back"/></svg></button><p><b id="taskName"></b><span id="taskTip"></span></p><button id="taskEnd">그만</button></div>
+  <div id="looks" role="radiogroup" aria-label="색감"><div></div></div>
   <footer>
-    <div class="row live">
-      <label class="side pick"><input type="file" accept="image/*" data-pick aria-label="앨범 사진 고르기"><svg class="i"><use href="#i-album"/></svg>앨범</label>
-      <button id="shutter" aria-label="찍기"></button>
-      <button class="side" id="guide"><svg class="i"><use href="#i-guide"/></svg><span id="guideText">가이드</span></button>
-    </div>
-    <div class="stack result"><button class="btn" id="again">다시 찍기</button><button class="btn main" id="save">저장</button></div>
+    <button id="last" aria-label="찍은 사진 보기"><svg class="i"><use href="#i-album"/></svg></button>
+    <button id="shutter" aria-label="찍기"><i></i></button>
+    <button id="flip" aria-label="앞뒤 카메라 바꾸기"><svg class="i"><use href="#i-flip"/></svg></button>
   </footer>
 </section>
 
-<!-- 설정 -->
-<dialog id="setup" aria-label="설정">
-  <div id="setupBody"></div>
-  <label class="btn pick" id="native"><input type="file" accept="image/*" capture="environment" id="nativePick" aria-label="기본 카메라로 찍기">기본 카메라로 찍기</label>
-  <p class="note">아주 어두운 곳에서 써보세요. 폰의 기본 촬영 화면으로 찍고, 돌아와서 여기서 자르고 보정해요.</p>
-  <button class="btn main" id="setupDone">닫기</button>
+<section id="photo">
+  <header>
+    <button id="toCam" aria-label="카메라로"><svg class="i"><use href="#i-back"/></svg></button>
+    <button id="toGrid" aria-label="찍은 사진 모두 보기"></button>
+    <button id="save">저장</button>
+  </header>
+  <main id="view"></main>
+  <p id="note" role="status"></p>
+  <div id="tray">
+    <div data-tab="look"><div id="strip" role="radiogroup" aria-label="색감"></div><label class="rule"><output id="powerValue"></output><input type="range" id="power" min="0" max="100" aria-label="세기"></label></div>
+    <div data-tab="tune"><div class="words" id="knobs" role="radiogroup" aria-label="조절"></div><label class="rule"><output id="knobValue"></output><input type="range" id="knob" min="-100" max="100" aria-label="값"></label></div>
+    <div data-tab="crop"><div class="words" id="crops" role="radiogroup" aria-label="비율"></div><label class="rule"><output id="rotValue"></output><input type="range" id="rot" min="-100" max="100" aria-label="기울기"></label></div>
+  </div>
+  <footer>
+    <button data-tab="look"><svg class="i"><use href="#i-look"/></svg>색감</button>
+    <button data-tab="tune"><svg class="i"><use href="#i-tune"/></svg>조절</button>
+    <button data-tab="crop"><svg class="i"><use href="#i-crop"/></svg>자르기</button>
+    <button id="trash"><svg class="i"><use href="#i-trash"/></svg>삭제</button>
+  </footer>
+  <div id="grid" hidden>
+    <header><button id="gridClose" aria-label="닫기"><svg class="i"><use href="#i-back"/></svg></button><b id="gridTitle"></b><button id="saveAll"></button></header>
+    <div id="cells"></div>
+  </div>
+</section>
+
+<section id="practice">
+  <header><button id="practiceClose" aria-label="카메라로"><svg class="i"><use href="#i-back"/></svg></button><b>연습</b><span></span></header>
+  <div id="practiceBody"></div>
+</section>
+
+<dialog id="menu" aria-label="더 보기"><div id="menuBody"></div>
+  <div class="links">
+    <button id="toPractice">연습과 촬영 목록<svg class="i"><use href="#i-next"/></svg></button>
+    <label class="pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기<svg class="i"><use href="#i-next"/></svg></label>
+    <label class="pick"><input type="file" accept="image/*" capture="environment" id="native">기본 카메라로 찍기<svg class="i"><use href="#i-next"/></svg></label>
+  </div>
+  <button class="fill" id="menuClose">닫기</button>
 </dialog>
+
+<dialog id="sure" aria-label="확인"><p id="sureText"></p><button class="fill" id="sureYes"></button><button class="plain" id="sureNo">취소</button></dialog>
 </div>
 <script type="module" src="js/app.js"></script>
 </body>

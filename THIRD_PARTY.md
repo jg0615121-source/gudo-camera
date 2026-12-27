@@ -1,19 +1,11 @@
 # 가져다 쓴 것
 
-학습된 모델은 모두 공개된 것이다. 학습에 쓰인 사진 모음(MIT-Adobe FiveK, AVA, COCO 등)에는 따로 이용 조건이 있으니, 개인용이 아니라 판매용으로 쓰려면 그 조건을 먼저 확인해야 한다.
+학습된 모델은 모두 공개된 것이다. 학습에 쓰인 사진 모음(COCO 등)에는 따로 이용 조건이 있으니, 개인용이 아니라 판매용으로 쓰려면 그 조건을 먼저 확인해야 한다.
 
 ## YOLOX-Tiny — `models/detect.onnx`
 https://github.com/Megvii-BaseDetection/YOLOX · Copyright (c) 2021-2022 Megvii Inc. · Apache License 2.0
 (https://www.apache.org/licenses/LICENSE-2.0)
 바꾼 점: 가중치를 16비트로 저장해 크기를 줄였다.
-
-## Image-Adaptive 3D LUT — `models/grade.onnx`, `models/luts.bin`
-https://github.com/HuiZeng/Image-Adaptive-3DLUT · Apache License 2.0
-바꾼 점: PyTorch 가중치를 ONNX와 16비트 표로 옮겼다.
-
-## Image Quality Assessment (NIMA, MobileNet aesthetic) — `models/beauty.onnx`
-https://github.com/idealo/image-quality-assessment · Copyright 2018 idealo internet GmbH · Apache License 2.0
-바꾼 점: Keras 가중치를 ONNX로 옮기고 16비트로 저장했으며, 평균 점수만 내보낸다.
 
 ## U²-Net (small, U²-Netp) — `models/salient.onnx`
 https://github.com/xuebinqin/U-2-Net · Xuebin Qin 외 · Apache License 2.0

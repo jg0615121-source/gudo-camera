@@ -117,92 +117,66 @@ export function wantAngle(rule, down) { // 지금 각도에서 가장 가까운 
 export const distance = (face, zoom, ar) => .15 * (ar < 1 ? 1.083 : .722) * zoom / Math.max(.01, face.box[2] - face.box[0]);
 
 /* ---------- 판단 ---------- */
-// 0~100점. 60점부터 통과. issue는 고칠 점
+// 0~100점. 60점부터 괜찮음. issue: 고칠 점, msg: 찍은 뒤에 보여줄 말, tip: 찍기 전에 화면에 띄울 짧은 말
+const out = (v, issue = null, msg = '', tip = '', more) => ({ v: Math.round(clamp(v, 0, 100)), issue, msg, tip, ...more });
 export function lightCheck(m, main) {
-  const face = m.face != null, me = face ? m.face : m.me ?? m.mean, name = main?.name ?? '주인공', out = (v, issue, msg, why) => ({ v: Math.round(clamp(v, 0, 100)), issue, msg, why });
-  if (m.mean < 38 && me < 62) return out(me * .7, 'dark', '많이 어두워요. 불 켜진 쪽이나 창가로 옮겨보세요.', '빛이 모자라면 흔들리고 거칠게 나와요.');
+  const face = m.face != null, me = face ? m.face : m.me ?? m.mean, name = main?.name ?? '주인공';
+  if (m.mean < 38 && me < 62) return out(me * .7, 'dark', '많이 어두워요. 불 켜진 쪽이나 창가에서 찍으면 훨씬 깨끗해요.', '어두워요. 밝은 쪽으로');
   if (face) {
     const gap = m.ring - me;
-    if (gap > 38 && me < 112) return out(58 - (gap - 38) * .6, 'back', '빛을 등지고 있어요. 서로 자리를 바꾸거나 창이 옆에 오게 도세요.', '뒤가 더 밝으면 얼굴이 어둡게 나와요.');
-    if (m.glare > .05) return out(55 - m.glare * 200, 'burnt', '얼굴에 빛이 너무 세요. 그늘이나 커튼 옆으로 옮기세요.', '하얗게 날아간 피부는 보정해도 돌아오지 않아요.');
-    if (m.over > 1.5 && m.low > 1.18) return out(58 - (m.over - 1.5) * 60, 'over', '빛이 머리 위에서만 와요. 두 걸음 벗어나 창이나 벽 쪽을 보게 하세요.', '위에서만 오는 빛은 눈 밑에 그늘을 만들어요.');
-    if (m.cheeks > 2.1) return out(58 - (m.cheeks - 2.1) * 40, 'hard', '얼굴 반쪽이 너무 어두워요. 빛 쪽으로 조금 더 돌아보게 하세요.', '빛이 비스듬히 앞에서 오면 양쪽이 다 살아요.');
+    if (gap > 38 && me < 112) return out(58 - (gap - 38) * .6, 'back', '빛을 등져서 얼굴이 어두워요. 창이 옆에 오게 서면 살아나요.', '빛을 등졌어요. 옆으로 도세요');
+    if (m.glare > .05) return out(55 - m.glare * 200, 'burnt', '얼굴에 닿은 빛이 너무 세요. 그늘로 한 걸음 옮겨 보세요.', '빛이 세요. 그늘로');
+    if (m.over > 1.5 && m.low > 1.18) return out(58 - (m.over - 1.5) * 60, 'over', '빛이 머리 위에서만 와서 눈 밑이 어두워요. 전등에서 두 걸음 벗어나 보세요.', '머리 위 빛이에요. 두 걸음 옆으로');
+    if (m.cheeks > 2.1) return out(58 - (m.cheeks - 2.1) * 40, 'hard', '얼굴 반쪽이 너무 어두워요. 빛 쪽으로 조금 돌아보게 하세요.', '얼굴을 빛 쪽으로 조금');
     const shape = 1 - Math.min(1, Math.abs(Math.log(m.cheeks / 1.3)) / .5), level = 1 - Math.min(1, Math.max(0, 95 - me) / 60 + Math.max(0, me - 205) / 40);
     const flat = m.cheeks < 1.07 && !m.turned, v = 54 + 28 * shape + 18 * level;
-    return out(flat ? Math.min(v, 70) : v, flat ? 'flat' : null, flat ? '빛이 정면이라 밋밋해요. 얼굴을 살짝 옆으로 돌려보세요.' : '얼굴 빛이 좋아요.', '한쪽이 조금 더 밝아야 얼굴이 입체로 보여요.');
+    return out(flat ? Math.min(v, 70) : v, flat ? 'flat' : null, flat ? '빛이 정면이라 얼굴이 납작해 보여요. 고개를 살짝 돌려 보세요.' : '얼굴에 닿은 빛이 좋아요.');
   }
-  if (m.me != null && m.ring > 105 && m.me90 < 118 && m.ring > m.me * 2.1) return out(56 - (m.ring / Math.max(12, m.me) - 2.1) * 9, 'back', `뒤가 밝아서 ${josa(name, '이/가')} 어두워요. 빛이 옆에서 오게 자리를 바꿔보세요.`, '카메라는 밝은 배경에 맞춰서 앞을 어둡게 찍어요.');
+  if (m.me != null && m.ring > 105 && m.me90 < 118 && m.ring > m.me * 2.1) return out(56 - (m.ring / Math.max(12, m.me) - 2.1) * 9, 'back', `뒤가 밝아서 ${josa(name, '이/가')} 어두워요. 옆으로 돌아서 찍어 보세요.`, '뒤가 더 밝아요. 옆으로 도세요');
   const white = TABLE.has(main?.kind) ? 2 : 1; // 흰 접시나 흰 배경은 원래 하얗다
-  if ((m.hot ?? 0) > .14 * white || m.burnt > .22 * white) return out(50 - (m.burnt + (m.hot ?? 0)) * 60, 'burnt', '밝은 곳이 하얗게 날아가요. 빛이 덜 드는 쪽으로 돌려보세요.', '하얗게 날아간 곳은 보정해도 돌아오지 않아요.');
+  if ((m.hot ?? 0) > .14 * white || m.burnt > .22 * white) return out(50 - (m.burnt + (m.hot ?? 0)) * 60, 'burnt', '밝은 곳이 하얗게 날아갔어요. 빛이 덜 드는 쪽으로 살짝 돌려 보세요.', '밝은 곳이 날아가요. 살짝 돌리세요');
   const level = 1 - Math.min(1, Math.max(0, 78 - me) / 60 + Math.max(0, me - 222) / 30), depth = clamp(((m.me90 ?? m.p95) - (m.me10 ?? m.p5) - 35) / 110, 0, 1), side = clamp((Math.abs(m.side ?? 0) - .03) / .25, 0, 1);
-  return out(40 + 26 * level + 20 * depth + 14 * side, null, '빛이 괜찮아요.', '옆에서 오는 빛은 결과 두께를 보여줘요.');
+  return out(40 + 26 * level + 20 * depth + 14 * side, null, '빛이 좋아요.');
 }
-const TABLE = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool', 'etc']), FOOD = new Set(['cake', 'dish', 'fruit', 'cup', 'glass']), CLOSE = new Set([...FOOD, 'etc', 'plant']);
+const TABLE = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool', 'etc']), FOOD = new Set(['cake', 'dish', 'fruit', 'cup', 'glass']);
 const BUSY = .3; // 배경 선 비율이 이보다 많으면 복잡하다고 본다
 const JUNK = new Set(['휴대폰', '리모컨', '마우스', '키보드', '가방', '캐리어', '우산', '가위', '칫솔', '드라이어', '노트북']); // 음식·제품 사진에서 치울 것
 export function backCheck(m, { main, rest = [], rule, stick = 0, ar, pose }) {
-  const out = (v, issue, msg, why, box) => ({ v: Math.round(clamp(v, 0, 100)), issue, msg, why, box }), table = TABLE.has(main?.kind);
-  if (rest.some(q => q.legs && q.p > .45) && (pose ? pose.down > 20 : table)) return out(40, 'legs', '다리가 같이 나와요. 폰을 앞으로 내밀거나 조금 위로 드세요.', '주인공이 아닌 것은 화면 밖으로 빼세요.');
-  if (stick > .65) return out(50, 'stick', '머리 위로 세로선이 지나가요. 반 걸음 옆으로 옮기세요.', '기둥이나 나무가 머리에서 솟은 것처럼 보여요.');
+  const table = TABLE.has(main?.kind);
+  if (rest.some(q => q.legs && q.p > .45) && (pose ? pose.down > 20 : table)) return out(40, 'legs', '다리가 같이 나왔어요. 폰을 조금 앞으로 내밀면 빠져요.', '다리가 나와요. 폰을 앞으로');
+  if (stick > .65) return out(50, 'stick', '머리 뒤로 세로선이 지나가요. 반 걸음 옆에서 찍으면 없어져요.', '머리 뒤에 기둥이 있어요. 반 걸음 옆으로');
   const end = b => b[0] < .012 || b[2] > .988 || b[3] * ar > .988 || b[1] < .012, size = q => area(q.box) * ar;
   const junk = main && rest.find(q => q.name !== main.name && size(q) > .006 && size(q) < .25 && (table ? q.p > .5 && JUNK.has(q.name) : q.p > .55 && end(q.box) && !['table', 'room', 'person', 'car'].includes(q.kind)));
-  if (junk) return out(52, 'junk', table ? `${josa(junk.name, '이/가')} 같이 나와요. 화면 밖으로 치우세요.` : `${josa(junk.name, '이/가')} 화면 끝에 걸려요. 치우거나 안쪽으로 옮기세요.`, '주인공과 상관없는 물건으로 눈이 가요.', junk.box);
-  if (rule === 'view' || rule === 'room') return out(80, null, '', '');
+  if (junk) return out(52, 'junk', `${josa(junk.name, '이/가')} 같이 나와서 눈이 그쪽으로 가요. 치우고 찍어 보세요.`, `${josa(junk.name, '이/가')} 같이 나와요`);
+  if (rule === 'view' || rule === 'room') return out(80);
   const lots = clamp((m.clutter - BUSY * .35) / BUSY, 0, 2), melt = main && m.apart != null ? clamp((26 - m.apart) / 26, 0, 1) : 0, v = 96 - 40 * lots - 16 * melt;
-  if (v < 60) return out(v, 'busy', table ? '둘레가 복잡해요. 안 쓰는 물건을 치우거나 더 위에서 찍어보세요.' : '뒤가 복잡해요. 벽이나 하늘이 뒤로 오게 반 걸음 옮기거나 자세를 낮추세요.', '배경이 단순해야 주인공이 먼저 보여요.');
-  return out(v, null, '배경이 깔끔해요.', '');
+  return v < 60 ? out(v, 'busy', table ? '둘레에 물건이 많아요. 몇 개만 치워도 훨씬 깔끔해요.' : '뒤가 복잡해요. 벽이나 하늘이 뒤로 오게 반 걸음 옮겨 보세요.') : out(v, null, '배경이 깔끔해요.');
 }
 // 배경으로 치지 않을 것: 다른 주인공, 같이 차려진 음식과 잔
 export const company = (subjects, rest) => [...subjects.slice(1), ...(TABLE.has(subjects[0]?.kind) ? rest.filter(q => FOOD.has(q.kind) && q.p > .4) : [])].map(q => q.box);
-export function rangeCheck({ main, rule, zoom, steps, front, ar, was }) { // 거리와 렌즈. was: 바로 전에 말한 문제 (물러나라고 했으면 확실히 물러날 때까지 말을 바꾸지 않는다)
-  const out = (v, issue, msg, why, lens) => ({ v: Math.round(clamp(v, 0, 100)), issue, msg, why, lens });
-  if (!main) return out(80, null, '', '');
-  const b = main.box, w = b[2] - b[0], h = (b[3] - b[1]) * ar, fill = Math.max(w, h), tele = steps.find(z => z >= 1.9 && z <= 3.2) ?? 1;
+export function rangeCheck({ main, rule, zoom, steps, front, ar, was }) { // 거리. was: 바로 전에 말한 문제 (말이 왔다 갔다 하지 않게)
+  if (!main) return out(80);
+  const b = main.box, w = b[2] - b[0], h = (b[3] - b[1]) * ar, tele = steps.find(z => z >= 1.9 && z <= 3.2) ?? 1;
   if (main.kind === 'person' && main.face && !main.many && !front) {
     const far = distance(main.face, zoom, ar);
-    if (far < (was === 'near' ? 1.3 : 1.15)) return zoom < tele * .95
-      ? out(far / 1.15 * 58, 'lens', `너무 가까워요. ${tele}×로 바꾸고 두 걸음 물러나세요.`, '가까이서 찍으면 코가 커지고 얼굴이 길어 보여요.', tele)
-      : out(far / 1.15 * 58, 'near', '너무 가까워요. 두 걸음 물러나세요.', '1.5m쯤 떨어져야 얼굴이 자연스러워요.');
+    if (far < (was === 'lens' || was === 'near' ? 1.25 : 1.05)) return zoom < tele * .95
+      ? out(far / 1.15 * 58, 'lens', `가까이서 찍어 얼굴이 조금 늘어나 보여요. 두 걸음 물러나 ${tele}×로 찍으면 자연스러워요.`, `두 걸음 물러나서 ${tele}×로`)
+      : out(far / 1.15 * 58, 'near', '너무 가까워서 얼굴이 조금 늘어나 보여요. 1.5m쯤 떨어지면 자연스러워요.', '두 걸음 물러나세요');
   }
   const cut = [b[0] < .012, b[2] > .988, b[1] < .012, b[3] * ar > .988], food = ['dish', 'cake', 'fruit'].includes(main.kind); // 음식은 꽉 채워도 좋다
-  if (food ? cut.filter(Boolean).length > 2 : cut[0] && cut[1] || (cut[0] || cut[1]) && w > .8 || cut[2] && (cut[3] || h > .85) || was === 'near' && (w > .86 || cut[0] || cut[1] || cut[2])) return out(45, 'near', `${josa(main.name, '이/가')} 화면에 꽉 찼어요. 한 걸음 물러나세요.`, '둘레에 조금은 비어 있어야 답답하지 않아요.');
-  if (tele > 1 && zoom < tele * .95 && fill > .82 && !front && CLOSE.has(main.kind)) return out(54, 'lens', `${tele}×로 바꾸고 조금 물러나세요.`, '1×로 바짝 찍으면 앞쪽만 커 보여요. 음식·제품 사진에서 흔히 쓰는 방법이에요.', tele);
-  if (fill < .2 && rule !== 'view') return out(30 + fill * 140, 'far', `${josa(main.name, '이/가')} 작아요. 몇 걸음 다가가세요.`, '확대하기보다 다가가야 화질이 그대로예요.');
-  return out(85, null, '거리가 좋아요.', '');
+  if (food ? cut.filter(Boolean).length > 2 : cut[0] && cut[1] || (cut[0] || cut[1]) && w > .8 || cut[2] && (cut[3] || h > .85) || was === 'near' && (w > .86 || cut[0] || cut[1] || cut[2])) return out(45, 'near', `${josa(main.name, '이/가')} 화면에 꽉 찼어요. 둘레를 조금 비우면 덜 답답해요.`, '조금 물러나세요');
+  if (Math.max(w, h) < .2 && rule !== 'view') return out(30 + Math.max(w, h) * 140, 'far', `${josa(main.name, '이/가')} 작게 나왔어요. 확대하기보다 걸어서 다가가야 화질이 그대로예요.`, '몇 걸음 다가가세요');
+  return out(85, null, '거리가 좋아요.');
 }
 export function angleCheck(pose, rule) {
-  if (!pose) return null;
-  if (!R(rule).angle) return null;
-  const a = wantAngle(rule, pose.down), top = a.to > 70, lean = top ? 0 : Math.abs(pose.roll), out = (v, issue, msg, why) => ({ v: Math.round(clamp(v, 0, 100)), issue, msg, why, want: a });
+  if (!pose || !R(rule).angle) return null;
+  const a = wantAngle(rule, pose.down), top = a.to > 70, lean = top ? 0 : Math.abs(pose.roll), more = { want: a }, why = R(rule).why;
   if (!a.ok) {
-    const over = Math.abs(a.off) - a.room, v = 58 - over * 1.6;
-    if (top) return out(v, 'angle', '폰을 바닥과 나란하게 눕혀서 바로 위에서 보세요.', R(rule).why);
-    if (a.off > 0) return out(v, 'angle', rule === 'pet' ? '더 낮추세요. 폰이 동물 눈높이에 오게요.' : a.to < 20 ? '내려다보고 있어요. 자세를 낮추고 폰을 똑바로 세우세요.' : '폰을 조금 더 세우고 자세를 낮추세요.', R(rule).why);
-    return out(v, 'angle', a.to < 20 ? '올려다보고 있어요. 폰을 더 높이 들고 똑바로 세우세요.' : '폰을 조금 더 높이 들고 앞으로 숙이세요.', R(rule).why);
+    const v = 58 - (Math.abs(a.off) - a.room) * 1.6;
+    if (top) return out(v, 'angle', `${why} 폰을 바닥과 나란히 눕혀 보세요.`, '폰을 바닥과 나란히', more);
+    if (a.off > 0) return out(v, 'angle', `위에서 내려다봤어요. ${why}`, rule === 'pet' ? '동물 눈높이까지 낮추세요' : a.to < 20 ? '더 낮은 곳에서 똑바로' : '폰을 조금 더 세우세요', more);
+    return out(v, 'angle', `${a.to < 20 ? '아래에서 올려다봤어요. ' : ''}${why}`, a.to < 20 ? '폰을 높이 들고 똑바로' : '조금 더 위에서 내려다보세요', more);
   }
-  if (lean > 1.6 && lean < 40) return out(64 - lean * 3, 'level', `${pose.roll > 0 ? '왼쪽' : '오른쪽'}으로 ${Math.round(lean)}°만 돌려 수평을 맞추세요.`, '수평이 맞으면 사진이 안정돼 보여요.');
-  return out(96 - Math.abs(a.off) / a.room * 14 - lean * 4, null, '각도가 좋아요.', R(rule).why);
-}
-
-/* ---------- 순서대로 이끌기 ---------- */
-// 빛 → 배경 → 거리 → 각도. 앞의 것이 되면 다음으로. 자리를 옮기면 구도가 바뀌므로 구도는 맨 마지막이다.
-export const STEPS = [['light', '빛'], ['back', '배경'], ['range', '거리'], ['angle', '각도']];
-export class Coach {
-  constructor() { this.reset(); }
-  reset() { this.v = {}; this.good = {}; this.flip = {}; this.skipped = new Set(); this.now = {}; this.step = null; }
-  skip() { if (this.step) { this.skipped.add(this.step); this.step = null; } }
-  update(checks, t) { // checks: {light, back, range, angle}. 값이 튀어도 말이 깜빡이지 않게 여유를 둔다
-    const dt = this.t ? Math.min(.5, (t - this.t) / 1000) : 1; this.t = t; this.now = checks;
-    for (const [k] of STEPS) {
-      const c = checks[k]; if (!c) { this.good[k] = null; continue; }
-      const v = this.v[k] = this.v[k] == null ? c.v : this.v[k] + (c.v - this.v[k]) * Math.min(1, dt * 6), was = this.good[k];
-      const next = was ? v > 48 : v >= 60 && c.v >= 60;
-      if (was == null) this.good[k] = next;
-      else if (next === was) this.flip[k] = 0;
-      else { this.flip[k] ||= t; if (t - this.flip[k] > (next ? 350 : 700)) { this.good[k] = next; this.flip[k] = 0; } }
-    }
-    this.step = STEPS.find(([k]) => this.good[k] === false && !this.skipped.has(k))?.[0] ?? null;
-    return this.step;
-  }
-  get say() { return this.step ? this.now[this.step] : null; }
+  if (lean > 1.6 && lean < 40) return out(64 - lean * 3, 'level', `${lean.toFixed(0)}° 기울었어요.`, '', more);
+  return out(96 - Math.abs(a.off) / a.room * 14 - lean * 4, null, '각도가 좋아요.', '', more);
 }

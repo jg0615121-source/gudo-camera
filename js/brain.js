@@ -3,8 +3,6 @@
 //  face.onnx              얼굴과 눈·코·입 위치 (YuNet)
 //  salient.onnx           이름을 모르는 물건이라도 눈에 띄는 주인공 찾기 (U²-Netp)
 //  view.onnx + rank.onnx  후보 틀마다 구도 점수 (GAIC, 사람들이 고른 '잘 찍은 틀'로 학습)
-//  grade.onnx + luts.bin  전문 보정가의 색 보정 (Image-Adaptive 3D LUT, MIT-Adobe FiveK로 학습)
-//  beauty.onnx            사진 느낌 점수 (NIMA, 사람들이 매긴 사진 점수로 학습)
 // 좌표는 모두 "화면 폭 = 1" 기준.
 import * as ort from '../lib/ort.wasm.min.mjs';
 
@@ -21,9 +19,8 @@ const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glas
 
 /* ---------- 받기 ---------- */
 const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3]];
-const LATER = [['models/grade.onnx', .5], ['models/luts.bin', .6], ['models/beauty.onnx', 6.4]];
 const base = new URL('..', import.meta.url).href;
-let detect, view, rank, face, eye, grade, beauty;
+let detect, view, rank, face, eye;
 async function bring(parts, tell) {
   const total = parts.reduce((a, p) => a + p[1], 0), got = parts.map(() => 0), say = () => tell && postMessage({ progress: got.reduce((a, b) => a + b, 0) / total });
   const box = await caches.open('gudo-ai-1').catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
@@ -52,11 +49,6 @@ async function load() {
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
   detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]);
-}
-async function loadLater() { // 보정·채점용은 가이드가 켜진 뒤에 이어서 받는다
-  const f = await bring(LATER);
-  grade = await open(f[0]); beauty = await open(f[2]);
-  postMessage({ luts: new Uint16Array(f[1].buffer, 0, 9 * 33 ** 3) });
 }
 
 /* ---------- 물체·얼굴 ---------- */
@@ -352,23 +344,18 @@ function mirror(d, w, h, r, ar) { // 좌우가 얼마나 닮았는지
 }
 
 /* ---------- 창구 ---------- */
-const planes = (d, n, k, o) => { const x = new Float32Array(3 * n); for (let i = 0, j = 0; i < n; i++, j += 4) for (let c = 0; c < 3; c++) x[c * n + i] = d[j + c] * k + o; return x; };
 const JOBS = {
   async look(q) { // 무엇이 있는지. small이 있으면 추천 구도까지
     const { things, faces } = await findThings(q.det, q.ar), chosen = await findMain(q, things, chooseSubjects(things, q.ar, q.mode, q.pick, q.was)), p = q.small ? await plan(q, chosen) : null;
     return { ...chosen, faces, ar: q.ar, plan: p };
   },
-  async grade({ image }) { return Array.from((await grade.run({ image: new ort.Tensor('float32', planes(image, 65536, 1 / 255, 0), [1, 3, 256, 256]) })).mix.data); },
-  async beauty({ image }) { return (await beauty.run({ image: new ort.Tensor('float32', planes(image, 50176, 1 / 127.5, -1), [1, 3, 224, 224]) })).score.data[0]; },
 };
 const why = e => String(e?.message ?? e);
 const ready = load().then(() => postMessage({ ready: true }), e => { postMessage({ failed: why(e) }); throw e; });
-let extra = null, line = Promise.resolve();
-const later = () => extra ??= ready.then(loadLater).catch(e => { extra = null; throw e; }); // 끊기면 다음에 필요할 때 다시 받는다
-later().catch(() => {});
+let line = Promise.resolve();
 onmessage = async ({ data }) => {
   try {
-    await (data.what === 'look' ? ready : later());
+    await ready;
     const job = line.then(async () => { const t = performance.now(), out = await JOBS[data.what](data); postMessage({ id: data.id, out, ms: Math.round(performance.now() - t) }); });
     line = job.catch(() => {});
     await job;

@@ -1,11 +1,11 @@
 // 화면·사진을 줄여서 폰 안의 AI(brain.js 워커)에게 묻는 창구
 export const sheet = (w, h, read) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const p = c.getContext('2d', read && { willReadFrequently: true }); p.imageSmoothingQuality = 'high'; return [c, p]; };
-const [half, halfPen] = sheet(832, 832), [det, detPen] = sheet(416, 416, true), [small, smallPen] = sheet(256, 352, true), [mini, miniPen] = sheet(256, 256, true);
+const [half, halfPen] = sheet(832, 832), [det, detPen] = sheet(416, 416, true), [small, smallPen] = sheet(256, 352, true);
 const wait = new Map();
 let worker = null, seq = 0;
 
 export const ai = {
-  state: 'off', part: 0, luts: null, change: () => {}, // off 꺼짐, load 받는 중, ready 준비됨, dead 못 씀
+  state: 'off', part: 0, change: () => {}, // off 꺼짐, load 받는 중, ready 준비됨, dead 못 씀
   wake() {
     if (worker) return;
     ai.state = 'load'; ai.part = 0;
@@ -13,7 +13,6 @@ export const ai = {
     worker.onmessage = ({ data }) => {
       if (data.progress != null) ai.part = data.progress;
       if (data.ready) ai.state = 'ready';
-      if (data.luts) ai.luts = data.luts;
       if (data.failed) return ai.drop();
       if (data.id != null) { const w = wait.get(data.id); wait.delete(data.id); 'out' in data ? w?.ok(data.out) : w?.no(new Error(data.error)); if (data.ms) ai.ms = data.ms; return; }
       ai.change();
@@ -35,16 +34,7 @@ export const ai = {
     }
     return send('look', q, [q.det.buffer, ...(q.small ? [q.small.buffer] : [])]);
   },
-  grade: src => image('grade', src, 256),
-  beauty: src => image('beauty', src, 224),
 };
-function image(what, src, n) {
-  let c = src, w = src.width, h = src.height; // 크게 줄일 때 계단이 생기지 않게 두 번에 나눠 줄인다
-  if (Math.max(w, h) > n * 4) { [c] = sheet(n * 2, n * 2); c.getContext('2d').drawImage(src, 0, 0, n * 2, n * 2); w = h = n * 2; }
-  miniPen.drawImage(c, 0, 0, w, h, 0, 0, n, n);
-  const d = miniPen.getImageData(0, 0, n, n).data;
-  return send(what, { image: d }, [d.buffer]);
-}
 function send(what, q, give) {
   if (!worker) return Promise.reject(new Error('dead'));
   const id = ++seq;
