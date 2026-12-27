@@ -20,7 +20,7 @@ export const result = {
   woke() { const s = R.shot; if (s && !s.look && ai.state === 'ready') think(s).catch(() => {}); if (s && ai.luts && !s.mix) color(s).catch(() => {}); },
   // file: 앨범 사진, 또는 list: 방금 찍은 사진들. at: 찍는 순간의 화면과 센서
   async open({ file, list, info = null, at = null }) {
-    const s = { id: Date.now(), at, info, mix: null, look: null, task: at?.task ?? null, album: !!file && !at?.native, orig: file ?? list[0].blob ?? null }, me = ++made;
+    const s = { id: Date.now(), at, info, mix: null, look: null, task: at?.task ?? null, album: !!file && !at?.native, orig: file ?? list[0].blob ?? null, frame: !file && !list[0].blob }, me = ++made;
     lab ??= new Lab(); if (lab.gl.isContextLost()) lab = new Lab();
     const first = file ? await decode(file) : list[0].blob ? await decode(list[0].blob) : list[0].canvas, q = at?.spin ?? 0, size0 = [first.naturalWidth ?? first.width, first.naturalHeight ?? first.height], [W0, H0] = q ? size0.reverse() : size0;
     if (!W0) throw new Error('empty');
@@ -152,7 +152,8 @@ function panel() {
   const s = R.shot; if (!s) return;
   document.querySelectorAll('#panel [data-tab]').forEach(e => e.tagName === 'BUTTON' ? e.setAttribute('aria-selected', String(e.dataset.tab === R.tab)) : e.hidden = e.dataset.tab !== R.tab);
   $('shotTitle').textContent = s.merged > 1 ? `${s.merged}장을 겹쳤어요` : s.album ? '앨범 사진' : '찍은 사진';
-  $('verdict').hidden = !s.verdict; if (s.verdict) { $('verdict').classList.toggle('ok', s.verdict.ok); $('verdict').textContent = (s.verdict.ok ? '통과. ' : '아직이에요. ') + s.verdict.msg; }
+  if (s.frame && iphone && !s.verdict) s.verdict = { note: true, msg: '이 iOS에서는 화면 화질로 저장돼요. iOS 18.4부터는 사진 화질로 찍혀요.' };
+  $('verdict').hidden = !s.verdict; if (s.verdict?.note) $('verdict').textContent = s.verdict.msg; else if (s.verdict) { $('verdict').classList.toggle('ok', s.verdict.ok); $('verdict').textContent = (s.verdict.ok ? '통과. ' : '아직이에요. ') + s.verdict.msg; }
   const q = s.score;
   if (q) {
     $('score').replaceChildren(el('strong', { textContent: q.total }), el('div', { className: 'bars' }, ...q.list.map(a => { const d = el('div', { className: a.v < 60 ? 'low' : '' }, a.name, el('i'), el('b', { textContent: a.v })); d.children[0].style.setProperty('--v', a.v); return d; })));

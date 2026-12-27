@@ -93,6 +93,7 @@ export const RULES = { // angle: [각도, 허용폭, 부르는 이름]
   fruit: { angle: [[45, 12, '비스듬히'], TOP], lens: 2, why: '45°는 앉아서 보는 눈높이라 자연스러워요.' },
   plant: { angle: [[8, 16, '눈높이']], lens: 2, why: '꽃과 나란한 높이에서 찍으면 모양이 살아요.' },
   item: { angle: [[28, 14, '살짝 위'], [3, 7, '정면'], TOP], lens: 2, why: '제품은 살짝 위에서 봐야 앞면과 윗면이 같이 보여요.' },
+  thing: { angle: [[35, 60, '']], lens: 1, why: '높이를 바꿔 가며 가장 모양이 좋은 각도를 찾아보세요.' }, // 무엇인지 모르는 물건: 각도는 맡기고 수평만 본다
   car: { angle: [[0, 9, '낮게 똑바로']], lens: 1, why: '낮게 똑바로 찍으면 차가 묵직해 보여요.' },
   room: { angle: [[0, 3, '똑바로']], lens: 1, why: '조금만 숙여도 벽이 기울어 보여요.' },
   view: { angle: [[0, 14, '똑바로']], lens: 1, why: '지평선이 휘거나 기울면 불안해 보여요.' },
@@ -127,13 +128,16 @@ export function lightCheck(m, main) {
     if (m.over > 1.5 && m.low > 1.18) return out(58 - (m.over - 1.5) * 60, 'over', '빛이 머리 위에서만 와요. 두 걸음 벗어나 창이나 벽 쪽을 보게 하세요.', '위에서만 오는 빛은 눈 밑에 그늘을 만들어요.');
     if (m.cheeks > 2.1) return out(58 - (m.cheeks - 2.1) * 40, 'hard', '얼굴 반쪽이 너무 어두워요. 빛 쪽으로 조금 더 돌아보게 하세요.', '빛이 비스듬히 앞에서 오면 양쪽이 다 살아요.');
     const shape = 1 - Math.min(1, Math.abs(Math.log(m.cheeks / 1.3)) / .5), level = 1 - Math.min(1, Math.max(0, 95 - me) / 60 + Math.max(0, me - 205) / 40);
-    return out(62 + 22 * shape + 16 * level, m.cheeks < 1.07 && !m.turned ? 'flat' : null, m.cheeks < 1.07 && !m.turned ? '빛이 정면이라 밋밋해요. 얼굴을 살짝 옆으로 돌려보세요.' : '얼굴 빛이 좋아요.', '한쪽이 조금 더 밝아야 얼굴이 입체로 보여요.');
+    const flat = m.cheeks < 1.07 && !m.turned, v = 54 + 28 * shape + 18 * level;
+    return out(flat ? Math.min(v, 70) : v, flat ? 'flat' : null, flat ? '빛이 정면이라 밋밋해요. 얼굴을 살짝 옆으로 돌려보세요.' : '얼굴 빛이 좋아요.', '한쪽이 조금 더 밝아야 얼굴이 입체로 보여요.');
   }
   if (m.me != null && m.ring > 105 && m.me90 < 118 && m.ring > m.me * 2.1) return out(56 - (m.ring / Math.max(12, m.me) - 2.1) * 9, 'back', `뒤가 밝아서 ${josa(name, '이/가')} 어두워요. 빛이 옆에서 오게 자리를 바꿔보세요.`, '카메라는 밝은 배경에 맞춰서 앞을 어둡게 찍어요.');
-  if ((m.hot ?? 0) > .14 || m.burnt > .22) return out(50 - (m.burnt + (m.hot ?? 0)) * 60, 'burnt', '밝은 곳이 하얗게 날아가요. 빛이 덜 드는 쪽으로 돌려보세요.', '하얗게 날아간 곳은 보정해도 돌아오지 않아요.');
+  const white = TABLE.has(main?.kind) ? 2 : 1; // 흰 접시나 흰 배경은 원래 하얗다
+  if ((m.hot ?? 0) > .14 * white || m.burnt > .22 * white) return out(50 - (m.burnt + (m.hot ?? 0)) * 60, 'burnt', '밝은 곳이 하얗게 날아가요. 빛이 덜 드는 쪽으로 돌려보세요.', '하얗게 날아간 곳은 보정해도 돌아오지 않아요.');
   const level = 1 - Math.min(1, Math.max(0, 78 - me) / 60 + Math.max(0, me - 222) / 30), depth = clamp(((m.me90 ?? m.p95) - (m.me10 ?? m.p5) - 35) / 110, 0, 1), side = clamp((Math.abs(m.side ?? 0) - .03) / .25, 0, 1);
   return out(40 + 26 * level + 20 * depth + 14 * side, null, '빛이 괜찮아요.', '옆에서 오는 빛은 결과 두께를 보여줘요.');
 }
+const TABLE = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool', 'etc']), FOOD = new Set(['cake', 'dish', 'fruit', 'cup', 'glass']), CLOSE = new Set([...FOOD, 'etc', 'plant']);
 const BUSY = .3; // 배경 선 비율이 이보다 많으면 복잡하다고 본다
 const JUNK = new Set(['휴대폰', '리모컨', '마우스', '키보드', '가방', '캐리어', '우산', '가위', '칫솔', '드라이어', '노트북']); // 음식·제품 사진에서 치울 것
 export function backCheck(m, { main, rest = [], rule, stick = 0, ar, pose }) {
@@ -148,7 +152,6 @@ export function backCheck(m, { main, rest = [], rule, stick = 0, ar, pose }) {
   if (v < 60) return out(v, 'busy', table ? '둘레가 복잡해요. 안 쓰는 물건을 치우거나 더 위에서 찍어보세요.' : '뒤가 복잡해요. 벽이나 하늘이 뒤로 오게 반 걸음 옮기거나 자세를 낮추세요.', '배경이 단순해야 주인공이 먼저 보여요.');
   return out(v, null, '배경이 깔끔해요.', '');
 }
-const TABLE = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool', 'etc']), FOOD = new Set(['cake', 'dish', 'fruit', 'cup', 'glass']);
 // 배경으로 치지 않을 것: 다른 주인공, 같이 차려진 음식과 잔
 export const company = (subjects, rest) => [...subjects.slice(1), ...(TABLE.has(subjects[0]?.kind) ? rest.filter(q => FOOD.has(q.kind) && q.p > .4) : [])].map(q => q.box);
 export function rangeCheck({ main, rule, zoom, steps, front, ar, was }) { // 거리와 렌즈. was: 바로 전에 말한 문제 (물러나라고 했으면 확실히 물러날 때까지 말을 바꾸지 않는다)
@@ -163,6 +166,7 @@ export function rangeCheck({ main, rule, zoom, steps, front, ar, was }) { // 거
   }
   const cut = [b[0] < .012, b[2] > .988, b[1] < .012, b[3] * ar > .988], food = ['dish', 'cake', 'fruit'].includes(main.kind); // 음식은 꽉 채워도 좋다
   if (food ? cut.filter(Boolean).length > 2 : cut[0] && cut[1] || (cut[0] || cut[1]) && w > .8 || cut[2] && (cut[3] || h > .85) || was === 'near' && (w > .86 || cut[0] || cut[1] || cut[2])) return out(45, 'near', `${josa(main.name, '이/가')} 화면에 꽉 찼어요. 한 걸음 물러나세요.`, '둘레에 조금은 비어 있어야 답답하지 않아요.');
+  if (tele > 1 && zoom < tele * .95 && fill > .82 && !front && CLOSE.has(main.kind)) return out(54, 'lens', `${tele}×로 바꾸고 조금 물러나세요.`, '1×로 바짝 찍으면 앞쪽만 커 보여요. 음식·제품 사진에서 흔히 쓰는 방법이에요.', tele);
   if (fill < .2 && rule !== 'view') return out(30 + fill * 140, 'far', `${josa(main.name, '이/가')} 작아요. 몇 걸음 다가가세요.`, '확대하기보다 다가가야 화질이 그대로예요.');
   return out(85, null, '거리가 좋아요.', '');
 }

@@ -136,7 +136,7 @@ ai.change = () => {
   result.woke();
 };
 async function look(full) { // 지금 화면을 AI에게 보여준다. 답이 오는 동안 움직인 만큼은 추적기가 따라간다
-  const me = ++S.turn, ar = shape(), pick = S.pick && moved(...S.pick), old = S.seen?.subjects[0], was = old && S.cur && { kind: old.kind, box: movedBox(old.box) }, f = sample(), tr = makeTracker(tw, th), ref = { tr, solid: tr.start(f.g), lens: cam.lens };
+  const me = ++S.turn, ar = shape(), pick = S.pick && moved(...S.pick), old = S.seen?.subjects[0], was = old && S.cur?.solid && !S.cur.tr.lost && { kind: old.kind, box: movedBox(old.box) }, f = sample(), tr = makeTracker(tw, th), ref = { tr, solid: tr.start(f.g), lens: cam.lens };
   S.next = ref; S.asking = true;
   try {
     const r = await ai.look(paintView, ar, { full, live: true, mode: S.mode, pick, was });
@@ -156,11 +156,12 @@ const growth = () => S.cur?.solid ? Math.hypot(S.cur.tr.T[0], S.cur.tr.T[1]) : c
 function movedBox(b) { const k = growth(), [x, y] = moved((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), w = (b[2] - b[0]) * k / 2, h = (b[3] - b[1]) * k / 2; return [x - w, y - h, x + w, y + h]; }
 function target() { const p = S.seen.plan, [x, y] = moved(p.x, p.y), T = S.cur?.solid ? S.cur.tr.T : [1, 0]; return { x, y, w: p.w * growth(), turn: Math.atan2(T[1], T[0]) }; } // 추천 틀의 지금 자리
 
+const taskRule = () => S.task && (S.task.list?.shots[S.task.at] ?? S.task.lesson).rule; // 과제가 정한 각도가 있으면 그것이 먼저
 function measureNow(t) { // 빛·배경·거리·각도를 지금 화면에서 다시 잰다
   S.at = t; const s = S.seen; if (!s || !shot) return;
   const ar = shape(), inView = b => [clamp(b[0], 0, 1), clamp(b[1], 0, 1 / ar), clamp(b[2], 0, 1), clamp(b[3], 0, 1 / ar)], shift = q => ({ ...q, box: inView(movedBox(q.box)), face: q.face && { box: movedBox(q.face.box), at: q.face.at.map(p => moved(...p)) } });
-  const [main, ...others] = s.subjects.map(shift), rest = s.rest.map(shift), all = main ? [main, ...others] : [], front = cam.front, task = S.task?.list?.shots[S.task.at];
-  S.rule = task?.rule ?? C.ruleOf(S.mode, main, front); S.main = main;
+  const [main, ...others] = s.subjects.map(shift), rest = s.rest.map(shift), all = main ? [main, ...others] : [], front = cam.front;
+  S.rule = taskRule() ?? C.ruleOf(S.mode, main, front); S.main = main;
   const m = S.m = C.measure(shot.d, tw, th, main?.box, main?.face, C.company(all, rest));
   S.checks = {
     light: C.lightCheck(m, main), angle: C.angleCheck(posture(), S.rule),
@@ -258,6 +259,7 @@ function explain(k, n) { // 표시를 누르면 지금 값과 이유를 보여�
   const c = S.checks[k], until = performance.now() + 5000;
   if (k === 'angle' && !c) { pose.ask(); S.note = { tag: n, msg: pose.denied ? '각도 센서가 막혀 있어요.' : '각도 센서를 켜는 중이에요.', why: pose.denied ? '앱을 완전히 닫았다 열고 허용을 눌러주세요.' : '물어보면 허용을 눌러주세요.', until }; return; }
   if (k === 'comp') { S.note = { tag: n, msg: S.seen?.plan ? `추천은 ${KINDS[S.seen.plan.kind]}예요.` : '앞의 것부터 맞추면 구도를 잡아드려요.', why: '자리를 옮기면 구도가 바뀌어서 맨 마지막에 맞춰요.', until }; return; }
+  if (k === 'light' && S.stage !== 'find') { buttons(); $('acts').prepend(el('button', { type: 'button', textContent: '빛 찾기', onclick: startFind })); }
   if (c) S.note = { tag: `${n} ${c.v}점`, msg: c.msg || '괜찮아요.', why: k === 'angle' && c.want ? `지금 ${Math.round(pose.down)}°, 좋은 각도 ${c.want.to}°. ${c.why}` : c.why, ok: c.v >= 60, until };
 }
 function drawModes() {
@@ -376,7 +378,7 @@ async function shoot() {
   if (S.busy || S.counting || !video.videoWidth) return;
   if (opt.timer) { S.counting = true; const c = $('count'); c.hidden = false; for (let i = opt.timer; i > 0 && S.counting; i--) { c.textContent = i; await sleep(1000); } c.hidden = true; if (!S.counting) return; S.counting = false; }
   const f = sample(), v = view(), p = S.seen?.plan, fit = p && S.stage === 'fit' && !S.lostAt ? target() : null, mean = f.g.reduce((a, b) => a + b, 0) / f.g.length;
-  const at = { gray: f.g, tw, th, view: v, video: [video.videoWidth, video.videoHeight], digital: cam.digital, zoom: cam.zoom, pose: posture(), spin: S.spin, front: cam.front, fit, mode: S.mode, rule: S.stage === 'idle' ? null : S.rule, main: S.stage === 'idle' ? null : S.main, steps: nativeSteps(cam), task: S.task };
+  const at = { gray: f.g, tw, th, view: v, video: [video.videoWidth, video.videoHeight], digital: cam.digital, zoom: cam.zoom, pose: posture(), spin: S.spin, front: cam.front, fit, mode: S.mode, rule: taskRule() ?? (S.main ? S.rule : null), main: S.stage === 'idle' ? null : S.main, steps: nativeSteps(cam), task: S.task };
   S.busy = true; $('shutter').disabled = true; $('acts').replaceChildren();
   const hold = $('hold'), d = Math.min(2, devicePixelRatio || 1); hold.width = FW * d; hold.height = FH * d; const hp = hold.getContext('2d'), k = cam.digital;
   hp.translate(hold.width / 2, hold.height / 2); hp.scale(k, k); hp.translate(-hold.width / 2, -hold.height / 2); paintView(hp, hold.width, hold.height, 0); hold.hidden = false; pen.clearRect(0, 0, FW, FH);
@@ -388,7 +390,7 @@ async function shoot() {
     if (opt.night && dark && opt.flash !== 'flash' && list[0].blob) for (let i = 2; i <= 5; i++) { say('어두워서 여러 장 겹쳐요', `그대로 들고 계세요. ${i}/5`, '겹칠수록 잡티가 줄어요.'); try { list.push(await cam.photo('off')); } catch { break; } }
     say('', '사진 처리 중…');
     if (!cam.on) throw new Error('lost');
-    S.turn++; S.stage = 'idle'; S.asking = false; S.seen = S.cur = S.next = S.glide = null; // 돌아오면 새로 본다
+    S.turn++; S.stage = 'idle'; S.asking = false; S.seen = S.cur = S.next = S.glide = S.main = null; // 돌아오면 새로 본다
     await result.open({ list, info, at });
   } catch (e) { console.warn(e); $('hold').hidden = true; page('live'); S.note = { tag: '', msg: '이번 사진은 찍히지 않았어요.', why: '한 번 더 눌러주세요.', until: performance.now() + 4000 }; if (!cam.on) cam.open(cam.front).then(fitFinder, closeCamera); else if (saved.get('guide', '1') === '1') guideOn(); }
   S.busy = false; $('shutter').disabled = false;
@@ -406,7 +408,7 @@ $('shutter').addEventListener('click', () => { if (S.counting) { S.counting = fa
 $('selfie').addEventListener('click', async () => {
   const front = !cam.front, on = S.stage !== 'idle'; endGuide(); say('', '카메라 바꾸는 중…'); S.base = 1; S.hand = false;
   try { await cam.open(front); } catch { try { await cam.open(!front); } catch { return closeCamera(); } }
-  $('selfie').setAttribute('aria-pressed', cam.front); setZoom(1); fitFinder(); if (on) guideOn(); else endGuide();
+  S.main = null; $('selfie').setAttribute('aria-pressed', cam.front); setZoom(1); fitFinder(); if (on) guideOn(); else endGuide();
 });
 $('ratio').addEventListener('click', () => { const all = Object.keys(RATIOS); ratio = all[(all.indexOf(ratio) + 1) % all.length]; saved.set('ratio', ratio); $('ratio').textContent = ratio; fitFinder(); if (!['idle', 'load'].includes(S.stage)) waitScene(); });
 $('task').addEventListener('click', () => { S.task = null; $('task').hidden = true; S.hand = false; S.base = 1; });

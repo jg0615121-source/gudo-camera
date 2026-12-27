@@ -1,6 +1,7 @@
 // 폰 안에서 도는 AI (웹 워커). 사진과 화면은 폰 밖으로 나가지 않는다.
 //  detect.onnx            물체 인식 (YOLOX-Tiny, 물건 80가지)
 //  face.onnx              얼굴과 눈·코·입 위치 (YuNet)
+//  salient.onnx           이름을 모르는 물건이라도 눈에 띄는 주인공 찾기 (U²-Netp)
 //  view.onnx + rank.onnx  후보 틀마다 구도 점수 (GAIC, 사람들이 고른 '잘 찍은 틀'로 학습)
 //  grade.onnx + luts.bin  전문 보정가의 색 보정 (Image-Adaptive 3D LUT, MIT-Adobe FiveK로 학습)
 //  beauty.onnx            사진 느낌 점수 (NIMA, 사람들이 매긴 사진 점수로 학습)
@@ -13,16 +14,16 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // 이름, 종류. 순서는 모델이 배운 순서라 바꾸면 안 된다.
 const THINGS = `사람 person|자전거 car|자동차 car|오토바이 car|비행기 car|버스 car|기차 car|트럭 car|배 car|신호등 etc|소화전 etc|표지판 etc|주차기 etc|벤치 room|새 pet|고양이 pet|강아지 pet|말 pet|양 pet|소 pet|코끼리 pet|곰 pet|얼룩말 pet|기린 pet|가방 etc|우산 etc|가방 etc|넥타이 etc|캐리어 etc|원반 etc|스키 etc|보드 etc|공 etc|연 etc|방망이 etc|글러브 etc|보드 etc|보드 etc|라켓 etc|병 glass|잔 glass|컵 cup|포크 tool|나이프 tool|숟가락 tool|그릇 dish|바나나 fruit|사과 fruit|샌드위치 cake|오렌지 fruit|브로콜리 fruit|당근 fruit|핫도그 cake|피자 dish|도넛 cake|케이크 cake|의자 room|소파 room|화분 plant|침대 room|테이블 table|변기 room|화면 desk|노트북 desk|마우스 tool|리모컨 tool|키보드 desk|휴대폰 tool|전자레인지 room|오븐 room|토스터 room|세면대 room|냉장고 room|책 desk|시계 etc|꽃병 plant|가위 tool|인형 etc|드라이어 tool|칫솔 tool`
   .split('|').map(s => s.split(' ')).map(([name, kind]) => ({ name, kind }));
-const WEIGHT = { person: 1.3, pet: 1.3, cake: 1.2, dish: 1.1, fruit: .9, cup: 1.1, glass: 1, plant: 1, car: 1, etc: .8, desk: .6, tool: .4, room: .22, table: .06 };
+const WEIGHT = { thing: 1, person: 1.3, pet: 1.3, cake: 1.2, dish: 1.1, fruit: .9, cup: 1.1, glass: 1, plant: 1, car: 1, etc: .8, desk: .6, tool: .4, room: .22, table: .06 };
 const VAGUE = { 도넛: '빵', 샌드위치: '빵', 케이크: '디저트', 핫도그: '음식', 피자: '음식', 바나나: '과일', 사과: '과일', 오렌지: '과일', 브로콜리: '채소', 당근: '채소' };
 const TABLETOP = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool']);
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
 
 /* ---------- 받기 ---------- */
-const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2]];
+const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3]];
 const LATER = [['models/grade.onnx', .5], ['models/luts.bin', .6], ['models/beauty.onnx', 6.4]];
 const base = new URL('..', import.meta.url).href;
-let detect, view, rank, face, grade, beauty;
+let detect, view, rank, face, eye, grade, beauty;
 async function bring(parts, tell) {
   const total = parts.reduce((a, p) => a + p[1], 0), got = parts.map(() => 0), say = () => tell && postMessage({ progress: got.reduce((a, b) => a + b, 0) / total });
   const box = await caches.open('gudo-ai-1').catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
@@ -50,7 +51,7 @@ async function load() {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
-  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]);
+  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]);
 }
 async function loadLater() { // 보정·채점용은 가이드가 켜진 뒤에 이어서 받는다
   const f = await bring(LATER);
@@ -109,13 +110,49 @@ const common = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a
 const overlap = (a, b) => { const c = area(common(a, b)); return c / (area(a) + area(b) - c || 1); };
 const union = bs => [Math.min(...bs.map(b => b[0])), Math.min(...bs.map(b => b[1])), Math.max(...bs.map(b => b[2])), Math.max(...bs.map(b => b[3]))];
 
+async function salient(rgba, ar) { // 눈에 띄는 덩어리들. 큰 것부터
+  const N = 256, w = ar >= 1 ? DET : DET * ar, h = ar >= 1 ? DET / ar : DET, x = new Float32Array(3 * N * N), M = [.485, .456, .406], S = [.229, .224, .225]; let top = 1;
+  for (let i = 0; i < rgba.length; i += 16) top = Math.max(top, rgba[i], rgba[i + 1], rgba[i + 2]);
+  for (let v = 0; v < N; v++) for (let u = 0; u < N; u++) {
+    const X = Math.min(w - 1.01, (u + .5) * w / N), Y = Math.min(h - 1.01, (v + .5) * h / N), a = X | 0, b = Y | 0, f = X - a, g = Y - b, j = (b * DET + a) * 4;
+    for (let c = 0; c < 3; c++) x[(c * N + v) * N + u] = (((rgba[j + c] * (1 - f) + rgba[j + 4 + c] * f) * (1 - g) + (rgba[j + DET * 4 + c] * (1 - f) + rgba[j + DET * 4 + 4 + c] * f) * g) / top - M[c]) / S[c];
+  }
+  const m = (await eye.run({ [eye.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, N, N]) }))[eye.outputNames[0]].data, seen = new Uint8Array(N * N), out = [], stack = [];
+  for (let s = 0; s < N * N; s++) {
+    if (seen[s] || m[s] < .5) continue;
+    let n = 0, sum = 0, x1 = N, y1 = N, x2 = 0, y2 = 0; stack.push(s); seen[s] = 1;
+    while (stack.length) {
+      const i = stack.pop(), u = i % N, v = i / N | 0; n++; sum += m[i]; x1 = Math.min(x1, u); x2 = Math.max(x2, u); y1 = Math.min(y1, v); y2 = Math.max(y2, v);
+      for (const k of [u ? i - 1 : -1, u < N - 1 ? i + 1 : -1, i - N, i + N]) if (k >= 0 && k < N * N && !seen[k] && m[k] >= .5) { seen[k] = 1; stack.push(k); }
+    }
+    const size = n / N / N, off = Math.hypot((x1 + x2) / 2 / N - .5, (y1 + y2) / 2 / N - .5);
+    if (size > .008 && size < .75 && sum / n > .75) out.push({ box: [x1 / N, y1 / N / ar, (x2 + 1) / N, (y2 + 1) / N / ar], size, rate: sum * (1.2 - .7 * off) });
+  }
+  return out.sort((a, b) => b.rate - a.rate);
+}
+async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈에 띄는 것을 주인공으로
+  const main = chosen.subjects[0], name = { food: '음식', item: '제품' }[q.mode] ?? '주인공', kind = { food: 'dish', item: 'etc' }[q.mode] ?? 'thing', all = 1 / q.ar;
+  const lost = q.pick && main?.name === '주인공'; // 누른 자리에 아는 물건이 없음
+  const vague = main && !q.pick && main.p < .55 && ['fruit', 'cake', 'dish'].includes(main.kind); // 음식 같은데 확실하지 않음 (한식은 거의 여기로 온다)
+  if (['view', 'room'].includes(q.mode) && !q.pick || q.mode === 'person' && !q.pick || main && !lost && !vague && main.kind !== 'plant') return chosen;
+  if (!main && q.was && !q.small) return { subjects: [{ name, kind, p: .9, box: q.was.box, big: area(q.was.box) / all, rate: 1 }], rest: things.filter(t => area(common(t.box, q.was.box)) < .6 * area(t.box)) }; // 조금 전에 찾은 것을 그대로 따라간다
+  const list = await salient(q.det, q.ar), hit = lost ? list.find(b => q.pick[0] > b.box[0] && q.pick[0] < b.box[2] && q.pick[1] > b.box[1] && q.pick[1] < b.box[3]) : list[0];
+  if (!hit) return chosen;
+  if (vague) { if (area(common(hit.box, main.box)) > .5 * area(main.box) && area(hit.box) > 2.5 * area(main.box)) Object.assign(main, { name: '음식', kind: 'dish', box: hit.box, big: area(hit.box) / all, p: .8 }); return { subjects: chosen.subjects.filter(t => t === main || area(common(t.box, main.box)) < .5 * area(t.box)), rest: chosen.rest.filter(t => area(common(t.box, main.box)) < .6 * area(t.box)) }; }
+  if (main && !lost) { // 꽃병은 꽃까지 한 덩어리로
+    const join = list.find(b => area(common(b.box, main.box)) > .5 * area(main.box)); if (join) { main.box = union([main.box, join.box]); main.big = area(main.box) / all; } return chosen;
+  }
+  if (!lost && things.some(t => t.legs && area(common(t.box, hit.box)) > .5 * area(hit.box))) return chosen;
+  const s = { name, kind, p: .9, box: hit.box, big: area(hit.box) / all, rate: 1 };
+  return { subjects: [s], rest: things.filter(t => area(common(t.box, s.box)) < .6 * area(t.box)) };
+}
 function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머지는 곁다리. was: 조금 전 주인공 (볼 때마다 주인공이 바뀌지 않게)
   const all = 1 / ar, bottom = b => b[3] > all - .015;
   for (const t of things) {
     const [a, b, c, d] = t.box, off = Math.hypot((a + c) / 2 - .5, ((b + d) / 2) * ar - .5);
     t.big = area(t.box) / all;
     t.rate = WEIGHT[t.kind] * t.p * Math.sqrt(t.big) * (1.15 - .6 * off);
-    if (t.p < .68 && VAGUE[t.name]) t.name = VAGUE[t.name];
+    if (t.p < .68 && VAGUE[t.name]) t.name = t.big > .14 && ['fruit', 'dish'].includes(t.kind) ? '음식' : VAGUE[t.name];
     if (was && t.kind === was.kind && overlap(t.box, was.box) > .35) t.rate *= 1.7;
     t.legs = t.kind === 'person' && !t.face && bottom(t.box) && b * ar > .52; // 찍는 사람 다리
     t.hand = t.kind === 'person' && !t.face && mode !== 'person' && t.big < .1 && (a < .012 || c > .988 || bottom(t.box)); // 끝에 걸친 손이나 팔
@@ -316,7 +353,7 @@ function mirror(d, w, h, r, ar) { // 좌우가 얼마나 닮았는지
 const planes = (d, n, k, o) => { const x = new Float32Array(3 * n); for (let i = 0, j = 0; i < n; i++, j += 4) for (let c = 0; c < 3; c++) x[c * n + i] = d[j + c] * k + o; return x; };
 const JOBS = {
   async look(q) { // 무엇이 있는지. small이 있으면 추천 구도까지
-    const { things, faces } = await findThings(q.det, q.ar), chosen = chooseSubjects(things, q.ar, q.mode, q.pick, q.was), p = q.small ? await plan(q, chosen) : null;
+    const { things, faces } = await findThings(q.det, q.ar), chosen = await findMain(q, things, chooseSubjects(things, q.ar, q.mode, q.pick, q.was)), p = q.small ? await plan(q, chosen) : null;
     return { ...chosen, faces, ar: q.ar, plan: p };
   },
   async grade({ image }) { return Array.from((await grade.run({ image: new ort.Tensor('float32', planes(image, 65536, 1 / 255, 0), [1, 3, 256, 256]) })).mix.data); },

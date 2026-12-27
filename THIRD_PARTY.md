@@ -15,6 +15,10 @@ https://github.com/HuiZeng/Image-Adaptive-3DLUT · Apache License 2.0
 https://github.com/idealo/image-quality-assessment · Copyright 2018 idealo internet GmbH · Apache License 2.0
 바꾼 점: Keras 가중치를 ONNX로 옮기고 16비트로 저장했으며, 평균 점수만 내보낸다.
 
+## U²-Net (small, U²-Netp) — `models/salient.onnx`
+https://github.com/xuebinqin/U-2-Net · Xuebin Qin 외 · Apache License 2.0
+바꾼 점: 가중치를 16비트로 저장해 크기를 줄였다.
+
 ## YuNet (libfacedetection.train) — `models/face.onnx`
 https://github.com/ShiqiYu/libfacedetection.train · Copyright (c) 2022-2026, Shiqi Yu · BSD 3-Clause License
 바꾼 점: 가중치를 16비트로 저장해 크기를 줄였다.

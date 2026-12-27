@@ -71,9 +71,9 @@ export function review({ img, look, beauty, pose = null, zoom = 1, info = null, 
   let msg = '구도가 좋아요.', issue = null;
   if (far.issue) { msg = far.msg; issue = far.issue; }
   else if (side) { issue = 'cut'; msg = `${josa(main.name, '이/가')} ${side} 끝에서 잘렸어요. 카메라를 ${side}으로 조금 옮기세요.`; }
-  else if (plan.gap > .16) {
+  else if (plan.gap > .22 && (plan.w < .88 || Math.hypot(dx, dy) > .06)) {
     const go = [Math.abs(dx) > .05 && (dx > 0 ? '오른쪽' : '왼쪽'), Math.abs(dy) > .05 && (dy > 0 ? '아래' : '위')].filter(Boolean).join(' ');
-    issue = 'frame'; msg = need > 1.25 ? `한 걸음 다가가서${go ? ` ${go}으로 조금 옮겨` : ''} 찍으세요.` : go ? `카메라를 ${go.endsWith('위') || go.endsWith('아래') ? go + '로' : go + '으로'} 조금 옮기세요.` : '주인공을 조금 더 크게 담으세요.';
+    issue = 'frame'; msg = need > 1.25 ? `${rule === 'view' ? '조금 당겨서' : '한 걸음 다가가서'}${go ? ` ${go}으로 조금 옮겨` : ''} 찍으세요.` : go ? `카메라를 ${go.endsWith('위') || go.endsWith('아래') ? go + '로' : go + '으로'} 조금 옮기세요.` : '주인공을 조금 더 크게 담으세요.';
     msg = msg.replace('위으로', '위로').replace('아래으로', '아래로');
   }
   out.comp = { v, issue, msg };
