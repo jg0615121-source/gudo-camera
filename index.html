@@ -29,6 +29,7 @@
   <symbol id="i-look" viewBox="0 0 24 24"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.7" r="5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h2M11 12h9M4 17h7M16 17h4"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="12" r="2.3"/><circle cx="13.5" cy="17" r="2.3"/></symbol>
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M5.8 18.2l1.7-1.7M16.5 7.5l1.7-1.7"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </defs></svg>
 
@@ -57,6 +58,7 @@
     <div id="says"><p id="hint" role="status" hidden></p><div id="card"><b id="cardName"></b><p id="cardText"></p></div></div>
     <div id="count" hidden></div>
     <div id="zooms"></div>
+    <div id="ev" role="slider" tabindex="0" aria-label="밝기" aria-orientation="vertical" aria-valuemin="-1.5" aria-valuemax="1.5" aria-valuenow="0"><svg class="i"><use href="#i-sun"/></svg></div>
     <div id="blink"></div>
   </div></main>
   <div id="task" hidden><button id="taskPrev" aria-label="이전 컷"><svg class="i"><use href="#i-back"/></svg></button><p><b id="taskName"></b><span id="taskTip"></span></p><button id="taskEnd">그만</button></div>

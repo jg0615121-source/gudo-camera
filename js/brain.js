@@ -293,10 +293,10 @@ function badCut(s, r) { // 사람을 아래에서 자를 때 관절(목·손목�
 }
 
 async function plan({ small, w, h, ar, live }, { subjects, rest }) {
-  const crops = candidates(ar), base = await rateCrops(small, w, h, ar, crops), up = subjects.length ? null : horizon(small, w, h), line = up == null ? null : up / ar;
+  const crops = candidates(ar), up = subjects.length ? null : horizon(small, w, h), line = up == null ? null : up / ar;
   const main = subjects[0], whole = main && union(subjects.map(q => q.box)), score = new Float32Array(crops.length);
-  crops.forEach((r, i) => {
-    let s = base[i];
+  crops.forEach((r, i) => { // 먼저 규칙으로 매기고
+    let s = 0;
     subjects.forEach((q, k) => {
       const inside = area(common(q.box, r)) / area(q.box), b = inCrop(q.box, r);
       const upper = q.face && !q.many && q.box[0] >= r[0] - .01 && q.box[2] <= r[2] + .01 && q.box[1] >= r[1] - .01 && q.box[3] > r[3]; // 상반신만 담기
@@ -317,8 +317,8 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
     }
     score[i] = s + .75 * fits(subjects, r, line);
   });
-  let best = 0;
-  score.forEach((s, i) => { if (s > score[best]) best = i; });
+  const pick = [...crops.keys()].sort((a, b) => a && b ? score[b] - score[a] || a * 7919 % 389 - b * 7919 % 389 : a - b).slice(0, 170), base = await rateCrops(small, w, h, ar, pick.map(i => crops[i])); // 규칙에 맞는 틀만 AI가 본다. 전부 보는 것보다 두 배 빠르다
+  let best = 0; pick.forEach((i, k) => { score[i] += base[k]; if (k && score[i] > score[best]) best = i; });
   const gap = score[best] - score[0], rate = base[0];
   if (gap < .16) best = 0; // 별 차이 없으면 지금 화면 그대로
   let r = crops[best];

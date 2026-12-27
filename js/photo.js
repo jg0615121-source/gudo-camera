@@ -2,7 +2,7 @@
 import { ai, sheet } from './ai.js';
 import { decode, readExif, putExif } from './camera.js';
 import { Lab } from './lab.js';
-import { LOOKS, bake, auto } from './color.js';
+import { LOOKS, bake, auto, lift } from './color.js';
 import { makeTracker } from './tracker.js';
 import { matrix, fitIn, upright, focal, size } from './frame.js';
 import { review, focusOf, shutter } from './review.js';
@@ -69,7 +69,7 @@ function tone(s) { // 주인공 밝기에 맞춘 기본 보정
 const blend = (a, b, k) => { if (k >= 1) return b; const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; };
 function dress(s, look, e, N = 33) { // 색 표를 만들고, 나머지 값(부분 명암·선명도·입자)을 돌려준다
   const none = look === 'none', a = none ? {} : s.tone, k = n => (e.knobs[n] ?? 0) / 100, L = LOOKS[look], p = none ? 1 : e.power / 100, wide = lab.wide;
-  const hand = { expo: k('expo') * 1.1, contrast: k('contrast') * .9, warm: k('warm') * .7, sat: k('sat') * (k('sat') < 0 ? 1 : .7) }, mix = q => ({ ...q, expo: (q.expo ?? 0) + hand.expo, contrast: (q.contrast ?? 0) + hand.contrast, warm: (q.warm ?? 0) + hand.warm, sat: (q.sat ?? 0) + hand.sat });
+  const set = e.ev ?? 0, hand = { expo: k('expo') * 1.1 + set, contrast: k('contrast') * .9, warm: k('warm') * .7, sat: k('sat') * (k('sat') < 0 ? 1 : .7) }, mix = q => ({ ...q, expo: (set ? 0 : q.expo ?? 0) + hand.expo, contrast: (q.contrast ?? 0) + hand.contrast, warm: (q.warm ?? 0) + hand.warm, sat: (q.sat ?? 0) + hand.sat });
   const full = bake(look, mix(a), wide, N); lab.setLut(p >= 1 ? full : blend(bake(look === 'base' ? 'none' : 'base', look === 'base' ? hand : mix(a), wide, N), full, p));
   const q = look === 'base' ? p : 1; return { dark: clamp((a.dark ?? 0) * q + k('dark') * .7, -.4, 1), light: clamp((a.light ?? 0) * q - k('light') * 1.1, -1.2, 1.4), clarity: (a.clarity ?? 0) * q + Math.max(0, k('sharp')) * .35, sharp: (a.sharp ?? 0) * q + k('sharp') * .55, clean: a.clean ?? 0, grain: Math.max(0, (L.grain ?? 0) * p + k('grain') * .06), glow: (L.glow ?? 0) * p };
 }
@@ -83,7 +83,7 @@ function changed() { // 손을 멈추면 보정값을 보관하고 저장할 파
   wait = setTimeout(() => { if (P.s !== s) return; roll.put(s.rec); make(s).catch(() => {}); }, 600);
 }
 const fit = () => lab.canvas.style.setProperty('--ar', P.s.crop.ar);
-function untouched(s) { const e = s.edit, f = s.full; return e.look === 'none' && !Object.values(e.knobs).some(Boolean) && s.cropId === 'full' && Math.abs(s.rot) < .05 && !s.pitch && !s.flip && f.w > .999 && Math.abs(f.ar - s.AR) < .002 && !s.q; }
+function untouched(s) { const e = s.edit, f = s.full; return e.look === 'none' && !e.ev && !Object.values(e.knobs).some(Boolean) && s.cropId === 'full' && Math.abs(s.rot) < .05 && !s.pitch && !s.flip && f.w > .999 && Math.abs(f.ar - s.AR) < .002 && !s.q; }
 function make(s) { // 원래 크기 파일
   if (making?.s === s) return making.job;
   const job = (async () => {
@@ -134,7 +134,7 @@ function comment(s) { // 고칠 점 하나, 없으면 촬영 정보
 function strip() { // 이 사진에 입혀 본 작은 그림들
   const s = P.s, box = $('strip'), n = Math.round(58 * Math.min(3, devicePixelRatio || 1)), side = Math.min(s.crop.w, s.crop.w / s.crop.ar), c = { ...s.crop, w: side, ar: 1 };
   if (!box.children.length) box.append(...STRIP.map(k => el('button', { type: 'button', role: 'radio', 'data-id': k, onclick: () => pickLook(k) }, el('canvas', { width: n, height: n }), LOOKS[k].name)));
-  STRIP.forEach((k, i) => { lab.develop([n, n], { ...dress(s, k, { power: 100, knobs: s.edit.knobs }, 17), grain: 0 }, matrix(c, s.AR)); box.children[i].firstChild.getContext('2d').drawImage(lab.canvas, 0, 0, n, n); });
+  STRIP.forEach((k, i) => { lab.develop([n, n], { ...dress(s, k, { power: 100, knobs: s.edit.knobs, ev: s.edit.ev }, 17), grain: 0 }, matrix(c, s.AR)); box.children[i].firstChild.getContext('2d').drawImage(lab.canvas, 0, 0, n, n); });
   draw(); marks();
 }
 function marks() { for (const b of $('strip').children) b.setAttribute('aria-checked', String(b.dataset.id === P.s?.edit.look)); }
@@ -225,7 +225,7 @@ export const photo = {
     L.study({ data: new Uint8ClampedArray(16 * 16 * 4).fill(128), width: 16, height: 16 }); L.setLut(bake('none')); const c = L.develop([W, H], {}), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .97)); L.drop(); return blob?.size > 6000 ? { blob, used } : null;
   },
   async check(rec) { // 찍자마자: 작은 그림을 만들고 흐린지 본다
-    const s = await spread(rec), { pic, main } = s, [t, tp] = sheet(240, 240), n = Math.min(pic.width, pic.height); if (rec.at?.front && opt.mirror) { tp.translate(240, 0); tp.scale(-1, 1); } tp.drawImage(pic, (pic.width - n) / 2, (pic.height - n) / 2, n, n, 0, 0, 240, 240);
+    const s = await spread(rec), { pic, main } = s, [t, tp] = sheet(240, 240), n = Math.min(pic.width, pic.height); if (rec.at?.front && opt.mirror) { tp.translate(240, 0); tp.scale(-1, 1); } tp.drawImage(pic, (pic.width - n) / 2, (pic.height - n) / 2, n, n, 0, 0, 240, 240); lift(tp, rec.edit?.ev);
     const f = focusOf(pic, main, rec.info); rec.soft = f?.issue ?? null; rec.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); if (rec.url) { URL.revokeObjectURL(rec.url); rec.url = null; } roll.put(rec); return { s, f };
   },
   async judge(s, task) { // 연습·촬영 목록을 통과했는지

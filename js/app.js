@@ -4,7 +4,7 @@ import { Camera, readExif } from './camera.js';
 import { makeTracker } from './tracker.js';
 import { Focus, probe } from './focus.js';
 import { Live } from './live.js';
-import { LOOKS } from './color.js';
+import { LOOKS, lift, shine } from './color.js';
 import * as C from './coach.js';
 import { pose, twist, apart } from './pose.js';
 import { saved } from './store.js';
@@ -22,7 +22,7 @@ const S = {
   stage: 'off', // off 추천 끔, load AI 받는 중, look 장면이 멈추고 초점이 맞기를 기다림, ask 보는 중, aim 십자 맞추기, fit 맞음, find 빛 찾기
   mode: 'auto', seen: null, cur: null, next: null, turn: 0, base: 1, hand: false, pick: null, rule: 'view', main: null, task: null, checks: {}, told: new Map(),
   places: [], kind: null, words: '', placeAt: 0, nudgedAt: 0, redo: false, // 배치: 물건마다 지금 자리와 두면 좋은 자리
-  matched: false, ready: false, glide: null, note: null, busy: false, arming: false, spin: 0, move: 9, sq: null, show: 0,
+  matched: false, ready: false, glide: null, note: null, busy: false, arming: false, spin: 0, move: 9, slip: 9, sq: null, show: 0, ev: 0,
 };
 let ratio = saved.get('ratio', '3:4'); if (!RATIOS[ratio]) ratio = '3:4';
 
@@ -57,11 +57,11 @@ function sample() { // 움직임과 빛을 잴 작은 화면
   paintView(midPen, mid.width, mid.height); tinyPen.drawImage(mid, 0, 0, tw, th);
   const d = tinyPen.getImageData(0, 0, tw, th).data, g = new Float32Array(tw * th); let sum = 0;
   for (let i = 0, j = 0; i < g.length; i++, j += 4) sum += g[i] = d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11;
-  const old = shot?.g; let m = 9; if (old?.length === g.length) { m = 0; for (let i = 0; i < g.length; i += 3) m += Math.abs(g[i] - old[i]); m /= g.length / 3; } S.move += (m - S.move) * .4;
+  const old = shot?.g; let m = 9, e = 2; if (old?.length === g.length) { m = e = 0; for (let i = tw; i < g.length - tw; i += 3) { m += Math.abs(g[i] - old[i]); e += Math.abs(g[i + 1] - g[i - 1]) + Math.abs(g[i + tw] - g[i - tw]); } m /= g.length / 3; e /= g.length / 3 * 4; } S.move += (m - S.move) * .4; S.slip += (m / Math.max(e, 1.5) - S.slip) * .4; // slip: 한 장 사이에 화면이 몇 픽셀 밀렸는지. 무늬가 많은 장면도 공평하게 잰다
   if (++counted > 3) cost += (performance.now() - t0 - cost) * (counted < 14 ? .3 : .05); if (counted === 14 && cost > 22 && cam.on) cam.lighten(); // 많이 버거운 폰이면 미리보기만 가볍게
   return shot = { d, g, mean: sum / g.length };
 }
-const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 6; // 화면이 끊기거나 잡티가 있어도 폰이 안 움직이면 가만히 있는 것
+const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 4.5 || S.slip < 1; // 화면이 끊기거나 잡티가 있어도 폰이 안 움직이면 가만히 있는 것
 
 /* ---------- 켜고 끄기 ---------- */
 async function openCamera() {
@@ -102,7 +102,7 @@ function reach(z) { const b = nativeSteps(cam).filter(s => s <= z * 1.04).pop() 
 const touch = new Map(); let pinch = null, tap = null;
 const spread = () => { const [a, b] = [...touch.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 finder.addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button,#ev')) return;
   touch.set(e.pointerId, [e.clientX, e.clientY]); tap = touch.size === 1 ? [e.clientX, e.clientY, performance.now()] : null;
   if (touch.size === 2) { pinch = { d: spread(), z: cam.zoom }; S.glide = null; }
 });
@@ -122,6 +122,17 @@ for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
   }
   tap = null;
 });
+
+/* ---------- 밝기: 오른쪽 해를 위아래로 끈다 ---------- */
+const sun = $('ev'); let held = null;
+function setEv(v) {
+  v = clamp(v, -1.5, 1.5); if (Math.abs(v) < .1) v = 0; if (!v && S.ev) tick(); S.ev = v; const f = v ? `brightness(${shine(v).toFixed(3)})` : ''; for (const e of [video, $('live'), $('hold')]) e.style.filter = f;
+  sun.style.setProperty('--at', `${(-v / 1.5 * 60).toFixed(1)}px`); sun.classList.toggle('set', !!v); sun.setAttribute('aria-valuenow', v.toFixed(1));
+}
+sun.addEventListener('pointerdown', e => { e.preventDefault(); sun.setPointerCapture?.(e.pointerId); held = [e.clientX, e.clientY, S.ev]; });
+sun.addEventListener('pointermove', e => { if (held) setEv(held[2] + (S.spin ? (held[0] - e.clientX) * Math.sign(S.spin) : held[1] - e.clientY) / 60 * 1.5); }); // 폰을 옆으로 들면 막대도 눕는다
+for (const n of ['pointerup', 'pointercancel']) sun.addEventListener(n, () => { held = null; });
+sun.addEventListener('keydown', e => { const d = { ArrowUp: .3, ArrowRight: .3, ArrowDown: -.3, ArrowLeft: -.3 }[e.key]; if (d) { e.preventDefault(); setEv(S.ev + d); } });
 
 /* ---------- 색감 ---------- */
 const NAMES = Object.keys(LOOKS), look = () => saved.get('look', 'base');
@@ -170,7 +181,7 @@ function ignore(list) { if (S.cur?.solid) S.cur.tr.ignore(list.filter(q => q.kin
 function arrange(zoomed) { // 지금 보이는 것들로 배치와 말을 정한다
   const s = S.seen, p = s.plan, a = C.places(s.subjects, p.r); S.places = p.back ? [] : a.list; S.kind = moving() ? a.kind : p.kind; S.words = C.words(s.subjects, p, S.kind, S.places, zoomed); S.placeAt = S.nudgedAt = performance.now(); if (moving()) ignore([...s.subjects, ...s.rest]);
 }
-function settle() { const s = S.seen; for (const q of S.places) Object.assign(q, { move: 0, way: '', to: q.now }); S.kind = s.plan.kind; S.words = C.words(s.subjects, s.plan, S.kind, S.places, 1); S.placeAt = performance.now(); } // 더 옮기지 않으면 지금 놓인 대로 받아들인다
+function settle() { for (const q of S.places) Object.assign(q, { move: 0, way: '', to: q.now }); S.kind = S.seen.plan.kind; S.words = '지금 놓인 그대로도 괜찮아요. 수평만 맞춰 주세요.'; S.placeAt = performance.now(); } // 더 옮기지 않으면 지금 놓인 대로 받아들인다
 function refresh(r) { // 물건을 옮기는 동안 지금 자리를 따라간다. 목표 자리는 그대로 둔다
   const T = r.T0; if (!T || S.lostAt) return; const p = S.seen.plan, all = [...r.subjects, ...r.rest].map(q => ({ ...q, box: unmoved(q.box, T) })), used = new Set(), mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], t = performance.now(); let changed = false;
   for (const [i, q] of S.places.entries()) {
@@ -243,7 +254,7 @@ function think(t) {
       } else S.hold = 0;
       if (S.stage === 'aim' && !p.kept && !text) text = '노란 십자를 가운데로 맞추세요';
     } else {
-      if (moving() && t - S.nudgedAt > 8000) settle();
+      if (moving() && t - S.nudgedAt > 6000) settle();
       if (p.back) { if (S.cur.solid && growth() < .92) { focus.again(); waitScene(); } else if (t - S.placeAt > 5000) { p.back = false; S.words = '꽉 채워 찍는 것도 좋아요.'; } } // 물러나면 새로 보고, 안 물러나면 지금 그대로 받아들인다
       const hit = S.clear && !S.lostAt && !S.glide && (!S.cur.solid || off < .09) && wide < 1.16 && !p.back && !moving(); if (hit !== S.matched) { S.matched = hit; S.hold = t; if (hit) { S.goodAt = t; tick(); } }
       S.ready = hit && dim < 500 && still() && t - S.placeAt > 400 && !(S.task && S.checks.angle?.issue === 'angle'); if (S.ready && t - S.goodAt < 1900) { text = '지금 찍으세요'; on = true; }
@@ -373,7 +384,7 @@ async function shoot() {
   $('shutter').classList.add('busy'); card(); const keep = setTimeout(() => S.busy && hint('그대로 들고 계세요'), 350);
   try {
     const list = [await cam.photo(opt.flash)], info = list[0].blob ? readExif(await list[0].blob.slice(0, 262144).arrayBuffer()) : null; learnPhone(info);
-    const rec = { id: Date.now(), blob: list[0].blob ?? await new Promise(r => list[0].canvas.toBlob(r, 'image/jpeg', .95)), info, at, frame: !list[0].blob, merged: 1, edit: { look: look(), power: 100, knobs: {}, cropId: null, crop: null, rot: null } };
+    const rec = { id: Date.now(), blob: list[0].blob ?? await new Promise(r => list[0].canvas.toBlob(r, 'image/jpeg', .95)), info, at, frame: !list[0].blob, merged: 1, edit: { look: look(), power: 100, knobs: {}, ev: S.ev, cropId: null, crop: null, rot: null } };
     if (opt.night && (info?.iso ? info.iso >= 640 || info.ev < 4 : f.mean < 42) && opt.flash !== 'flash' && list[0].blob) { // 어두우면 다섯 장을 겹친다
       for (let i = 2; i <= 5; i++) { hint(`가만히 들고 계세요 ${i}/5`); try { list.push(await cam.photo('off')); } catch { break; } }
       if (list.length > 2) { hint('합치는 중'); await sleep(30); try { const m = await photo.stack(list, at); if (m) Object.assign(rec, { blob: m.blob, merged: m.used, flat: true }); } catch (e) { console.warn(e); } }
@@ -382,7 +393,7 @@ async function shoot() {
   } catch (e) { console.warn(e); say('찍히지 않았어요. 한 번 더 눌러 주세요'); if (!cam.on) cam.open(cam.front).then(startLive, () => page('start')); }
   clearTimeout(keep); hint(''); S.busy = false; hold.hidden = true; $('shutter').disabled = false; S.pick = null; $('shutter').classList.remove('busy'); if (guiding() && S.stage !== 'find') { if (S.task?.list) startLive(); else if (!['aim', 'fit'].includes(S.stage)) waitScene(); else S.placeAt = S.nudgedAt = S.seenAt = performance.now(); }
 }
-function quickThumb(src) { const [t, p] = sheet(120, 120), n = Math.min(src.width, src.height); p.drawImage(src, (src.width - n) / 2, (src.height - n) / 2, n, n, 0, 0, 120, 120); const b = $('last'); b.style.backgroundImage = `url(${t.toDataURL('image/jpeg', .8)})`; b.classList.add('has'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+function quickThumb(src) { const [t, p] = sheet(120, 120), n = Math.min(src.width, src.height); p.drawImage(src, (src.width - n) / 2, (src.height - n) / 2, n, n, 0, 0, 120, 120); lift(p, S.ev); const b = $('last'); b.style.backgroundImage = `url(${t.toDataURL('image/jpeg', .8)})`; b.classList.add('has'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 async function after(rec, task) { // 찍은 사진이 흐린지 바로 확인한다
   if (task?.list) { task.got[task.at] = rec.id; if (task.at + 1 < task.list.shots.length) { task.at++; } else { S.task = null; saved.set('listed', '1'); setTimeout(() => { S.mode = 'auto'; photo.grid(); }, 900); } }
   try {

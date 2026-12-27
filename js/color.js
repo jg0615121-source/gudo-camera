@@ -38,6 +38,13 @@ export const LOOKS = {
   none: { name: '원본' },
 };
 
+// 찍기 전에 맞춘 밝기(ev, 스톱)를 화면에서 흉내 낸다. 저장할 때는 bake가 밝은 곳이 하얗게 날아가지 않게 다시 계산한다
+export const shine = ev => 2 ** (ev / 2.4);
+export function lift(p, ev) { // 그려 둔 캔버스를 그만큼 밝게/어둡게
+  const k = shine(ev ?? 0), c = p.canvas; if (k === 1) return; p.save(); p.setTransform(1, 0, 0, 1, 0, 0);
+  if (k > 1) { p.globalCompositeOperation = 'lighter'; p.globalAlpha = k - 1; p.drawImage(c, 0, 0); } else { p.globalAlpha = 1 - k; p.fillStyle = '#000'; p.fillRect(0, 0, c.width, c.height); } p.restore();
+}
+
 // 표 굽기. t: {expo, black, white, contrast, warm, tint, sat} 사진별 기본값 + 손으로 만진 값. wide: 넓은 색(P3) 사진
 export function bake(look, t = {}, wide = false, N = 33) {
   const k = LOOKS[look], out = new Float32Array(N ** 3 * 4), lin = Float32Array.from({ length: N }, (_, i) => dec(i / (N - 1))), o = [0, 0, 0], q = [0, 0, 0];
