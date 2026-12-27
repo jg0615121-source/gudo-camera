@@ -356,9 +356,13 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
     }
   }
   if (!back && r[0] >= 0 && r[1] >= 0 && r[2] <= 1.001 && r[3] <= all + .001) r = snap(r, kindOf(subjects, r, small, w, h, ar), subjects, all, live, line);
-  const W = r[2] - r[0];
+  const W = r[2] - r[0], H = r[3] - r[1], van = subjects.length ? null : vanish(small, w, h);
+  if (van && !back) { // 길이 모이는 곳이 구도 선 위에 오게 틀을 옮긴다. 폰을 움직이면 되니 화면 밖으로 조금 나가도 된다
+    const u = (van.x - r[0]) / W, v = (van.y / ar - r[1]) / H, over = live ? .14 : 0;
+    if (u > .1 && u < .9 && v > .1 && v < .9) { const x = clamp(r[0] + (u - (Math.abs(u - .5) < .12 ? .5 : u < .5 ? 1 / 3 : 2 / 3)) * W, -over, 1 - W + over), y = clamp(r[1] + (v - clamp(v, .33, .6)) * H, -over, all - H + over); r = [x, y, x + W, y + H]; }
+  }
   for (const s of subjects) s.cut = s.box[0] < e && r[0] < -e || s.box[2] > 1 - e && r[2] > 1 + e || s.box[1] < e && r[1] < -e || s.box[3] > all - e && r[3] > all + e;
-  const van = subjects.length ? null : vanish(small, w, h), at = van && { x: (van.x - r[0]) / W, y: (van.y / ar - r[1]) / (r[3] - r[1]), share: van.share };
+  const at = van && { x: (van.x - r[0]) / W, y: (van.y / ar - r[1]) / (r[3] - r[1]), share: van.share };
   return {
     vanish: at && at.x > .1 && at.x < .9 && at.y > .1 && at.y < .9 ? at : null, x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
     line: line == null ? null : (line - r[1]) / (r[3] - r[1]), kind: kindOf(subjects, r, small, w, h, ar), eye: subjects.length === 1 ? person(subjects[0], r)?.tv ?? null : null, fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),

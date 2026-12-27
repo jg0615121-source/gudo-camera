@@ -211,8 +211,8 @@ async function enter() { // 확대까지 끝났다. 구도 선과 물건 자리�
     const box = movedBox(q.box), [x, y] = middle(box); let near = null, best = lost ? 9 : .3; for (const o of all) if (!used.has(o) && o.kind === q.kind) { const [u, v] = middle(o.box), d = Math.hypot(u - x, v - y); if (d < best) { best = d; near = o; } }
     if (near) { used.add(near); return { ...q, box: near.box, face: near.face }; } return lost || box[2] < .1 || box[0] > .9 || box[3] < .1 || box[1] > 1 / shape() - .1 ? null : { ...q, box, face: q.face && { box: movedBox(q.face.box), at: q.face.at.map(k => moved(...k)) } };
   }).filter(Boolean); if (!list.length && r) list = r.subjects;
-  const inside = b => frac(b).map(v => clamp(v, 0, 1)); S.lay = C.compose(list.map(q => ({ name: q.name, kind: q.kind, many: q.many, box: inside(q.box), face: q.face && { box: frac(q.face.box), eye: (q.face.at[0][1] + q.face.at[1][1]) / 2 * shape(), turn: facing(q.face) } })), p, { force: opt.kind === 'auto' ? null : opt.kind, zoomed: cam.zoom / S.from });
-  for (const [i, q] of S.lay.items.entries()) q.raw = S.cur.solid && !lost ? unmoved(list[i].box, S.cur.tr.T) : null; S.layAt = S.nudgedAt = performance.now(); S.gapWas = 9; tick();
+  const inside = b => frac(b).map(v => clamp(v, 0, 1)); const items = list.map(q => ({ name: q.name, kind: q.kind, many: q.many, box: inside(q.box), face: q.face && { box: frac(q.face.box), eye: (q.face.at[0][1] + q.face.at[1][1]) / 2 * shape(), turn: facing(q.face) } })), how = { force: opt.kind === 'auto' ? null : opt.kind, zoomed: cam.zoom / S.from }; try { S.lay = C.compose(items, p, how); } catch (e) { console.warn(e); S.lay = { kind: 'thirds', at: {}, items: [], text: '눈에 띄는 것을 선이 만나는 자리에 두세요.' }; } // 무슨 일이 있어도 '분석 중'에서 멈추지 않는다
+  for (const [i, q] of S.lay.items.entries()) q.raw = S.cur.solid && !lost ? unmoved(list[i].box, S.cur.tr.T) : null; S.layAt = S.nudgedAt = performance.now(); S.gapWas = 9; tick(); $('legend').classList.toggle('bare', !S.lay.items.length || !opt.box);
 }
 function follow(r) { // 물건들이 지금 어디 있는지
   const all = [...r.subjects, ...r.rest], used = new Set(); for (const q of S.lay.items) {
