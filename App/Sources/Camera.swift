@@ -151,7 +151,7 @@ final class DemoCamera: Camera {
         for m in arrange?() ?? [] { // 사람이 물건을 옮긴다
             let px: Double = x * Double(e.width) + (m.at.x - 0.5) * across, py: Double = y * high + (m.at.y - 0.5 / 0.75) * across; var near = -1, best = 1e9
             for i in items.indices { let d = hypot(items[i].x - px, items[i].y - py); if d < best { best = d; near = i } }
-            if near >= 0 { items[near].x += m.by.x * across * slide * 0.5; items[near].y += m.by.y * across * slide * 0.5 }
+            if near >= 0 { items[near].x += m.by.x * across * slide * 0.2; items[near].y += m.by.y * across * slide * 0.2 }
         }
         if abs(target - z) > 0.002 { z += (target - z) * 0.18; onZoom?(z) }
         var b: CVPixelBuffer?; guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b) == kCVReturnSuccess, let b, let i = view(1080, 1440) else { return }; ctx.render(i, to: b, bounds: CGRect(x: 0, y: 0, width: 1080, height: 1440), colorSpace: Looks.srgb); onFrame?(b)

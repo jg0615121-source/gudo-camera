@@ -113,9 +113,10 @@ final class Guide {
         if !asking, steady, t - seenAt > (places.contains { $0.move > 0 } ? 0.2 : 1), t - placeAt > 0.7 { ask(pb, g, full: false) { [self] r in guard stage == .place, let r else { return }; refresh(r) } }
         if places.contains(where: { $0.move > 0 }), t - nudgedAt > 8 { settle() }; matched = !places.contains { $0.move > 0 }; if matched, goodAt < placeAt { goodAt = t }
         o.title = p.kind == .thirds && s.subjects.isEmpty ? "삼분할 구도" : kind.name; o.text = words; o.places = places.filter { p in !(main?.kind == "person") && max(p.to.w, p.to.h) < 0.9 }
-        let hit = sharp && lostAt == 0 && off < 0.09 && w < 1.16; o.matched = hit && matched; o.ready = hit && steady && matched && t - placeAt > 0.5
+        let hit = sharp && lostAt == 0 && off < 0.09 && w < 1.16; if p.back { o.text = "\(josa(main?.name ?? "주인공", "이", "가")) 화면에 다 안 들어와요. 한 걸음 물러나 보세요."; o.title = ""; o.places = []; o.kind = nil }
+        o.matched = hit && matched && !p.back; o.ready = hit && steady && matched && !p.back && t - placeAt > 0.5
         if o.ready != wasReady { wasReady = o.ready; if o.ready { goodAt = t; tick?() } }
-        if o.hint.isEmpty, sharp { if o.ready, t - goodAt < 1.8 { o.hint = "지금 찍으세요"; o.on = true } else if let q = tip() { o.hint = q } else if w > 1.16 { o.hint = "한 걸음 뒤로" } }
+        if o.hint.isEmpty, sharp { if o.ready, t - goodAt < 1.8 { o.hint = "지금 찍으세요"; o.on = true } else if let q = tip() { o.hint = q } else if w > 1.16 || p.back { o.hint = "한 걸음 뒤로" } }
         if off > 0.16, steady, t - placeAt > 1.2 { restart() } // 다른 곳을 보고 멈췄으면 새로 추천
     }
     private func arrange() { // 지금 보이는 것들로 배치와 말을 정한다

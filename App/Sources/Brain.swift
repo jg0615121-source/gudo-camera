@@ -196,8 +196,8 @@ final class Brain {
         var best = score.indices.max { score[$0] < score[$1] } ?? 0; let gap = score[best] - score[0]; if gap < 0.16 { best = 0 }; var r = crops[best], back = false; let e = 0.012
         if let m = main, live { // 주인공이 화면 끝에서 잘려 있으면 그쪽으로 카메라를 옮기게 한다
             let b = m.box, l = b.x1 < e, t = b.y1 < e, rr = b.x2 > 1 - e, d = b.y2 > all - e, person = m.kind == "person"
-            back = l && rr || t && d || (l || rr) && b.w > 0.8 || (t || d && !person) && b.h * ar > 0.85
-            if back { r = Box(0, 0, 1, all) } else if l || rr || t || d && !person { let dx = rr ? 0.16 : l ? -0.16 : 0, dy = (d && !person ? 0.14 : t ? -0.14 : 0) / ar; r = Box(dx, dy, 1 + dx, all + dy) }
+            if let f = m.face, person, !m.many, !Brain.standing(m) { back = f.box.h * ar > 0.55; if back { r = Box(0, 0, 1, all) } } // 상반신은 팔이 잘려도 된다. 얼굴이 너무 클 때만 물러난다
+            else if l && rr || t && d || (l || rr) && b.w > 0.8 || (t || d && !person) && b.h * ar > 0.85 { back = true; r = Box(0, 0, 1, all) } else if l || rr || t || d && !person { let dx = rr ? 0.16 : l ? -0.16 : 0, dy = (d && !person ? 0.14 : t ? -0.14 : 0) / ar; r = Box(dx, dy, 1 + dx, all + dy) }
         }
         if !back, r.x1 >= 0, r.y1 >= 0, r.x2 <= 1.001, r.y2 <= all + 0.001 { r = Brain.snap(r, Brain.kindOf(subjects, r, small, ar), subjects, all, live) }
         for i in subjects.indices { let b = subjects[i].box; subjects[i].cut = b.x1 < e && r.x1 < -e || b.x2 > 1 - e && r.x2 > 1 + e || b.y1 < e && r.y1 < -e || b.y2 > all - e && r.y2 > all + e }
