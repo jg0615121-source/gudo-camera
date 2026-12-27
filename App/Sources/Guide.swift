@@ -98,6 +98,7 @@ final class Guide {
         }
     }
     private func guide(_ pb: CVPixelBuffer, _ g: [Float], _ sharp: Bool, _ o: inout Out) {
+        let bad = blurAt > 0 ? t - blurAt : 0
         guard let s = seen, let p = s.plan else { return wait(true) }
         if tr?.lost == true { if poseL == nil { poseL = pose } } else { poseL = nil } // 무늬가 없어 놓쳐도 폰이 그대로면 그대로 믿는다
         if tr?.lost == true, !(pose.flatMap { p in poseL.map { $0.apart(p) < 0.05 } } ?? false) { if lostAt == 0 { lostAt = t }; if t - lostAt > 0.45 { return restart() } } else { lostAt = 0 }
@@ -112,7 +113,7 @@ final class Guide {
         // 당긴 뒤: 물건 배치와 한마디
         if !asking, steady, t - seenAt > (places.contains { $0.move > 0 } ? 0.2 : 1), t - placeAt > 0.7 { ask(pb, g, full: false) { [self] r in guard stage == .place, let r else { return }; refresh(r) } }
         if places.contains(where: { $0.move > 0 }), t - nudgedAt > 8 { settle() }; matched = !places.contains { $0.move > 0 }; if matched, goodAt < placeAt { goodAt = t }
-        o.title = p.kind == .thirds && s.subjects.isEmpty ? "삼분할 구도" : kind.name; o.text = words; o.places = places.filter { p in !(main?.kind == "person") && max(p.to.w, p.to.h) < 0.9 }
+        o.title = p.kind == .thirds && s.subjects.isEmpty ? "삼분할 구도" : kind.name; o.text = bad > 0.9 ? "" : words; o.places = places.filter { p in !(main?.kind == "person") && max(p.to.w, p.to.h) < 0.9 }
         let hit = sharp && lostAt == 0 && off < 0.09 && w < 1.16; if p.back { o.text = "\(josa(main?.name ?? "주인공", "이", "가")) 화면에 다 안 들어와요. 한 걸음 물러나 보세요."; o.title = ""; o.places = []; o.kind = nil }
         o.matched = hit && matched && !p.back; o.ready = hit && steady && matched && !p.back && t - placeAt > 0.5
         if o.ready != wasReady { wasReady = o.ready; if o.ready { goodAt = t; tick?() } }

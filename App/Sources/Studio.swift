@@ -92,7 +92,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
         let n = 6; step = 0; say("그대로 들고 계세요", 9)
         cam.burst(n, still: (guide.pose?.shake ?? 1) < 0.015, mirror: mirror, blink: flick, step: { i in withAnimation(.linear(duration: 0.3)) { self.step = Double(i + 1) / Double(n + 1) } }) { [self] l in
             guard l.count > 1 else { step = nil; note = nil; return took(l.first) }
-            Shots.line.async { var out = l[0]; if let r = Night.merge(l.map(\.data), Shots.ctx), r.used > 1, let d = Hdr.write(r.image, map: nil, Shots.ctx) { out.data = d; out.ext = "heic"; out.proxy = false; out.size = r.image.extent.size }; DispatchQueue.main.async { self.step = nil; self.note = nil; took(out) } }
+            Shots.line.async { var out = l[0]; if let r = Night.merge(l.map(\.data), Shots.ctx), r.used > 1, let d = Hdr.write(Night.lift(r.image, Shots.ctx), map: nil, Shots.ctx) { out.data = d; out.ext = "heic"; out.proxy = false; out.size = r.image.extent.size }; DispatchQueue.main.async { self.step = nil; self.note = nil; took(out) } }
         }
     }
 }

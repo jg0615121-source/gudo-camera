@@ -1,1 +1,1 @@
-m 2 3 -photo coffee -x 0.46 -y 0.5 -w 0.5 -trust -pose -menu
+f 14 2.2 -photo coffee -x 0.46 -y 0.5 -w 0.5 -trust -pose -dim -script -stay -ratio 3:4 -look none

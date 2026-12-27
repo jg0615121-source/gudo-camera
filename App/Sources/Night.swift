@@ -20,6 +20,13 @@ enum Night {
         }
         return (acc.settingProperties(first.properties), used)
     }
+    /// 잡티가 줄어든 만큼 어두운 곳을 살짝 밝힌다. 이미 밝으면 그대로
+    static func lift(_ i: CIImage, _ ctx: CIContext) -> CIImage {
+        let k = 160 / max(i.extent.width, i.extent.height), p = i.transformed(by: CGAffineTransform(scaleX: k, y: k)), w = Int(p.extent.width), h = Int(p.extent.height); var d = [UInt8](repeating: 0, count: w * h * 4)
+        ctx.render(p, toBitmap: &d, rowBytes: w * 4, bounds: CGRect(x: 0, y: 0, width: w, height: h), format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!); var l: [Int] = []; for j in stride(from: 0, to: d.count, by: 4) { l.append((Int(d[j]) * 3 + Int(d[j + 1]) * 6 + Int(d[j + 2])) / 10) }; l.sort()
+        let mid = Double(l[l.count / 2]) / 255, up = min(0.75, max(0, (0.36 - mid) * 2.6)); if up < 0.05 { return i }
+        return i.applyingFilter("CIHighlightShadowAdjust", parameters: ["inputShadowAmount": up * 0.7, "inputHighlightAmount": 1.0, kCIInputRadiusKey: max(i.extent.width, i.extent.height) / 80]).cropped(to: i.extent).applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: up * 0.6]).settingProperties(i.properties)
+    }
     static func warp(_ i: CIImage, _ H: matrix_float3x3, _ k: CGFloat, _ e: CGRect) -> CIImage? { // 줄인 그림에서 찾은 변형을 원래 크기에 적용
         func at(_ x: CGFloat, _ y: CGFloat) -> CIVector? { let v = H * SIMD3<Float>(Float(x * k), Float(y * k), 1); if abs(v.z) < 1e-6 { return nil }; return CIVector(x: CGFloat(v.x / v.z) / k, y: CGFloat(v.y / v.z) / k) }
         guard let a = at(0, 0), let b = at(e.width, 0), let c = at(0, e.height), let d = at(e.width, e.height) else { return nil }; let far = max(hypot(a.x, a.y), hypot(b.x - e.width, b.y), hypot(c.x, c.y - e.height), hypot(d.x - e.width, d.y - e.height)); if far > e.width * 0.12 { return nil } // 엉뚱하게 맞춘 것은 버린다

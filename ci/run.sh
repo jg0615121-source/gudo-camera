@@ -6,4 +6,4 @@ if [ -f ci/test/on ]; then [ -f /tmp/hdr.heic ] || curl -sL -m 60 -o /tmp/hdr.he
 while read -r l; do [ -n "$l" ] && shoot $l; done < ci/demos.txt
 xcrun simctl terminate booted $B 2>/dev/null
 cp ~/Library/Logs/DiagnosticReports/GudoCam*.ips "$OUT/" 2>/dev/null; rm -f ~/Library/Logs/DiagnosticReports/GudoCam*.ips
-git log -1 --format=%s | grep -q '\[ipa\]' && bash ci/device.sh; exit 0
+git log -1 --format=%s | grep -q '\[ipa\]' && bash ci/device.sh && bash ci/release.sh; exit 0
