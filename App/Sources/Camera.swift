@@ -8,7 +8,7 @@ struct Captured { var data: Data; var ext: String; var meta: [String: Any]; var 
 /// 폰 카메라. 렌즈 전환, 초점·노출, 최고 화질 촬영
 class Camera: NSObject {
     let session = AVCaptureSession(); let preview = AVCaptureVideoPreviewLayer()
-    fileprivate let queue = DispatchQueue(label: "camera.session"), frames = DispatchQueue(label: "camera.frames", qos: .userInteractive)
+    fileprivate let queue = DispatchQueue(label: "camera.session"); let frames = DispatchQueue(label: "camera.frames", qos: .userInteractive)
     private let photoOut = AVCapturePhotoOutput(), videoOut = AVCaptureVideoDataOutput()
     private var device: AVCaptureDevice?, input: AVCaptureDeviceInput?, rotation: AVCaptureDevice.RotationCoordinator?, watching: [NSKeyValueObservation] = [], jobs: [Int64: Shutter] = [:], userFocus = false
     fileprivate(set) var front = false, mult: CGFloat = 1, steps: [CGFloat] = [1], range: ClosedRange<CGFloat> = 1...5
@@ -56,7 +56,7 @@ class Camera: NSObject {
         NotificationCenter.default.removeObserver(self); NotificationCenter.default.addObserver(forName: AVCaptureDevice.subjectAreaDidChangeNotification, object: d, queue: nil) { [weak self] _ in guard let self, self.userFocus else { return }; self.focus(nil, user: false) }
     }
     private func set(_ z: CGFloat) { guard let d = device else { return }; tune(d) { $0.videoZoomFactor = clamp(z / mult, $0.minAvailableVideoZoomFactor, $0.maxAvailableVideoZoomFactor) } }
-    func zoom(_ z: CGFloat, ramp: Bool) { queue.async { [self] in guard let d = device else { return }; let to = clamp(z, range.lowerBound, range.upperBound) / mult; tune(d) { if ramp { $0.ramp(toVideoZoomFactor: clamp(to, $0.minAvailableVideoZoomFactor, $0.maxAvailableVideoZoomFactor), withRate: 6) } else { $0.cancelVideoZoomRamp(); $0.videoZoomFactor = clamp(to, $0.minAvailableVideoZoomFactor, $0.maxAvailableVideoZoomFactor) } } } }
+    func zoom(_ z: CGFloat, ramp: Bool) { queue.async { [self] in guard let d = device else { return }; let to = clamp(z, range.lowerBound, range.upperBound) / mult; tune(d) { if ramp { $0.ramp(toVideoZoomFactor: clamp(to, $0.minAvailableVideoZoomFactor, $0.maxAvailableVideoZoomFactor), withRate: 2.4) } else { $0.cancelVideoZoomRamp(); $0.videoZoomFactor = clamp(to, $0.minAvailableVideoZoomFactor, $0.maxAvailableVideoZoomFactor) } } } }
     /// at: 센서 좌표(0~1). nil이면 가운데 자동. user: 손가락으로 고른 자리
     func focus(_ at: CGPoint?, user: Bool, lock: Bool = false) {
         queue.async { [self] in guard let d = device else { return }; userFocus = user && !lock; let p = at ?? CGPoint(x: 0.5, y: 0.5)
@@ -109,7 +109,8 @@ final class DemoCamera: Camera {
         CVPixelBufferPoolCreate(nil, nil, [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelBufferWidthKey: 1080, kCVPixelBufferHeightKey: 1440, kCVPixelBufferIOSurfacePropertiesKey: [:] as [String: Any]] as CFDictionary, &pool)
         timer?.cancel(); let s = DispatchSource.makeTimerSource(queue: frames); s.schedule(deadline: .now(), repeating: 1 / 30.0); s.setEventHandler { [weak self] in self?.tick() }; s.resume(); timer = s; onZoom?(1); onFocus?(false); done(.running)
     }
-    override func stop() { timer?.suspend() }; override func resume() { timer?.resume() }
+    private var asleep = false
+    override func stop() { if !asleep { asleep = true; timer?.suspend() } }; override func resume() { if asleep { asleep = false; timer?.resume() } }
     private func view(_ W: CGFloat, _ H: CGFloat) -> CIImage? { guard let p = photo else { return nil }; let e = p.extent, k = W / (e.width * w / z), sx = sin(t * 1.7) * 0.0016, sy = sin(t * 2.3 + 1) * 0.0016
         var i = p.clampedToExtent().transformed(by: CGAffineTransform(translationX: -(x + sx) * e.width, y: -(1 - y + sy) * e.height)).transformed(by: CGAffineTransform(rotationAngle: roll)).transformed(by: CGAffineTransform(scaleX: k, y: k)).transformed(by: CGAffineTransform(translationX: W / 2, y: H / 2)); if blur > 0.2 { i = i.applyingGaussianBlur(sigma: blur * W / 1080) }; return i.cropped(to: CGRect(x: 0, y: 0, width: W, height: H)) }
     private func tick() { t += 1 / 30.0

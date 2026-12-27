@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import AVKit
 import PhotosUI
 
 let gold = Color(red: 1, green: 0.84, blue: 0.04)

@@ -30,10 +30,12 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
     }
     /// 자르기·수평
     nonisolated static func crop(_ i: CIImage, _ e: Edit) -> CIImage {
-        let W = i.extent.width, H = i.extent.height, a = W / H, r = e.ratio.map { W < H ? $0 : ($0 < 1 && $0 != 1 ? 1 / $0 : $0) } ?? Double(a); if e.ratio == nil, e.rot == 0, e.zoom == 1 { return i }
-        let rad = e.rot * .pi / 180, c = abs(cos(rad)), s = abs(sin(rad)); var w = min(W, H * r), h = w / r; let k = min(1, W / (w * c + h * s), H / (w * s + h * c)); w *= k / e.zoom; h *= k / e.zoom
-        let j = i.transformed(by: CGAffineTransform(translationX: -W / 2, y: -H / 2)).transformed(by: CGAffineTransform(rotationAngle: rad)), mx = max(0, (W * c + H * s - w) / 2 - (H * s)), my = max(0, (H * c + W * s - h) / 2 - (W * s)), x = clamp(e.dx * W, -mx, mx), y = clamp(e.dy * H, -my, my)
-        return j.cropped(to: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)).transformed(by: CGAffineTransform(translationX: w / 2 - x, y: h / 2 - y))
+        let W = Double(i.extent.width), H = Double(i.extent.height); if e.ratio == nil, e.rot == 0, e.zoom == 1 { return i }
+        var r = W / H; if let q = e.ratio { r = W < H || q >= 1 ? q : 1 / q } // 가로 사진이면 비율도 눕힌다
+        let rad = e.rot * .pi / 180, c = abs(cos(rad)), s = abs(sin(rad)); var w = min(W, H * r), h = w / r; let k = min(1.0, W / (w * c + h * s), H / (w * s + h * c)); w *= k / e.zoom; h *= k / e.zoom
+        let mx = max(0.0, (W - (w * c + h * s)) / 2), my = max(0.0, (H - (w * s + h * c)) / 2), x = clamp(e.dx * W, -mx, mx), y = clamp(e.dy * H, -my, my)
+        let j = i.transformed(by: CGAffineTransform(translationX: CGFloat(-W / 2), y: CGFloat(-H / 2))).transformed(by: CGAffineTransform(rotationAngle: CGFloat(rad)))
+        return j.cropped(to: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)).transformed(by: CGAffineTransform(translationX: CGFloat(w / 2 - x), y: CGFloat(h / 2 - y)))
     }
     nonisolated static func look(_ s: Shot, _ side: CGFloat) -> UIImage? { guard let i = open(s, side) else { return nil }; let o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i), fast: side < 500); return ctx.createCGImage(o, from: o.extent.integral, format: .RGBA8, colorSpace: Looks.p3).map { UIImage(cgImage: $0) } }
     nonisolated static func untouched(_ e: Edit) -> Bool { e.look == .none && e.hand == Hand() && e.ratio == nil && e.rot == 0 && e.zoom == 1 }
