@@ -79,7 +79,7 @@ final class Tracker {
                 if best > 0 { found.append((bx, by, best)) }
             } }
         } }
-        let top = found.map(\.2).max() ?? 0; return found.filter { $0.2 > max(60, top * 0.01) }.map { (Float($0.0), Float($0.1)) }
+        let top = found.map { $0.2 }.max() ?? 0; return found.filter { $0.2 > max(60, top * 0.01) }.map { (Float($0.0), Float($0.1)) }
     }
     private func makeKey(_ pyr: [[Float]]) -> Key {
         let A = Float(area)
