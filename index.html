@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>구도 카메라</title>
-<meta name="description" content="초점이 맞으면 구도를 잡아 주는 카메라">
+<meta name="description" content="구도를 잡아 주는 카메라">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -32,14 +32,14 @@
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </defs></svg>
 
-<div id="app" data-page="start">
+<div id="app" data-page="cam">
 
 <section id="start">
   <h1>구도 카메라</h1>
-  <p id="startSay" role="status">카메라를 켜면 초점이 맞은 뒤에 구도를 잡아 드려요. 사진은 폰 밖으로 나가지 않아요.</p>
+  <p id="startSay" role="status">카메라를 켜면 구도를 잡아 드려요. 사진은 폰 밖으로 나가지 않아요.</p>
   <button class="fill" id="open">카메라 켜기</button>
+  <button class="plain" id="copy" hidden>주소 복사</button>
   <label class="plain pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기</label>
-  <p class="foot" id="install" hidden></p>
 </section>
 
 <section id="cam">
@@ -54,7 +54,7 @@
     <canvas id="live" hidden></canvas>
     <canvas id="hold" hidden></canvas>
     <canvas id="over"></canvas>
-    <p id="hint" role="status" hidden></p>
+    <div id="says"><p id="hint" role="status" hidden></p><div id="card"><b id="cardName"></b><p id="cardText"></p></div></div>
     <div id="count" hidden></div>
     <div id="zooms"></div>
     <div id="blink"></div>
@@ -104,6 +104,7 @@
     <label class="pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기<svg class="i"><use href="#i-next"/></svg></label>
     <label class="pick"><input type="file" accept="image/*" capture="environment" id="native">기본 카메라로 찍기<svg class="i"><use href="#i-next"/></svg></label>
   </div>
+  <p class="foot" id="install" hidden></p>
   <button class="fill" id="menuClose">닫기</button>
 </dialog>
 

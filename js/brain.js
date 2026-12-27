@@ -136,6 +136,7 @@ async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈�
     const join = list.find(b => area(common(b.box, main.box)) > .5 * area(main.box)); if (join) { main.box = union([main.box, join.box]); main.big = area(main.box) / all; } return chosen;
   }
   if (!lost && things.some(t => t.legs && area(common(t.box, hit.box)) > .5 * area(hit.box))) return chosen;
+  if (!lost && !q.pick) { const [a, b, c, d] = hit.box, e = .012, ends = (a < e) + (b < e) + (c > 1 - e) + (d > all - e); if (a < e && c > 1 - e || b < e && d > all - e || ends > 1 && area(hit.box) / all > .3) return chosen; } // 양쪽 끝에 닿는 덩어리는 물건이 아니라 벽이나 풍경
   const s = { name, kind, p: .9, box: hit.box, big: area(hit.box) / all, rate: 1 };
   return { subjects: [s], rest: things.filter(t => area(common(t.box, s.box)) < .6 * area(t.box)) };
 }
@@ -230,7 +231,19 @@ const inCrop = (b, r) => { const s = r[2] - r[0], t = r[3] - r[1]; return [(b[0]
 const middle = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const near = (d, w) => Math.exp(-((d / w) ** 2));
 const looks = f => { const [a, b, n] = f.at, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return (n[0] - (a[0] + b[0]) / 2) / d; }; // 고개를 돌린 쪽 (−왼쪽, +오른쪽)
-function fits(subjects, r) {
+function horizon(d, w, h) { // 화면을 가로지르는 선(수평선, 지붕, 탁자 끝)의 높이. 없으면 null. 돌려주는 값은 위에서부터의 비율
+  const S = 16, g = new Float32Array(S * h), L = new Float32Array(S * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) L[y * S + (x * S / w | 0)] += luma(d, (y * w + x) * 4) * S / w;
+  for (let y = 3; y < h - 3; y++) for (let s = 0; s < S; s++) g[y * S + s] = (L[(y + 1) * S + s] + L[(y + 2) * S + s] + L[(y + 3) * S + s] - L[(y - 1) * S + s] - L[(y - 2) * S + s] - L[(y - 3) * S + s]) / 3;
+  let best = 0, at = null; const D = Math.round(h * .022);
+  for (let y = Math.round(h * .12); y < h * .88; y++) for (const k of [1, -1]) { // 줄마다 가장 센 자리를 찾아 곧은 선 하나로 이어지는지 본다. 나뭇잎 같은 무늬는 여기서 걸러진다
+    const P = []; for (let s = 0; s < S; s++) { let m = 0, q = 0; for (let d = -D; d <= D; d++) { const v = k * g[(y + d) * S + s]; if (v > m) { m = v; q = d; } } if (m > 9) P.push([s - 7.5, q, m]); } if (P.length < 13) continue;
+    let xx = 0, xy = 0, my = 0, mx = 0; for (const [a, b] of P) { mx += a / P.length; my += b / P.length; } for (const [a, b] of P) { xx += (a - mx) ** 2; xy += (a - mx) * (b - my); } const t = xy / xx, on = P.filter(([a, b]) => Math.abs(b - my - t * (a - mx)) < 1.6), sum = on.reduce((a, p) => a + Math.min(p[2], 40), 0);
+    if (on.length >= 12 && sum > best) { best = sum; at = y + my - t * mx; }
+  }
+  return at == null ? null : (at + .5) / h;
+}
+function fits(subjects, r, line) { // line: 풍경에서 지평선 높이(화면 폭 = 1)
+  if (!subjects.length && line != null) { const v = (line - r[1]) / (r[3] - r[1]); return v < .1 || v > .9 ? 0 : .7 * near(Math.min(Math.abs(v - 1 / 3), Math.abs(v - 2 / 3)), .06); }
   const m = subjects.map(s => middle(inCrop(s.box, r)));
   if (m.length >= 3) {
     const tri = Math.abs((m[1][0] - m[0][0]) * (m[2][1] - m[0][1]) - (m[2][0] - m[0][0]) * (m[1][1] - m[0][1])) / 2;
@@ -244,15 +257,34 @@ function fits(subjects, r) {
   }
   if (!m.length) return 0;
   const s = subjects[0], [u, v] = m[0], b = inCrop(s.box, r), tall = b[3] - b[1] > .6;
-  if (s.face && !s.many) { // 사람: 눈은 위에서 1/3, 바라보는 쪽에 여백
-    const f = inCrop(s.face.box, r), e = inCrop([...s.face.at[0], ...s.face.at[1]], r), eye = (e[1] + e[3]) / 2, x = (f[0] + f[2]) / 2, turn = looks(s.face);
-    const spots = turn > .18 ? [1 / 3, .42] : turn < -.18 ? [2 / 3, .58] : [.5, 1 / 3, 2 / 3];
-    return near(eye - .35, .1) * Math.max(...spots.map((p, i) => near(x - p, .08) * (turn > -.18 && turn < .18 && i ? .85 : 1)));
-  }
+  const q = person(s, r); if (q) return near(q.v - q.tv, standing(s) ? .07 : .1) * near(q.u - q.tu, .08) * (q.tu !== .5 && Math.abs(s.face ? looks(s.face) : 0) < .18 ? .85 : 1);
   const thirds = Math.min(Math.abs(u - 1 / 3), Math.abs(u - 2 / 3));
   const third = near(tall ? thirds : Math.hypot(thirds, Math.min(Math.abs(v - 1 / 3), Math.abs(v - 2 / 3))), .07);
+  const tight = b[2] - b[0] > .46 ? clamp((.09 - Math.min(b[0], 1 - b[2])) / .09, 0, 1) * .5 : 0; // 큰 물건이 한쪽 끝에 붙는 틀은 깎는다
   const mid = near(Math.hypot(u - .5, tall ? 0 : (v - .52) * .8), .08);
-  return Math.max(b[2] - b[0] > .5 ? 0 : third, .85 * mid);
+  return Math.max(b[2] - b[0] > .5 ? 0 : third, .85 * mid) - tight;
+}
+const LINES = [1 / 3, .5, 2 / 3], toLine = v => LINES.reduce((a, b) => Math.abs(b - v) < Math.abs(a - v) ? b : a);
+const standing = t => t.kind === 'person' && !t.many && (t.box[3] - t.box[1]) / Math.max(.01, t.box[2] - t.box[0]) > 2.1; // 온몸이 나온 사람
+function person(t, r) { // 사람 한 명을 어디에 둘지. u, v: 지금 자리(v는 눈높이, 온몸이면 발끝), tu, tv: 두면 좋은 자리
+  if (t.kind !== 'person' || t.many) return null; const b = inCrop(t.box, r), turn = t.face ? looks(t.face) : 0, side = u => turn > .18 ? LINES[0] : turn < -.18 ? LINES[2] : toLine(u); // 바라보는 쪽에 여백
+  if (standing(t)) { const u = t.face ? middle(inCrop(t.face.box, r))[0] : (b[0] + b[2]) / 2; return { u, v: b[3], tu: side(u), tv: .94 }; }
+  if (!t.face) return null; const q = inCrop(t.face.box, r), u = (q[0] + q[2]) / 2, eye = ((t.face.at[0][1] + t.face.at[1][1]) / 2 - r[1]) / (r[3] - r[1]); return { u, v: eye, tu: side(u), tv: q[3] - q[1] > .34 ? .4 : .35 };
+}
+function snap(r, kind, s, all, live, line) { // 고른 틀을 주인공이 구도 선에 딱 걸리도록 조금 민다
+  const t = s[0], W = r[2] - r[0], H = r[3] - r[1], move = (x, y) => [r[0] + x, r[1] + y, r[2] + x, r[3] + y], keep = ([x, y]) => [clamp(x, -r[0], 1 - r[2]), clamp(y, -r[1], all - r[3])];
+  if (!t) { if (line == null) return r; const v = (line - r[1]) / H, to = v < .5 ? LINES[0] : LINES[2]; let dy = Math.abs(v - to) < .03 || Math.abs(v - to) > .2 ? 0 : (v - to) * H; if (!live || W < .999) [, dy] = keep([0, dy]); return move(0, dy); } // 풍경: 지평선을 가까운 가로선에
+  const p = s.length === 1 ? person(t, r) : null;
+  if (p) { // 사람: 화면 밖으로 옮기는 것도 시킨다. 상반신은 얼굴만 다 들어오면 된다
+    let dx = p.u - p.tu, dy = p.v - p.tv; if (Math.abs(dx) < .04 || Math.abs(dx) > .28) dx = 0; if (Math.abs(dy) < .05 || Math.abs(dy) > .36) dy = 0; dx *= W; dy *= H; if (!live) [dx, dy] = keep([dx, dy]);
+    const ok = q => { const b = inCrop(t.box, q), a = inCrop(t.box, r); if (standing(t)) return b[1] > Math.min(.02, a[1]) - .001 && b[0] > Math.min(.02, a[0]) - .001 && 1 - b[2] > Math.min(.02, 1 - a[2]) - .001; if (!t.face) return true; const c = inCrop(t.face.box, q); return c[0] > .03 && c[2] < .97 && c[1] > .03; };
+    for (const [x, y] of [[dx, dy], [0, dy], [dx, 0]]) if (ok(move(x, y))) return move(x, y); return r;
+  }
+  const b = inCrop(t.box, r); let [u, v] = middle(b), tu = u, tv = v;
+  if (kind === 'center' || kind === 'symmetry') { tu = .5; tv = clamp(v, .46, .54); } else if (kind === 'thirds') { const g = b[2] - b[0]; tu = g > .46 ? clamp(u, g / 2 + .09, 1 - g / 2 - .09) : u < .5 ? LINES[0] : LINES[2]; if (g > .82) tu = .5; tv = b[3] - b[1] > .6 ? v : toLine(v); } // 큰 것은 선보다 둘레 여백이 먼저
+  else { const m = s.map(q => middle(inCrop(q.box, r))); u = m.reduce((a, q) => a + q[0], 0) / m.length; v = m.reduce((a, q) => a + q[1], 0) / m.length; tu = .5; tv = .52; }
+  let dx = u - tu, dy = v - tv; if (Math.abs(dx) < .03 || Math.abs(dx) > .11) dx = 0; if (Math.abs(dy) < .045 || Math.abs(dy) > .1) dy = 0; dx *= W; dy *= H; if (W < .999 || !live) [dx, dy] = keep([dx, dy]);
+  const q = move(dx, dy), room = b => Math.min(b[0], 1 - b[2], b[1], 1 - b[3]); for (const o of s) if (!o.many && room(inCrop(o.box, q)) < Math.min(.02, room(inCrop(o.box, r)))) return r; return q; // 주인공을 자르게 되면 그대로 둔다
 }
 function badCut(s, r) { // 사람을 아래에서 자를 때 관절(목·손목·무릎·발목)에 걸리는지
   if (!s.face || s.many || s.box[3] <= r[3] + .01) return 0;
@@ -261,7 +293,7 @@ function badCut(s, r) { // 사람을 아래에서 자를 때 관절(목·손목�
 }
 
 async function plan({ small, w, h, ar, live }, { subjects, rest }) {
-  const crops = candidates(ar), base = await rateCrops(small, w, h, ar, crops);
+  const crops = candidates(ar), base = await rateCrops(small, w, h, ar, crops), up = subjects.length ? null : horizon(small, w, h), line = up == null ? null : up / ar;
   const main = subjects[0], whole = main && union(subjects.map(q => q.box)), score = new Float32Array(crops.length);
   crops.forEach((r, i) => {
     let s = base[i];
@@ -283,7 +315,7 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
       const inside = area(common(q.box, r)) / area(q.box);
       if (q.legs) s -= .8 * inside; else if (inside > .08 && inside < .9) s -= .12;
     }
-    score[i] = s + .75 * fits(subjects, r);
+    score[i] = s + .75 * fits(subjects, r, line);
   });
   let best = 0;
   score.forEach((s, i) => { if (s > score[best]) best = i; });
@@ -297,8 +329,9 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
   const cut = main && { l: main.box[0] < e, t: main.box[1] < e, r: main.box[2] > 1 - e, b: main.box[3] > all - e };
   if (main && live) {
     const wide = main.box[2] - main.box[0], high = (main.box[3] - main.box[1]) * ar;
-    back = cut.l && cut.r || cut.t && cut.b || (cut.l || cut.r) && wide > .8 || (cut.t || cut.b && main.kind !== 'person') && high > .85;
-    if (back) r = [0, 0, 1, all];
+    const bust = main.kind === 'person' && main.face && !main.many && !standing(main); // 상반신은 팔이 잘려도 된다. 얼굴이 너무 클 때만 물러난다
+    back = bust ? (main.face.box[3] - main.face.box[1]) * ar > .55 : cut.l && cut.r && high > .45 || cut.t && cut.b || (cut.l || cut.r) && wide > .8 || (cut.t || cut.b && main.kind !== 'person') && high > .85;
+    if (back) r = [0, 0, 1, all]; else if (bust) { /* 자리는 아래에서 눈높이로 */ }
     else if (cut.l || cut.r || cut.t || cut.b && main.kind !== 'person') {
       const dx = cut.r ? .16 : cut.l ? -.16 : 0, dy = (cut.b && main.kind !== 'person' ? .14 : cut.t ? -.14 : 0) / ar;
       r = [dx, dy, 1 + dx, all + dy];
@@ -309,11 +342,12 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
       if (X || Y) r = [X, Y, 1 + X, all + Y];
     }
   }
+  if (!back && r[0] >= 0 && r[1] >= 0 && r[2] <= 1.001 && r[3] <= all + .001) r = snap(r, kindOf(subjects, r, small, w, h, ar), subjects, all, live, line);
   const W = r[2] - r[0];
   for (const s of subjects) s.cut = s.box[0] < e && r[0] < -e || s.box[2] > 1 - e && r[2] > 1 + e || s.box[1] < e && r[1] < -e || s.box[3] > all - e && r[3] > all + e;
   return {
     x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
-    kind: kindOf(subjects, r, small, w, h, ar), fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),
+    line: line == null ? null : (line - r[1]) / (r[3] - r[1]), kind: kindOf(subjects, r, small, w, h, ar), eye: subjects.length === 1 ? person(subjects[0], r)?.tv ?? null : null, fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),
   };
 }
 

@@ -5,12 +5,12 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const soon = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 
 export class Camera {
-  constructor(video) { Object.assign(this, { video, stream: null, track: null, front: false, range: null, zoom: 1, lens: 1, digital: 1, fresh: false, frames: 0, onlost: () => {} }); }
+  constructor(video) { Object.assign(this, { video, stream: null, track: null, front: false, range: null, zoom: 1, lens: 1, digital: 1, fresh: false, frames: 0, small: false, onlost: () => {}, onsmall: () => {} }); }
   get on() { return this.track?.readyState === 'live'; }
   async open(front = this.front) {
     if (!navigator.mediaDevices?.getUserMedia) throw { name: 'none' };
     this.stop();
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: front ? 'user' : 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 }, frameRate: { ideal: 30 } } });
+    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: front ? 'user' : 'environment' }, ...(this.small ? { width: { ideal: 1920 }, height: { ideal: 1440 } } : { width: { ideal: 4032 }, height: { ideal: 3024 } }), frameRate: { ideal: 30 } } });
     const t = s.getVideoTracks()[0], can = t.getCapabilities?.() ?? {};
     Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, frames: 0, still: null });
     this.near = can.focusDistance?.min; // 이보다 가까우면 초점이 안 맞는다 (m)
@@ -22,10 +22,11 @@ export class Camera {
     if (this.video.requestVideoFrameCallback) {
       const tick = () => { if (this.stream !== s) return; this.fresh = true; this.frames++; this.video.requestVideoFrameCallback(tick); };
       this.video.requestVideoFrameCallback(tick);
-      setTimeout(() => { // 큰 화면이 버거운 폰이면 미리보기만 낮춘다. 사진은 그대로 크게 찍힌다
-        if (this.stream === s && !document.hidden && this.frames && this.frames < 40) t.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1440 } }).catch(() => {});
-      }, 3500);
+      setTimeout(() => { if (this.stream === s && !document.hidden && this.frames && this.frames < 45) this.lighten(); }, 2500);
     }
+  }
+  lighten() { // 큰 화면이 버거운 폰이면 미리보기만 낮춘다. 사진은 그대로 크게 찍힌다
+    if (this.small || !this.track) return; this.small = true; this.onsmall(); this.track.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1440 } }).catch(() => {});
   }
   stop() { this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.track = this.still = null; this.video.srcObject = null; }
   get steps() { // 배율 버튼. 초광각이 있으면 0.5×부터

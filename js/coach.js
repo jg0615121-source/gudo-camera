@@ -180,3 +180,39 @@ export function angleCheck(pose, rule) {
   if (lean > 1.6 && lean < 40) return out(64 - lean * 3, 'level', `${lean.toFixed(0)}° 기울었어요.`, '', more);
   return out(96 - Math.abs(a.off) / a.room * 14 - lean * 4, null, '각도가 좋아요.', '', more);
 }
+
+/* ---------- 배치: 물건을 어디에 두면 좋은지 ---------- */
+export const KINDS = { triangle: '삼각 구도', diagonal_down: '대각선 구도', diagonal_up: '대각선 구도', symmetry: '대칭 구도', center: '중앙 구도', thirds: '삼분할 구도' };
+const MOVES = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'tool', 'desk', 'etc']), toward = w => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return w + (c && c !== 8 ? '으로' : '로'); };
+export const inBox = (b, r) => { const w = r[2] - r[0], h = r[3] - r[1]; return [(b[0] - r[0]) / w, (b[1] - r[1]) / h, (b[2] - r[0]) / w, (b[3] - r[1]) / h]; };
+const mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+export function called(s) { // 같은 이름이 여럿이면 어느 것인지 붙여 부른다
+  return s.map(t => { const same = s.filter(q => q.name === t.name); if (same.length < 2) return t.name; const P = same.map(q => mid(q.box)), span = k => Math.max(...P.map(p => p[k])) - Math.min(...P.map(p => p[k])), k = span(0) >= span(1) ? 0 : 1, me = mid(t.box)[k], all = P.map(p => p[k]);
+    return (me === Math.min(...all) ? ['왼쪽 ', '뒤쪽 '][k] : me === Math.max(...all) ? ['오른쪽 ', '앞쪽 '][k] : '가운데 ') + t.name; });
+}
+// r: 추천 틀. 돌려주는 자리는 틀 안의 비율(0~1). move 0이면 그대로 두면 된다
+export function places(s, r) {
+  const now = s.map(t => inBox(t.box, r)), c = now.map(mid), to = c.map(q => [...q]), names = called(s), size = b => (b[2] - b[0]) * (b[3] - b[1]), hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+  const free = s.every(t => MOVES.has(t.kind)) && now.every((b, i) => size(b) < .3 && now.every((q, j) => i >= j || hit(b, q) < .12 * Math.min(size(b), size(q)))); let kind = null; // 겹쳐 있거나(그릇 안의 음식) 큰 것은 옮기라고 하지 않는다
+  if (s.length >= 3 && free) { // 삼각형: 가장 뒤에 있는 것이 위 꼭짓점
+    kind = 'triangle'; const o = [0, 1, 2].sort((a, b) => c[a][1] - c[b][1]), base = [o[1], o[2]].sort((a, b) => c[a][0] - c[b][0]); to[o[0]] = [clamp(c[o[0]][0], .42, .6), .32]; to[base[0]] = [.31, .62]; to[base[1]] = [.69, .66];
+  } else if (s.length === 2 && free) { kind = 'triangle'; const u = c[0][1] <= c[1][1] ? 0 : 1, l = 1 - u, left = c[u][0] <= c[l][0]; to[u] = [left ? .36 : .64, .38]; to[l] = [left ? .62 : .38, .62]; }
+  const list = s.map((t, i) => { const b = now[i]; let dx = to[i][0] - c[i][0], dy = to[i][1] - c[i][1], d = Math.hypot(dx, dy); if (d > .2) { dx *= .2 / d; dy *= .2 / d; d = .2; } // 한 번에 많이 옮기라고 하지 않는다
+    if (d < .07 || !free || s.length < 2) return { name: names[i], kind: t.kind, now: b, to: b, move: 0, way: '' };
+    const way = [Math.abs(dx) > .05 && (dx > 0 ? '오른쪽' : '왼쪽'), Math.abs(dy) > .05 && (dy > 0 ? '앞' : '뒤')].filter(Boolean).join(' '); return { name: names[i], kind: t.kind, now: b, to: [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy], move: d, way }; });
+  return { kind, list };
+}
+const group = s => { const names = [...new Set(s.map(t => t.name))].map(n => { const c = s.filter(t => t.name === n).length; return c > 1 ? `${n} ${c}${{ person: '명', pet: '마리', car: '대' }[s.find(t => t.name === n).kind] ?? '개'}` : n; }); return names.length ? [...names.slice(0, -1).map(n => josa(n, '과/와')), names.at(-1)].join(' ') : null; };
+export function words(s, p, kind, list, zoomed) { // 이 장면에 맞춘 한마디
+  const mv = list.filter(q => q.move).sort((a, b) => b.move - a.move); if (mv[0]) return `${josa(mv[0].name, '을/를')} ${toward(mv[0].way)}${mv[1] ? `, ${josa(mv[1].name, '은/는')} ${toward(mv[1].way)}` : ''} 조금 옮기면 ${KINDS[kind]}가 돼요.`;
+  const m = s[0], who = group(s), a = who && zoomed > 1.08 ? `${who}만 남게 조금 당겼어요. ` : '';
+  if (p.back) return `${josa(m?.name ?? '주인공', '이/가')} 화면에 다 안 들어와요. 한 걸음 물러나 보세요.`;
+  if (m?.kind === 'person') return m.many ? '얼굴들이 비슷한 높이에 오게 서면 깔끔해요.' : s[1]?.kind === 'person' ? '두 사람 눈높이를 위쪽 가로선 가까이에 맞추세요.' : p.eye === .94 ? '발끝을 아래 선에 맞추면 다리가 길어 보여요.' : p.eye ? kind === 'thirds' ? '눈은 가로선에, 바라보는 쪽은 넓게 비워 두세요.' : '눈을 가로선에 맞추면 얼굴로 시선이 가요.' : kind === 'thirds' ? '사람을 옆으로 비켜 세우고 남은 쪽을 비우세요.' : '사람을 가운데 두고 둘레를 비우세요.';
+  if (kind === 'triangle') return a + (s.length > 1 ? `${a ? '' : josa(who, '이/가') + ' '}삼각형으로 잘 놓였어요.` : '아래가 넓은 삼각 구도예요.');
+  if (kind === 'diagonal_down' || kind === 'diagonal_up') return a + '비스듬한 선을 따라 눈이 움직여요. 이대로가 좋아요.';
+  if (kind === 'symmetry') return '좌우가 닮은 장면이에요. 가운데 선에 맞추면 힘이 생겨요.';
+  if (kind === 'center') return a ? a + '한가운데 두면 돼요.' : who ? `${josa(who, '을/를')} 한가운데 두고 둘레를 비웠어요.` : '가운데에 힘을 준 구도예요.';
+  if (p.kept && s.length > 1) return '지금 자리가 좋아요. 수평만 맞춰 주세요.';
+  if (!who) return p.line == null ? p.kept ? '이대로가 좋아요. 수평만 맞춰 주세요.' : '어수선한 곳은 빼고 볼거리만 담았어요.' : p.line < .5 ? '가로로 긴 선을 위쪽 선에 맞추세요. 아래가 넓게 살아나요.' : '가로로 긴 선을 아래쪽 선에 맞추세요. 위가 시원해 보여요.';
+  return a ? a + '옆으로 비켜 두고 남은 쪽을 비우세요.' : `${josa(who, '을/를')} 옆으로 비켜 두고 남은 쪽을 비웠어요.`;
+}

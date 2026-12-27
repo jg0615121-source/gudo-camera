@@ -93,7 +93,7 @@ export function makeTracker(w, h) {
   });
 
   // 튀는 점을 무시하면서 [a,b,tx,ty] 맞추기: x' = a·x − b·y + tx, y' = b·x + a·y + ty
-  const fit = (P, Q, T) => {
+  const fit = (P, Q, T, aim) => {
     const n = P.length;
     if (n < 6) return null;
     const mid = v => v.sort((p, q) => p - q)[n >> 1];
@@ -116,14 +116,14 @@ export function makeTracker(w, h) {
         s += wt[i] * (u * u + v * v); A += wt[i] * (u * U + v * V); B += wt[i] * (u * V - v * U);
       }
       if (s < 50) return null;
-      A /= s; B /= s;
+      A /= s; B /= s; if (aim != null) { const r = Math.hypot(A, B); A = r * Math.cos(aim); B = r * Math.sin(aim); }
       T = [A, B, X - (A * x - B * y), Y - (B * x + A * y)];
     }
     return { T, good };
   };
 
-  const align = (key, cur, T) => {
-    let res = null;
+  const align = (key, cur, T, whole) => { // whole: 처음 장면에 바로 맞출 때
+    let res = null; const aim = spin == null ? null : spin - (whole ? 0 : Math.atan2(K[1], K[0]));
     for (let l = TOP; l >= 0; l--) {
       const k = 1 << l, [gw, gh] = size(l), J = cur[l], [a, b, tx, ty] = T, P = [], Q = [];
       for (const p of key.pts) {
@@ -150,7 +150,7 @@ export function makeTracker(w, h) {
         if (c < .7 * Math.sqrt(s * L.tt)) continue;
         P.push([p.x, p.y]); Q.push([(x + .5) * k - .5, (y + .5) * k - .5]);
       }
-      const r = fit(P, Q, T);
+      const r = fit(P, Q, T, aim);
       if (!r) return null;
       if (!l) res = { P, Q };
       const s = Math.hypot(r.T[0], r.T[1]);
@@ -179,16 +179,18 @@ export function makeTracker(w, h) {
     B[0] * A[0] - B[1] * A[1], B[1] * A[0] + B[0] * A[1],
     B[0] * A[2] - B[1] * A[3] + B[2], B[1] * A[2] + B[0] * A[3] + B[3]];
 
-  let first = null, key = null, K = null, T = null, prev = null, miss = 0;
+  let first = null, key = null, K = [1, 0, 0, 0], T = null, prev = null, miss = 0, spin = null, skip = [], at0 = 1, plain = false, hold = false;
+  const kept = (pts, M) => { if (!skip.length) return pts; const d = M[0] ** 2 + M[1] ** 2; return pts.filter(q => { const x = q.x - M[2], y = q.y - M[3], X = (M[0] * x + M[1] * y) / d, Y = (M[0] * y - M[1] * x) / d; return !skip.some(b => X > b[0] && X < b[2] && Y > b[1] && Y < b[3]); }); };
+  const zoomed = scale => { const k = scale / at0; if (scale && Math.abs(k - 1) > .002) { at0 = scale; T = after([k, 0, (1 - k) * (w - 1) / 2, (1 - k) * (h - 1) / 2], T); } }; // 못 찾는 동안에도 배율이 바뀐 만큼은 가운데를 기준으로 따라간다
   return {
     start(g) {
       const p = pyramid(g);
-      first = key = makeKey(p); K = [1, 0, 0, 0]; T = [1, 0, 0, 0]; prev = p[TOP]; miss = 0;
+      first = key = makeKey(p); K = [1, 0, 0, 0]; T = [1, 0, 0, 0]; prev = p[TOP]; miss = 0; at0 = 1; skip = []; plain = hold = false;
       return key.pts.length >= 12;
     },
     step(g, scale) { // scale: 렌즈 배율로 짐작한 처음 장면 대비 크기 (모르면 비운다)
-      const cur = pyramid(g), top = cur[TOP], [dx, dy] = nudge(prev, top);
-      prev = top;
+      const cur = pyramid(g), top = cur[TOP]; if (hold) { zoomed(scale); prev = top; miss = 0; return true; }
+      const [dx, dy] = nudge(prev, top); prev = top;
       let r = align(key, cur, [T[0], T[1], T[2] + dx, T[3] + dy]);
       if (!r && (dx || dy)) r = align(key, cur, T);
       if (!r && scale) { // 배율이 확 바뀐 화면: 가운데를 기준으로 그만큼 커졌다고 보고 다시 찾는다
@@ -197,22 +199,22 @@ export function makeTracker(w, h) {
       }
       if (!r && miss > 3) { // 놓쳤으면 처음 장면으로 돌아왔는지 본다
         const [ex, ey] = nudge(first.pyr[TOP], top);
-        r = align(first, cur, [1, 0, ex, ey]);
+        r = align(first, cur, [1, 0, ex, ey], true);
         if (r) { key = first; K = [1, 0, 0, 0]; }
       }
-      if (!r) { miss++; return false; }
-      miss = 0; T = r.T;
+      if (!r) { miss++; zoomed(scale); return false; }
+      miss = 0; T = r.T; if (scale) at0 = scale;
       const s = Math.hypot(T[0], T[1]);
       const cx = T[0] * w / 2 - T[1] * h / 2 + T[2] - w / 2, cy = T[1] * w / 2 + T[0] * h / 2 + T[3] - h / 2;
       if (r.good < key.pts.length * .45 || s > 1.4 || s < .71 || Math.hypot(cx, cy) > w * .35) {
-        const next = makeKey(cur);
-        if (next.pts.length >= 12) { K = after(T, K); key = next; T = [1, 0, 0, 0]; }
+        const next = makeKey(cur), clean = kept(next.pts, after(T, K)); if (clean.length >= 10) next.pts = clean;
+        if (next.pts.length >= 10) { K = after(T, K); key = next; T = [1, 0, 0, 0]; }
       }
       return true;
     },
     match(g) { // 처음 장면과 한 번에 맞추기 (사진 여러 장 겹치기용). 칸마다 남은 차이도 돌려준다
       const cur = pyramid(g), [dx, dy] = nudge(first.pyr[TOP], cur[TOP]);
-      const r = align(first, cur, [1, 0, dx, dy]) ?? align(first, cur, [1, 0, 0, 0]);
+      const r = align(first, cur, [1, 0, dx, dy], true) ?? align(first, cur, [1, 0, 0, 0], true);
       if (!r) return null;
       const gw = w > h ? 12 : 9, gh = w > h ? 9 : 12, d = new Float32Array(gw * gh * 2), [a, b, tx, ty] = r.T, cell = w / gw;
       const left = r.P.map((p, i) => [p[0], p[1], r.Q[i][0] - (a * p[0] - b * p[1] + tx), r.Q[i][1] - (b * p[0] + a * p[1] + ty)]).filter(e => Math.hypot(e[2], e[3]) < 3);
@@ -223,6 +225,12 @@ export function makeTracker(w, h) {
       }
       return { T: r.T, good: r.good, seen: r.seen, flow: { w: gw, h: gh, d } };
     },
+    ignore(boxes) { // 사람이 옮기는 물건 위의 점은 빼고 배경만 보고 따라간다. 처음 장면 좌표(px)
+      skip = boxes; const f = kept(first.pts, [1, 0, 0, 0]), k = kept(key.pts, K); plain = k.length < 14; if (f.length >= 14) first = { ...first, pts: f }; if (!plain) key = { ...key, pts: k };
+    },
+    set spin(a) { spin = a; }, // 처음 장면보다 화면이 돈 각(라디안). 폰 센서가 알려 주면 그대로 믿는다
+    set hold(v) { hold = v; }, // 폰이 가만히 있으니 화면도 그대로라고 본다
+    get plain() { return plain; }, // 물건을 빼면 배경에 따라갈 무늬가 없다
     get T() { return after(T, K); },
     get lost() { return miss > 12; },
   };

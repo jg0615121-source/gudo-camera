@@ -27,7 +27,7 @@ export function probe(video, W, H, spots, face = false) {
   const k = Math.min(1, 2048 / Math.max(W, H)), S = Math.min(N / k, W, H); spots = spots.slice(0, 5);
   spots.forEach(([x, y], i) => pen.drawImage(video, clamp(x - S / 2, 0, W - S), clamp(y - S / 2, 0, H - S), S, S, 0, i * N, N, N));
   const d = pen.getImageData(0, 0, N, N * spots.length).data; let best = null;
-  spots.forEach((_, i) => { const m = { ...sharpness(d, N, N, i * N * N * 4, face ? BAR.face : BAR.thing), i, least: (face ? BAR.face : BAR.thing)[1] }; if (!best || GRADE[m.kind] > GRADE[best.kind] || m.kind === best.kind && (m.r ?? 0) > (best.r ?? 0)) best = m; });
+  spots.forEach((_, i) => { const m = { ...sharpness(d, N, N, i * N * N * 4, face ? BAR.face : BAR.thing), i, least: (face ? BAR.face : BAR.thing)[1] }; if (!best || GRADE[m.kind] > GRADE[best.kind] || best.i && m.kind === best.kind && (m.r ?? 0) > (best.r ?? 0)) best = m; }); // 가운데가 또렷하면 가운데를 믿는다
   return best;
 }
 
