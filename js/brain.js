@@ -146,6 +146,7 @@ function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 
     const [a, b, c, d] = t.box, off = Math.hypot((a + c) / 2 - .5, ((b + d) / 2) * ar - .5);
     t.big = area(t.box) / all;
     t.rate = WEIGHT[t.kind] * t.p * Math.sqrt(t.big) * (1.15 - .6 * off);
+    if (['변기', '세면대'].includes(t.name)) t.name = '물건'; // 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
     if (t.p < .68 && VAGUE[t.name]) t.name = t.big > .14 && ['fruit', 'dish'].includes(t.kind) ? '음식' : VAGUE[t.name];
     if (was && t.kind === was.kind && overlap(t.box, was.box) > .35) t.rate *= 1.7;
     t.legs = t.kind === 'person' && !t.face && bottom(t.box) && b * ar > .52; // 찍는 사람 다리
@@ -241,6 +242,15 @@ function horizon(d, w, h) { // 화면을 가로지르는 선(수평선, 지붕, 
     if (on.length >= 12 && sum > best) { best = sum; at = y + my - t * mx; }
   }
   return at == null ? null : (at + .5) / h;
+}
+function vanish(d, w, h) { // 길이나 복도처럼 선들이 모이는 곳(화면 비율 0~1). 없으면 null
+  const L = new Float32Array(w * h), E = []; for (let i = 0; i < w * h; i++) L[i] = luma(d, i * 4);
+  for (let y = 2; y < h - 2; y += 2) for (let x = 2; x < w - 2; x += 2) { const i = y * w + x, a = L[i + 1] - L[i - 1] + (L[i + 1 + w] - L[i - 1 + w] + L[i + 1 - w] - L[i - 1 - w]) / 2, b = L[i + w] - L[i - w] + (L[i + w + 1] - L[i - w + 1] + L[i + w - 1] - L[i - w - 1]) / 2, m = Math.hypot(a, b); if (m > 40 && Math.abs(a * b) > .16 * m * m) E.push([x, y, a / m, b / m, Math.min(m, 160)]); } // 비스듬한 선만
+  if (E.length < 90) return null; let all = 0; for (const e of E) all += e[4];
+  const count = (X, Y, near) => { const side = [0, 0, 0, 0]; let v = 0; for (const [x, y, a, b, m] of E) { const dx = x - X, dy = y - Y; if (Math.abs(dx * a + dy * b) < near && dx * dx + dy * dy > 500) { v += m; side[(dx > 0) + 2 * (dy > 0)] += m; } } return { v, side, X, Y }; };
+  const G = 16, H = Math.round(G * h / w), cell = w / G; let best = { v: 0 }; for (let r = 0; r < H; r++) for (let c = 0; c < G; c++) { const q = count((c + .5) * cell, (r + .5) * cell, w * .034); if (q.v > best.v) best = q; }
+  const [X0, Y0] = [best.X, best.Y]; best = { v: 0 }; for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) { const q = count(X0 + c * cell / 5, Y0 + r * cell / 5, w * .018); if (q.v > best.v) best = q; } best.x = best.X / w; best.y = best.Y / h; // 거칠게 찾고 그 둘레를 촘촘히
+  const [, , l, r2] = best.side, share = best.v / all; return share > .17 && l > .12 * best.v && r2 > .12 * best.v && best.x > .2 && best.x < .8 && best.y > .15 && best.y < .75 ? { x: best.x, y: best.y, share } : null; // 아래 양쪽에서 모여야 길이다
 }
 function fits(subjects, r, line) { // line: 풍경에서 지평선 높이(화면 폭 = 1)
   if (!subjects.length && line != null) { const v = (line - r[1]) / (r[3] - r[1]); return v < .1 || v > .9 ? 0 : .7 * near(Math.min(Math.abs(v - 1 / 3), Math.abs(v - 2 / 3)), .06); }
@@ -345,8 +355,9 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
   if (!back && r[0] >= 0 && r[1] >= 0 && r[2] <= 1.001 && r[3] <= all + .001) r = snap(r, kindOf(subjects, r, small, w, h, ar), subjects, all, live, line);
   const W = r[2] - r[0];
   for (const s of subjects) s.cut = s.box[0] < e && r[0] < -e || s.box[2] > 1 - e && r[2] > 1 + e || s.box[1] < e && r[1] < -e || s.box[3] > all - e && r[3] > all + e;
+  const van = subjects.length ? null : vanish(small, w, h), at = van && { x: (van.x - r[0]) / W, y: (van.y / ar - r[1]) / (r[3] - r[1]), share: van.share };
   return {
-    x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
+    vanish: at && at.x > .1 && at.x < .9 && at.y > .1 && at.y < .9 ? at : null, x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
     line: line == null ? null : (line - r[1]) / (r[3] - r[1]), kind: kindOf(subjects, r, small, w, h, ar), eye: subjects.length === 1 ? person(subjects[0], r)?.tv ?? null : null, fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),
   };
 }

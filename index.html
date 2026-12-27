@@ -29,11 +29,17 @@
   <symbol id="i-look" viewBox="0 0 24 24"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.7" r="5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h2M11 12h9M4 17h7M16 17h4"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="12" r="2.3"/><circle cx="13.5" cy="17" r="2.3"/></symbol>
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M4.5 19.5V13M9.5 19.5V8M14.5 19.5v-9M19.5 19.5V4.5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></symbol>
+  <symbol id="i-lines" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4.5 20 12 8.5 19.5 20"/></symbol>
+  <symbol id="i-tools" viewBox="0 0 24 24"><path d="M4 9.5h16v9.7H4zM9 9.2V6h6v3.2M4 14h5.5M14.5 14H20M9.5 12.4h5v3.2h-5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M5.8 18.2l1.7-1.7M16.5 7.5l1.7-1.7"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </defs></svg>
 
-<div id="app" data-page="cam">
+<div id="app" data-page="cam" data-step="off" data-row="">
 
 <section id="start">
   <h1>구도 카메라</h1>
@@ -47,7 +53,6 @@
   <header>
     <button id="flash" aria-label="플래시"><svg class="i"><use href="#i-bolt-off"/></svg></button>
     <button id="ratio" aria-label="화면 비율">3:4</button>
-    <button id="guide" aria-label="구도 추천" aria-pressed="true"><svg class="i"><use href="#i-guide"/></svg></button>
     <button id="more" aria-label="더 보기" aria-haspopup="dialog"><svg class="i"><use href="#i-more"/></svg></button>
   </header>
   <main><div id="finder">
@@ -55,19 +60,32 @@
     <canvas id="live" hidden></canvas>
     <canvas id="hold" hidden></canvas>
     <canvas id="over"></canvas>
-    <div id="says"><p id="hint" role="status" hidden></p><div id="card"><b id="cardName"></b><p id="cardText"></p></div></div>
-    <div id="count" hidden></div>
+    <div id="says"><p id="hint" role="status" hidden></p><div id="count" hidden></div><div id="card"><b id="cardName"></b><p id="cardText"></p></div></div>
+    <div id="busy" role="status"><i></i>분석 중</div>
     <div id="zooms"></div>
+    <div id="go"><button id="goZoom"><svg class="i"><use href="#i-zoom"/></svg><span id="goText"></span></button><button id="goNo" aria-label="그만두기"><svg class="i"><use href="#i-close"/></svg></button></div>
     <div id="ev" role="slider" tabindex="0" aria-label="밝기" aria-orientation="vertical" aria-valuemin="-1.5" aria-valuemax="1.5" aria-valuenow="0"><svg class="i"><use href="#i-sun"/></svg></div>
     <div id="blink"></div>
   </div></main>
+  <p id="legend" aria-hidden="true"><i></i>구도 선<i></i>물건 자리</p>
   <div id="task" hidden><button id="taskPrev" aria-label="이전 컷"><svg class="i"><use href="#i-back"/></svg></button><p><b id="taskName"></b><span id="taskTip"></span></p><button id="taskEnd">그만</button></div>
-  <div id="looks" role="radiogroup" aria-label="색감"><div></div></div>
-  <footer>
-    <button id="last" aria-label="찍은 사진 보기"><svg class="i"><use href="#i-album"/></svg></button>
+  <div id="bar">
+    <button id="options" aria-haspopup="dialog"><svg class="i"><use href="#i-tune"/></svg><span>옵션</span></button>
+    <button id="lines"><svg class="i"><use href="#i-lines"/></svg><span>구도</span></button>
     <button id="shutter" aria-label="찍기"><i></i></button>
-    <button id="flip" aria-label="앞뒤 카메라 바꾸기"><svg class="i"><use href="#i-flip"/></svg></button>
-  </footer>
+    <button id="tools" aria-haspopup="dialog"><svg class="i"><use href="#i-tools"/></svg><span>도구</span><em id="toolsN" hidden></em></button>
+    <button id="guide" aria-pressed="false"><svg class="i"><use href="#i-guide"/></svg><span>가이드</span></button>
+  </div>
+  <div id="rows">
+    <footer>
+      <button id="flip" aria-label="앞뒤 카메라 바꾸기"><svg class="i"><use href="#i-flip"/></svg></button>
+      <button id="filter">필터</button>
+      <button id="auto" aria-pressed="false">자동</button>
+      <button id="last" aria-label="찍은 사진과 AI 리뷰"><svg class="i"><use href="#i-album"/></svg><span>AI 리뷰</span></button>
+    </footer>
+    <div class="row" data-row="looks"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="looks" role="radiogroup" aria-label="필터"><div></div></div></div>
+    <div class="row" data-row="kinds"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="kinds" role="radiogroup" aria-label="구도"></div></div>
+  </div>
 </section>
 
 <section id="photo">
@@ -79,12 +97,14 @@
   <main id="view"></main>
   <p id="note" role="status"></p>
   <div id="tray">
+    <div data-tab="review"><div id="review"></div></div>
     <div data-tab="look"><div id="strip" role="radiogroup" aria-label="색감"></div><label class="rule"><output id="powerValue"></output><input type="range" id="power" min="0" max="100" aria-label="세기"></label></div>
     <div data-tab="tune"><div class="words" id="knobs" role="radiogroup" aria-label="조절"></div><label class="rule"><output id="knobValue"></output><input type="range" id="knob" min="-100" max="100" aria-label="값"></label></div>
     <div data-tab="crop"><div class="words" id="crops" role="radiogroup" aria-label="비율"></div><label class="rule"><output id="rotValue"></output><input type="range" id="rot" min="-100" max="100" aria-label="기울기"></label></div>
   </div>
   <footer>
-    <button data-tab="look"><svg class="i"><use href="#i-look"/></svg>색감</button>
+    <button data-tab="review"><svg class="i"><use href="#i-star"/></svg>리뷰</button>
+    <button data-tab="look"><svg class="i"><use href="#i-look"/></svg>필터</button>
     <button data-tab="tune"><svg class="i"><use href="#i-tune"/></svg>조절</button>
     <button data-tab="crop"><svg class="i"><use href="#i-crop"/></svg>자르기</button>
     <button id="trash"><svg class="i"><use href="#i-trash"/></svg>삭제</button>
@@ -109,6 +129,8 @@
   <p class="foot" id="install" hidden></p>
   <button class="fill" id="menuClose">닫기</button>
 </dialog>
+
+<dialog id="panel" aria-labelledby="panelName"><b id="panelName"></b><div id="panelBody"></div><button class="fill" id="panelClose">닫기</button></dialog>
 
 <dialog id="sure" aria-label="확인"><p id="sureText"></p><button class="fill" id="sureYes"></button><button class="plain" id="sureNo">취소</button></dialog>
 </div>

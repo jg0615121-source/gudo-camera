@@ -1,4 +1,4 @@
-// 카메라 화면: 초점 → 구도 추천 → 찍기 → 보관함
+// 카메라 화면. 가이드: 셋을 세며 분석 → 초록 점 맞추기 → 확대 → 구도 선과 물건 자리 → 찍기
 import { ai, sheet } from './ai.js';
 import { Camera, readExif } from './camera.js';
 import { makeTracker } from './tracker.js';
@@ -11,19 +11,20 @@ import { saved } from './store.js';
 import { roll } from './roll.js';
 import { photo } from './photo.js';
 import { practice } from './practice.js';
-import { opt, set, RATIOS, nativeSteps, spare, learnPhone, drawMenu } from './setup.js';
+import { opt, set, RATIOS, nativeSteps, learnPhone, drawMenu, drawTools, drawOptions } from './setup.js';
 import { $, app, clamp, el, hint, page, tick, sure, iphone, android, installed } from './ui.js';
 
 const finder = $('finder'), video = $('video'), over = $('over'), pen = over.getContext('2d'), cam = new Camera(video), focus = new Focus(), live = new Live($('live'));
-const WHITE = '#fff', ON = '#ffd60a', SEEK = '초점 맞추는 중';
+const WHITE = '#fff', ON = '#ffd60a', FRAME = '#30d158', LINE = '#ff9f0a', BEAT = 620; // 초록: 틀 맞추기, 주황: 구도 선, 노랑: 물건 자리
 
 // 좌표는 모두 "화면 폭 = 1" 기준. cur은 AI가 마지막으로 본 화면이고, 추적기가 그 화면의 점이 지금 어디 있는지 알려준다.
 const S = {
-  stage: 'off', // off 추천 끔, load AI 받는 중, look 장면이 멈추고 초점이 맞기를 기다림, ask 보는 중, aim 십자 맞추기, fit 맞음, find 빛 찾기
+  stage: 'off', // off 그냥 카메라, load AI 받는 중, count 셋 세며 분석, aim 점 맞추기, zoom 당기는 중, fit 구도 선과 물건 자리, find 빛 찾기
   mode: 'auto', seen: null, cur: null, next: null, turn: 0, base: 1, hand: false, pick: null, rule: 'view', main: null, task: null, checks: {}, told: new Map(),
-  places: [], kind: null, words: '', placeAt: 0, nudgedAt: 0, redo: false, // 배치: 물건마다 지금 자리와 두면 좋은 자리
+  lay: null, goal: 0, wide: false, hit: false, hitAt: 0, from: 1, countAt: 0, asked: false, moved: false, redo: false, quick: false, layAt: 0, nudgedAt: 0, gapWas: 9, // lay: 지금 구도 {kind, at, items, text}
   matched: false, ready: false, glide: null, note: null, busy: false, arming: false, spin: 0, move: 9, slip: 9, sq: null, show: 0, ev: 0,
 };
+const guiding = () => ['count', 'aim', 'zoom', 'fit'].includes(S.stage);
 let ratio = saved.get('ratio', '3:4'); if (!RATIOS[ratio]) ratio = '3:4';
 
 /* ---------- 화면에서 보이는 영역 ---------- */
@@ -45,9 +46,9 @@ const posture = () => pose.on ? { down: pose.down, roll: ((pose.roll - S.spin + 
 function watchSpin() {
   if (!pose.on || Math.abs(pose.down) > 55) return;
   const near = 90 * Math.round(pose.roll / 90), to = Math.abs(near) === 90 && Math.abs(pose.roll - near) < 28 ? near : Math.abs(pose.roll) < 28 ? 0 : S.spin;
-  if (to !== S.spin) { S.spin = to; S.pick = null; S.seen = S.cur = S.next = S.main = null; if (guiding()) waitScene(); }
+  if (to !== S.spin) { S.spin = to; S.pick = null; if (guiding()) begin(true); }
 }
-const fitFinder = () => { const ar = view().ar; finder.style.setProperty('--ar', ar); finder.style.alignSelf = ar < .76 && innerHeight > innerWidth ? 'start' : 'center'; }, guiding = () => !['off', 'load'].includes(S.stage);
+const fitFinder = () => { const ar = view().ar; finder.style.setProperty('--ar', ar); };
 const [mid, midPen] = sheet(432, 576), [tiny, tinyPen] = sheet(144, 192, true);
 let tw = 144, th = 192, shot = null;
 let cost = 0, counted = 0, odd = false; // 화면 한 장을 읽는 데 걸리는 시간(ms)
@@ -76,10 +77,10 @@ async function openCamera() {
 }
 function startLive() {
   page('cam'); $('hold').hidden = true; fitFinder(); video.play().catch(() => {}); ai.wake();
-  const t = S.task, s = t?.list ? t.list.shots[t.at] : t?.lesson; S.mode = s?.mode ?? t?.list?.mode ?? 'auto'; if (s) { S.base = s.zoom ?? 1; S.hand = !!s.zoom; } $('task').hidden = !s;
+  const t = S.task, s = t?.list ? t.list.shots[t.at] : t?.lesson; S.mode = s?.mode ?? t?.list?.mode ?? opt.mode; if (s) { S.base = s.zoom ?? 1; S.hand = !!s.zoom; } $('task').hidden = !s;
   if (s) { $('taskName').textContent = t.list ? `${t.at + 1}/${t.list.shots.length}  ${s.name}` : s.name; $('taskTip').textContent = s.tip ?? s.how ?? s.why; $('taskPrev').style.visibility = t.list && t.at ? '' : 'hidden'; }
   S.pick = S.main = null; focus.reset(); drawZooms(); looks(); $('ratio').textContent = ratio; flash();
-  if (s?.find) stage('find'); else if (saved.get('guide', '1') === '1') guideOn(); else guideOff();
+  if (s?.find) stage('find'); else if (s) begin(true); else end(); // 과제가 있으면 가이드를 바로 켠다
 }
 cam.small = saved.get('small', '') === '1'; cam.onsmall = () => saved.set('small', '1');
 cam.onlost = () => { if (app.dataset.page === 'cam' && !document.hidden) cam.open(cam.front).then(startLive, () => page('start')); };
@@ -87,18 +88,17 @@ document.addEventListener('visibilitychange', () => { // 다른 앱에 갔다 �
   if (document.hidden || app.dataset.page !== 'cam' || S.busy) return;
   if (!cam.on) cam.open(cam.front).then(startLive, () => page('start')); else video.play().catch(() => {});
 });
-video.addEventListener('resize', () => { if (app.dataset.page === 'cam') { fitFinder(); if (guiding()) waitScene(); } });
+video.addEventListener('resize', () => { if (app.dataset.page === 'cam') { fitFinder(); if (guiding()) begin(true); } });
 
 /* ---------- 배율 ---------- */
-const slide = to => { S.glide = { from: cam.zoom, to: clamp(to, ...cam.limits), at: performance.now(), g: S.cur ? growth() / cam.lens : 0 }; };
+const slide = (to, ms = 380) => { S.glide = { from: cam.zoom, to: clamp(to, ...cam.limits), at: performance.now(), ms, g: S.cur ? growth() / cam.lens : 0 }; };
 function setZoom(z) { cam.zoomTo(z); const k = cam.digital, t = k > 1.001 || cam.front ? `scale(${cam.front ? -k : k},${k})` : ''; video.style.transform = $('live').style.transform = t; drawZooms(); }
 function drawZooms() {
   const steps = nativeSteps(cam), now = cam.zoom, near = steps.reduce((a, b) => Math.abs(Math.log(b / now)) < Math.abs(Math.log(a / now)) ? b : a), box = $('zooms'), n = steps.length > 1 ? steps.length : 0;
   while (box.children.length > n) box.lastChild.remove(); while (box.children.length < n) box.append(el('button', { type: 'button' }));
   if (n) steps.forEach((s, i) => { const b = box.children[i], on = s === near, v = String(Math.round((on ? now : s) * 10) / 10).replace(/^0/, ''), text = on ? v + '×' : v; b.dataset.to = s; b.classList.toggle('now', on); if (b.textContent !== text) b.textContent = text; });
 }
-$('zooms').addEventListener('click', e => { const to = +e.target.closest('button')?.dataset.to; if (to) { tick(); S.base = to; S.hand = true; slide(to); if (guiding()) waitScene(); } });
-function reach(z) { const b = nativeSteps(cam).filter(s => s <= z * 1.04).pop() ?? cam.limits[0]; return Math.min(z, b * spare()); } // 화질을 지키는 배율까지만 당기고, 나머지는 찍은 뒤에 자른다
+$('zooms').addEventListener('click', e => { const to = +e.target.closest('button')?.dataset.to; if (to) { tick(); S.base = to; S.hand = true; slide(to); if (['count', 'aim'].includes(S.stage)) begin(true); } });
 const touch = new Map(); let pinch = null, tap = null;
 const spread = () => { const [a, b] = [...touch.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
 finder.addEventListener('pointerdown', e => {
@@ -111,13 +111,13 @@ addEventListener('pointermove', e => {
   if (touch.size === 2 && pinch) { tap = null; setZoom(pinch.z * spread() / pinch.d); S.base = cam.zoom; S.hand = true; }
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
-  if (!touch.delete(e.pointerId)) return; const was = pinch; pinch = null; if (!pose.on && !pose.denied) pose.ask(); if (was) { if (guiding()) waitScene(); tap = null; return; }
+  if (!touch.delete(e.pointerId)) return; const was = pinch; pinch = null; if (!pose.on && !pose.denied) pose.ask(); if (was) { if (['count', 'aim'].includes(S.stage)) begin(true); tap = null; return; }
   if (n === 'pointerup' && tap && !S.busy) {
     const dx = e.clientX - tap[0], dy = e.clientY - tap[1];
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) turnLook(dx < 0 ? 1 : -1); // 옆으로 밀면 색감 바꾸기
     else if (Math.hypot(dx, dy) < 12 && performance.now() - tap[2] < 500) { // 톡 누른 곳이 주인공
       const r = finder.getBoundingClientRect(), k = cam.digital, u = (tap[0] - r.left - r.width / 2) / k, v = (tap[1] - r.top - r.height / 2) / k, [x, y, w] = S.spin === 90 ? [-v, u, r.height] : S.spin === -90 ? [v, -u, r.height] : [u, v, r.width];
-      S.seen = S.cur = S.main = null; S.pick = [x / w + .5, y / w + .5 / shape()]; focus.again(); square(S.pick, .2, true); if (guiding()) waitScene();
+      S.pick = [x / w + .5, y / w + .5 / shape()]; if (!guiding()) S.seen = S.cur = S.main = null; focus.again(); square(S.pick, .2, true); if (guiding()) begin(true, true);
     }
   }
   tap = null;
@@ -146,14 +146,27 @@ function setLook(k) { if (k === look()) return; saved.set('look', k); tick(); lo
 const turnLook = d => { const i = NAMES.indexOf(look()) + d; if (NAMES[i]) setLook(NAMES[i]); };
 let from = null; $('looks').addEventListener('pointerdown', e => { from = e.clientX; }); addEventListener('pointerup', e => { if (from != null && Math.abs(e.clientX - from) > 28) turnLook(e.clientX < from ? 1 : -1); from = null; });
 photo.looked = () => {}; addEventListener('resize', () => app.dataset.page === 'cam' && looks());
+/* ---------- 구도 고르기 ---------- */
+function kinds() { // 직접 고른 구도. '자동'이면 가이드가 장면에 맞춰 정한다
+  const box = $('kinds'); if (!box.children.length) box.append(...[['auto', '자동'], ...C.PICKS].map(([id, name]) => { const b = el('button', { type: 'button', role: 'radio', 'data-id': id, onclick: () => { set('kind', id); tick(); kinds(); if (S.stage === 'fit') enter(); } }), ns = 'http://www.w3.org/2000/svg', v = document.createElementNS(ns, 'svg'), p = document.createElementNS(ns, 'path'); v.setAttribute('viewBox', '-1 -1 26 34'); p.setAttribute('d', 'M0 0h24v32H0z' + (id === 'auto' ? 'M8 12V9.5h2.5M16 12V9.5h-2.5M8 20v2.5h2.5M16 20v2.5h-2.5' : C.linesOf(id, id === 'triangle' ? { y: .2 } : {}).map(l => l.map(([x, y], i) => `${i ? 'L' : 'M'}${(x * 24).toFixed(1)} ${(y * 32).toFixed(1)}`).join('')).join(''))); v.append(p); b.append(v, name); return b; }));
+  for (const b of box.children) { const on = b.dataset.id === opt.kind; b.setAttribute('aria-checked', String(on)); if (on) b.scrollIntoView({ block: 'nearest', inline: 'center' }); } $('lines').classList.toggle('on', opt.kind !== 'auto');
+}
 
-/* ---------- 추천 ---------- */
-function stage(s) { S.stage = s; S.hold = S.lostAt = 0; if (s !== 'fit') { S.matched = false; S.places = []; S.words = ''; } const g = $('guide'); g.setAttribute('aria-pressed', String(s !== 'off')); }
-function guideOn() { ai.wake(); if (ai.state === 'ready') waitScene(); else if (ai.state === 'dead') { stage('off'); say(navigator.onLine ? '이 폰에서는 구도 추천을 쓸 수 없어요' : '인터넷에 연결하고 다시 열어 주세요'); } else stage('load'); }
-function guideOff() { S.turn++; S.seen = S.cur = S.next = S.glide = S.pick = S.main = null; S.asking = false; stage('off'); }
-function waitScene(fresh) { S.turn++; S.asking = false; S.next = null; S.show = 0; S.calm = 0; S.moved = false; S.waitAt = performance.now(); stage('look'); if (fresh) { S.told.clear(); S.main = S.seen = S.cur = null; S.redo = false; } if (Math.abs(cam.zoom - S.base) > .03 && !S.glide) slide(S.base); }
-const say = (msg, on = false, ms = 3500) => { S.note = { msg, on, until: performance.now() + ms }; };
-ai.change = () => { if (ai.state === 'ready' && S.stage === 'load') waitScene(); if (ai.state === 'dead' && S.stage !== 'off') guideOn(); };
+/* ---------- 가이드 ---------- */
+function stage(s) {
+  S.stage = s; S.matched = S.ready = S.hit = false; S.hitAt = S.lostAt = 0; app.dataset.step = s; if (s !== 'fit') S.lay = null; $('count').hidden = true;
+  const on = guiding() || s === 'load', b = $('guide'); b.setAttribute('aria-pressed', String(on)); b.querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-guide'); b.lastElementChild.textContent = on ? '끝내기' : '가이드';
+}
+function begin(quick = false, keep = false) { // quick: 셋을 세지 않고 바로 본다. keep: 방금 누른 주인공을 그대로
+  ai.wake(); S.turn++; S.asking = false; S.seen = S.cur = S.next = S.main = null; if (!keep && !quick) S.pick = null; S.asked = S.moved = S.redo = S.auto = false; S.quick = quick; S.told.clear(); focus.again(); card();
+  if (ai.state === 'dead') { stage('off'); return say(navigator.onLine ? '이 폰에서는 가이드를 쓸 수 없어요' : '인터넷에 연결하고 다시 열어 주세요'); }
+  if (ai.state !== 'ready') return stage('load');
+  if (!quick) { saved.set('learned', String(learned() + 1)); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); } // 지난번에 당겨 둔 배율은 되돌리고 새로 본다
+  S.countAt = performance.now() - (quick ? 2 * BEAT : 0); stage('count');
+}
+function end() { S.turn++; S.asking = false; S.seen = S.cur = S.next = S.glide = S.pick = S.main = null; stage('off'); card(); }
+const learned = () => +saved.get('learned', '0'), say = (msg, on = false, ms = 3500) => { S.note = { msg, on, until: performance.now() + ms }; };
+ai.change = () => { if (S.stage === 'load') begin(S.quick); };
 async function ask(full) { // 지금 화면을 AI에게 보여준다. 답이 오는 동안 움직인 만큼은 추적기가 따라간다. undefined: 그새 장면이 바뀌어 쓸모없어진 답, null: 실패
   const me = full ? ++S.turn : S.turn, ar = shape(), pick = full && S.pick ? moved(...S.pick) : null, old = S.seen?.subjects[0], was = old && S.cur?.solid && !S.cur.tr.lost && { kind: old.kind, box: movedBox(old.box) }, f = sample(), tr = full ? makeTracker(tw, th) : null, ref = full && { tr, solid: tr.start(f.g), lens: cam.lens, R: pose.on ? pose.R : null }, T0 = !full && S.cur?.solid ? S.cur.tr.T : null;
   if (full) S.next = ref; S.asking = true;
@@ -175,21 +188,36 @@ function unmoved(b, T) { // 화면이 T만큼 움직인 뒤에 본 상자 → �
 }
 function target() { const p = S.seen.plan, [x, y] = moved(p.x, p.y), T = S.cur?.solid ? S.cur.tr.T : [1, 0]; return { x, y, w: p.w * growth(), turn: Math.atan2(T[1], T[0]) }; } // 추천 틀의 지금 자리
 
-/* ---------- 배치: 물건을 어디에 두면 좋은지 ---------- */
-const moving = () => S.places.some(q => q.move);
-function ignore(list) { if (S.cur?.solid) S.cur.tr.ignore(list.filter(q => q.kind !== 'table' && q.kind !== 'room').map(q => [q.box[0] * tw - 6, q.box[1] * tw - 6, q.box[2] * tw + 6, q.box[3] * tw + 6])); } // 옮기는 물건은 추적에서 뺀다
-function arrange(zoomed) { // 지금 보이는 것들로 배치와 말을 정한다
-  const s = S.seen, p = s.plan, a = C.places(s.subjects, p.r); S.places = p.back ? [] : a.list; S.kind = moving() ? a.kind : p.kind; S.words = C.words(s.subjects, p, S.kind, S.places, zoomed); S.placeAt = S.nudgedAt = performance.now(); if (moving()) ignore([...s.subjects, ...s.rest]);
+async function analyze() { // 지금 화면을 보고 틀을 고른다
+  const r = await ask(true); if (r === undefined || S.stage !== 'count') return; if (!r) { end(); return say('화면을 읽지 못했어요. 한 번 더 눌러 주세요'); }
+  const sharp = focus.state === 'lock' && S.spot; measure(performance.now()); const b = S.main?.box;
+  if (sharp && b && !S.pick && !S.redo && !(sharp[0] > b[0] && sharp[0] < b[2] && sharp[1] > b[1] && sharp[1] < b[3]) && dull()) { S.redo = true; S.pick = sharp; return analyze(); } // 흐린 뒤쪽 물건을 골랐으면 초점이 맞은 곳을 다시 본다
+  const turn = S.turn, left = S.countAt + 3 * BEAT - performance.now(); if (left > 0) await sleep(left); if (turn !== S.turn || S.stage !== 'count') return;
+  tick(); const p = S.seen.plan, g = target(), off = Math.hypot(g.x - .5, g.y - .5 / S.seen.ar) * cam.digital, z = clamp(cam.zoom / g.w, ...cam.limits); focus.again(); S.from = S.moved ? S.from : cam.zoom;
+  if (p.back && cam.limits[0] < cam.zoom * .86) { S.wide = true; S.goal = Math.max(cam.limits[0], cam.zoom * .76); return stage('aim'); } // 화면에 꽉 찼으면 배율을 낮춘다
+  S.wide = false; S.goal = Math.abs(z / cam.zoom - 1) > .04 ? z : 0; if (p.back || p.kept || !S.goal && off < .05) enter(); else stage('aim');
 }
-function settle() { for (const q of S.places) Object.assign(q, { move: 0, way: '', to: q.now }); S.kind = S.seen.plan.kind; S.words = '지금 놓인 그대로도 괜찮아요. 수평만 맞춰 주세요.'; S.placeAt = performance.now(); } // 더 옮기지 않으면 지금 놓인 대로 받아들인다
-function refresh(r) { // 물건을 옮기는 동안 지금 자리를 따라간다. 목표 자리는 그대로 둔다
-  const T = r.T0; if (!T || S.lostAt) return; const p = S.seen.plan, all = [...r.subjects, ...r.rest].map(q => ({ ...q, box: unmoved(q.box, T) })), used = new Set(), mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], t = performance.now(); let changed = false;
-  for (const [i, q] of S.places.entries()) {
-    const [ax, ay] = mid(q.now); let near = null, best = .35; for (const o of all) if (!used.has(o) && o.kind === q.kind) { const [x, y] = mid(C.inBox(o.box, p.r)), d = Math.hypot(x - ax, y - ay); if (d < best) { best = d; near = o; } }
-    if (!near) continue; used.add(near); const now = C.inBox(near.box, p.r), [x, y] = mid(now), [u, v] = mid(q.to), left = Math.hypot(u - x, v - y); if (best > .02) { S.nudgedAt = t; if (!q.move) q.to = now; } q.now = now;
-    if (q.move) { if (left < .075) { q.move = 0; q.way = ''; q.to = now; changed = true; tick(); } } else if (i === 0 && best > .2) { focus.again(); return waitScene(); } // 주인공이 자리를 떠났다
+function press() { // 확대 단추
+  if (S.stage !== 'aim') return; if (!S.hit) { const b = $('go'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; }
+  tick(); if (S.goal) { stage('zoom'); slide(S.goal, 650); } else arrive();
+}
+function arrive() { if (!S.moved && S.seen.subjects.some(q => q.cut)) { S.moved = S.asked = true; S.countAt = -1e9; stage('count'); analyze(); } else enter(); } // 잘린 주인공을 들여놓았으면 새 화면에서 한 번 더 본다
+const frac = b => { const a = shape(); return [b[0], b[1] * a, b[2], b[3] * a]; }, middle = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+const facing = f => { const [a, b, n] = f.at, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return (n[0] - (a[0] + b[0]) / 2) / d; };
+async function enter() { // 확대까지 끝났다. 구도 선과 물건 자리를 정한다
+  const turn = S.turn, p = S.seen.plan; stage('fit'); let r = null; if (!S.cur.solid || S.cur.tr.lost || opt.kind !== 'auto') { while (S.asking && turn === S.turn) await sleep(30); r = await ask(false); if (turn !== S.turn || S.stage !== 'fit') return; } // 잘 따라왔으면 기다리지 않고 바로 보여 준다
+  const all = r ? [...r.subjects, ...r.rest] : [], used = new Set(), lost = S.cur.solid && S.cur.tr.lost; let list = S.seen.subjects.map(q => { // 틀을 고를 때 본 주인공들을 지금 화면에서 다시 찾는다
+    const box = movedBox(q.box), [x, y] = middle(box); let near = null, best = lost ? 9 : .3; for (const o of all) if (!used.has(o) && o.kind === q.kind) { const [u, v] = middle(o.box), d = Math.hypot(u - x, v - y); if (d < best) { best = d; near = o; } }
+    if (near) { used.add(near); return { ...q, box: near.box, face: near.face }; } return lost || box[2] < .1 || box[0] > .9 || box[3] < .1 || box[1] > 1 / shape() - .1 ? null : { ...q, box, face: q.face && { box: movedBox(q.face.box), at: q.face.at.map(k => moved(...k)) } };
+  }).filter(Boolean); if (!list.length && r) list = r.subjects;
+  const inside = b => frac(b).map(v => clamp(v, 0, 1)); S.lay = C.compose(list.map(q => ({ name: q.name, kind: q.kind, many: q.many, box: inside(q.box), face: q.face && { box: frac(q.face.box), eye: (q.face.at[0][1] + q.face.at[1][1]) / 2 * shape(), turn: facing(q.face) } })), p, { force: opt.kind === 'auto' ? null : opt.kind, zoomed: cam.zoom / S.from });
+  for (const [i, q] of S.lay.items.entries()) q.raw = S.cur.solid && !lost ? unmoved(list[i].box, S.cur.tr.T) : null; S.layAt = S.nudgedAt = performance.now(); S.gapWas = 9; tick();
+}
+function follow(r) { // 물건들이 지금 어디 있는지
+  const all = [...r.subjects, ...r.rest], used = new Set(); for (const q of S.lay.items) {
+    const [x, y] = middle(q.now); let near = null, best = .34; for (const o of all) if (!used.has(o) && o.kind === q.kind) { const [u, v] = middle(frac(o.box)), d = Math.hypot(u - x, v - y); if (d < best) { best = d; near = o; } }
+    if (near) { used.add(near); q.now = frac(near.box).map(v => clamp(v, 0, 1)); q.raw = r.T0 && !S.cur.tr.lost ? unmoved(near.box, r.T0) : null; }
   }
-  if (changed) { S.placeAt = t; S.words = C.words(S.seen.subjects, p, S.kind, S.places, 1); } if (moving()) ignore(all);
 }
 function card(title = '', text = '') { const c = $('card'), a = $('cardName'), b = $('cardText'); if (a.textContent !== title) a.textContent = title; if (b.textContent !== text) b.textContent = text; a.hidden = !title; c.classList.toggle('on', !!text); }
 
@@ -205,7 +233,7 @@ let gapF = 200, atF = 0, costF = 10;
 function checkFocus(t) {
   const k = cam.digital, list = spots().slice(0, costF > 45 ? 2 : costF > 22 ? 3 : 5), t0 = performance.now(), m = probe(video, video.videoWidth, video.videoHeight, list.map(toVideo), !!S.main?.face), was = focus.state; atF = t; costF += (performance.now() - t0 - costF) * .3; gapF = clamp(costF * 9, 170, 420); if (!m) return;
   const now = focus.feed(m, t, still() && !S.glide, shot?.mean < 45); S.spot = S.main ? list[0] : list[m.i];
-  if (now === 'lock' && was !== 'lock' && (!['aim', 'fit'].includes(S.stage) || S.blurAt)) { const b = S.main?.face?.box ?? S.main?.box, s = b ? clamp(Math.max(b[2] - b[0], b[3] - b[1]) * (S.main.face ? 1.15 : .5), .14, .42) : .2; square(S.spot, s, true); if (S.stage !== 'off') tick(); }
+  if (now === 'lock' && was !== 'lock' && (['off', 'count'].includes(S.stage) || S.blurAt)) { const b = S.main?.face?.box ?? S.main?.box, s = b ? clamp(Math.max(b[2] - b[0], b[3] - b[1]) * (S.main.face ? 1.15 : .5), .14, .42) : .2; square(S.spot, s, true); if (S.stage !== 'off') tick(); }
 }
 function square(at, size, on) { S.sq = { at, size, on, t: performance.now() }; }
 
@@ -228,44 +256,35 @@ function advice(t) { // 반 초 넘게 이어진 문제만, 한 장면에서 5�
 }
 
 /* ---------- 매 순간의 판단 ---------- */
-const learned = () => +saved.get('learned', '0');
+let told0 = '', toldAt0 = 0; const steady = (msg, t) => { if (msg !== told0 && t - toldAt0 > 800) { told0 = msg; toldAt0 = t; } return told0; }; // 지시가 깜빡깜빡 바뀌지 않게
 function think(t) {
-  let text = '', on = false; S.ready = false;
-  if (S.stage === 'load') text = ai.part < .99 ? `구도 추천 준비 중 ${Math.round(ai.part * 100)}%` : '구도 추천 준비 중';
+  let text = '', on = false, name = '', tell = ''; S.ready = false;
+  if (S.stage === 'off') { if (focus.state === 'far') text = blurry(); else if (learned() < 2 && !S.busy) text = '가이드를 누르면 구도를 잡아 드려요'; }
+  else if (S.stage === 'load') text = ai.part < .99 ? `가이드 준비 중 ${Math.round(ai.part * 100)}%` : '가이드 준비 중';
   else if (S.stage === 'find') [text, on] = findLight();
-  else if (S.stage === 'look') { // 초점이 맞고 화면이 멈춰야 구도를 본다
-    S.calm = S.got ? still() ? S.calm + 1 : 0 : S.calm; const slow = t - S.waitAt; // 초점이 맞기를 기다리되, 폰이 애매하다고 해도 1.4초 넘게는 막지 않는다
-    if ((focus.ok || slow > 1400) && !S.glide && !S.asking && (S.calm >= 3 || slow > 2600)) { stage('ask'); ask(true).then(r => { if (r === undefined || S.stage !== 'ask') return; if (!r) return waitScene(); const sharp = focus.state === 'lock' && S.spot; measure(performance.now()); const b = S.main?.box; if (sharp && b && !S.pick && !S.redo && !(sharp[0] > b[0] && sharp[0] < b[2] && sharp[1] > b[1] && sharp[1] < b[3]) && dull()) { waitScene(true); S.redo = true; S.pick = sharp; return; } focus.again(); stage('aim'); }); }
-    else if (S.asking && slow > 500) text = '구도 보는 중'; else if (S.calm === 0 && slow > 1500) text = '잠깐 멈춰 보세요';
-  }
-  let name = '', tell = '';
-  if (S.stage === 'aim' || S.stage === 'fit') {
-    if (S.cur.solid && S.cur.tr.lost) { S.lostR ??= pose.on && pose.R; } else S.lostR = null; // 무늬가 없어 놓쳐도 폰이 그대로면 그대로 믿는다
-    if (S.cur.solid && S.cur.tr.lost && !(S.lostR && apart(S.lostR, pose.R) < .05)) { S.lostAt ||= t; if (t - S.lostAt > 450) { S.pick = null; focus.again(); waitScene(true); card(); return hint(''); } } else S.lostAt = 0;
-    if (!S.asking && !S.glide && t - S.seenAt > (moving() ? 220 : 1300) && (still() || moving())) ask(false).then(r => {
-      if (!r || !['aim', 'fit'].includes(S.stage)) return; if (S.stage === 'fit' && S.places.length) return refresh(r);
-      const a = S.main, b = a && r.subjects[0]; if (b && a.kind === b.kind && !a.many && Math.hypot((a.box[0] + a.box[2] - b.box[0] - b.box[2]) / 2, (a.box[1] + a.box[3] - b.box[1] - b.box[3]) / 2) > .13) { focus.again(); waitScene(); } }); // 주인공이 자리를 옮겼으면 다시 잡는다
-    if (!['aim', 'fit'].includes(S.stage)) { card(); return hint(''); }
-    const p = S.seen.plan, g = target(), ar = S.seen.ar, k = cam.digital, off = Math.hypot(g.x - .5, g.y - .5 / ar) * k, wide = g.w * k;
-    const hazy = !focus.ok && (focus.r == null || focus.r < .4); if (hazy) S.blurAt ||= t; else S.blurAt = 0; const dim = S.dim = S.blurAt ? t - S.blurAt : 0; S.clear = dim < 500 || dim > 2600; // 정말 흐릴 때만 틀을 흐리게 하고 잠깐 멈춘다. 계속 그러면 말만 하고 진행한다
+  else if (S.stage === 'count') { // 셋을 세는 동안 초점이 맞고 손이 멈춘다. 1에서 본다
+    const e = t - S.countAt, n = 3 - Math.floor(e / BEAT), c = $('count'), good = focus.ok && still(); c.hidden = n < 1 || n > 3 || S.quick; if (!c.hidden && c.textContent !== String(n)) { c.textContent = n; c.style.animation = 'none'; void c.offsetWidth; c.style.animation = ''; }
+    if (!S.asked && n < 2 && !S.glide && (good || e > 2 * BEAT + 1200)) { S.asked = true; analyze(); } if (!S.asked && n < 1) text = focus.ok ? '가만히 들고 계세요' : '초점 맞추는 중';
+  } else { // 틀을 고른 뒤
+    if (S.cur.solid && S.cur.tr.lost) { S.lostR ??= pose.on && pose.R; } else S.lostR = null; const lost = S.cur.solid && S.cur.tr.lost && !(S.lostR && apart(S.lostR, pose.R) < .05); // 무늬가 없어 놓쳐도 폰이 그대로면 그대로 믿는다
+    const hazy = !focus.ok && (focus.r == null || focus.r < .4); if (hazy) S.blurAt ||= t; else S.blurAt = 0; const dim = S.dim = S.blurAt ? t - S.blurAt : 0;
     if (S.stage === 'aim') {
-      if (S.clear && !S.lostAt && (p.kept || off < .05)) {
-        S.hold ||= t; if (t - S.hold > (p.kept ? 30 : 180)) { if (!S.moved && S.seen.subjects.some(q => q.cut)) { waitScene(); S.moved = true; } else { const z = reach(cam.zoom / g.w), q = z / cam.zoom, go = q > 1.015 && S.rule !== 'view' || q < .985; stage('fit'); if (go) slide(z); arrange(go ? q : 1); tick(); } } // 잘린 주인공을 들여놓은 뒤에는 새 화면에서 다시 잡는다(한 장면에 한 번만)
-      } else S.hold = 0;
-      if (S.stage === 'aim' && !p.kept && !text) text = '노란 십자를 가운데로 맞추세요';
-    } else {
-      if (moving() && t - S.nudgedAt > 6000) settle();
-      if (p.back) { if (S.cur.solid && growth() < .92) { focus.again(); waitScene(); } else if (t - S.placeAt > 5000) { p.back = false; S.words = '꽉 채워 찍는 것도 좋아요.'; } } // 물러나면 새로 보고, 안 물러나면 지금 그대로 받아들인다
-      const hit = S.clear && !S.lostAt && !S.glide && (!S.cur.solid || off < .09) && wide < 1.16 && !p.back && !moving(); if (hit !== S.matched) { S.matched = hit; S.hold = t; if (hit) { S.goodAt = t; tick(); } }
-      S.ready = hit && dim < 500 && still() && t - S.placeAt > 400 && !(S.task && S.checks.angle?.issue === 'angle'); if (S.ready && t - S.goodAt < 1900) { text = '지금 찍으세요'; on = true; }
-      if (S.ready && opt.auto && t - S.hold > 500 && !S.busy && !S.arming && !S.note && !S.auto) { S.auto = true; shoot(); } if (!hit) S.auto = false;
-      name = p.back ? '' : S.kind === 'thirds' && !S.seen.subjects.length ? '삼분할 구도' : C.KINDS[S.kind]; tell = S.words;
-      if (off > .16 && !S.glide && still() && t - S.placeAt > 1300) { focus.again(); waitScene(); } // 다른 곳을 보고 멈췄으면 새로 추천
+      if (lost) { S.lostAt ||= t; if (t - S.lostAt > 700) { begin(true); return hint(''); } } else S.lostAt = 0; const g = target(), off = S.wide ? 0 : Math.hypot(g.x - .5, g.y - .5 / S.seen.ar) * cam.digital, was = S.hit; S.hit = !S.lostAt && off < (was ? .075 : .045); if (S.hit !== was) { S.hitAt = t; if (S.hit) tick(); }
+      const word = S.goal < cam.zoom ? '축소' : '확대'; text = S.hit ? S.goal ? S.wide ? `화면에 꽉 찼어요. ${word} 단추를 누르세요` : `맞았어요. ${word} 단추를 누르세요` : '맞았어요' : '초록 점을 가운데 원에 맞추세요';
+      $('go').classList.toggle('hit', S.hit); const b = `${(S.goal || cam.zoom).toFixed(1)}×`; if ($('goText').textContent !== b) $('goText').textContent = b; $('goZoom').hidden = !S.goal; if (S.hit && t - S.hitAt > (S.goal ? 700 : 350) && (!S.goal || opt.auto)) press();
+    } else if (S.stage === 'zoom') { text = S.goal < S.from ? '축소 중' : '확대 중'; if (!S.glide) { arrive(); text = ''; } }
+    else if (S.lay) {
+      const l = S.lay, live2 = S.cur.solid && !S.cur.tr.lost; if (!S.asking && !S.hush && t - S.seenAt > (l.items.length ? 330 : 1500)) ask(false).then(r => r && S.stage === 'fit' && S.lay && follow(r));
+      for (const q of l.items) { if (q.raw && live2) q.now = frac(movedBox(q.raw)); const ok = C.seated(q); if (ok !== q.ok) { q.ok = ok; if (ok) { S.nudgedAt = t; tick(); } } }
+      const bad = l.items.filter(q => !q.ok), gap = bad.reduce((a, q) => { const [x, y] = middle(q.now), [u, v] = middle(q.to); return a + Math.hypot(u - x, v - y); }, 0); if (gap < S.gapWas - .03) { S.gapWas = gap; S.nudgedAt = t; }
+      if (bad.length && t - S.nudgedAt > 9000) { for (const q of l.items) q.to = q.now; l.text = '이대로도 좋아요. 수평만 맞춰 주세요.'; } // 더 옮기지 않으면 지금 자리를 받아들인다
+      const roll2 = pose.on && pose.down < 60 ? Math.abs(posture().roll) : 0, tilted = !l.items.length && roll2 > 2.5 && roll2 < 20, hit = !bad.length && !tilted; if (hit !== S.matched) { S.matched = hit; S.hitAt = t; }
+      S.ready = hit && dim < 500 && still() && !(S.task && S.checks.angle?.issue === 'angle'); name = C.KINDS[l.kind]; tell = l.text; const tip = advice(t);
+      if (dim > 700) text = blurry(); else if (S.ready) { text = '좋아요. 지금 찍으세요'; on = true; } else if (hit) text = S.task && S.checks.angle?.issue === 'angle' ? S.checks.angle.tip : '그대로 멈추세요'; else { const [msg, who] = tilted ? ['수평을 맞추세요', -1] : C.steer(l); text = steady(msg, t); l.push = text === msg ? who : l.push ?? -1; } if (hit) l.push = -1;
+      if (tip && hit) tell += ` ${tip}.`; if (S.ready && opt.auto && t - S.hitAt > 700 && !S.busy && !S.arming && !S.note && !S.auto) { S.auto = true; shoot(); }
     }
-    if (dim > 700) text = blurry(); else if (!on && S.stage === 'fit') text = advice(t) || (wide > 1.16 || p.back ? '한 걸음 뒤로' : '');
-    if (S.stage === 'look') { name = tell = ''; text = ''; on = false; }
-  } else if (focus.state === 'far' && S.stage === 'off') text = blurry();
-  card(name, S.note || S.arming ? '' : tell);
+  }
+  card(name, S.note || S.arming || !opt.tell ? '' : tell); const busy = S.stage === 'count' && (S.asked || !S.quick) || S.stage === 'fit' && !S.lay; $('busy').classList.toggle('on', busy);
   if (S.note) { if (t < S.note.until) { text = S.note.msg; on = S.note.on; } else S.note = null; }
   $('shutter').classList.toggle('on', S.ready); if (!S.arming) hint(text, on);
 }
@@ -285,56 +304,39 @@ function findLight() {
 let VW = 0, VH = 0, FW = 0, FH = 0; // F: 실제 화면, V: 바로 세운 화면
 new ResizeObserver(() => { const d = Math.min(3, devicePixelRatio || 1); FW = VW = finder.clientWidth; FH = VH = finder.clientHeight; over.width = Math.round(FW * d); over.height = Math.round(FH * d); pen.setTransform(d, 0, 0, d, 0, 0); if (app.dataset.page === 'cam') looks(); }).observe(finder);
 const lerp = (a, b, k) => a + (b - a) * k;
-function stroke(color, w, path, alpha = 1) { pen.save(); pen.globalAlpha *= alpha; pen.lineCap = 'butt'; pen.shadowColor = 'rgba(0,0,0,.55)'; pen.shadowBlur = 3; pen.strokeStyle = color; pen.lineWidth = w; pen.beginPath(); path(); pen.stroke(); pen.restore(); }
+function stroke(color, w, path, alpha = 1, soft = false) { pen.save(); pen.globalAlpha *= alpha; pen.lineCap = soft ? 'round' : 'butt'; pen.lineJoin = soft ? 'round' : 'miter'; pen.shadowColor = 'rgba(0,0,0,.55)'; pen.shadowBlur = 3; pen.strokeStyle = color; pen.lineWidth = w; pen.beginPath(); path(); pen.stroke(); pen.restore(); }
 const cross = (x, y, r, a = 0) => { const c = Math.cos(a) * r, s = Math.sin(a) * r; pen.moveTo(x - c, y - s); pen.lineTo(x + c, y + s); pen.moveTo(x + s, y - c); pen.lineTo(x - s, y + c); };
 function draw(t) {
   pen.clearRect(0, 0, FW, FH); pen.save();
   if (S.spin) { [VW, VH] = [FH, FW]; pen.translate(FW / 2, FH / 2); pen.rotate(-S.spin * Math.PI / 180); pen.translate(-VW / 2, -VH / 2); } else [VW, VH] = [FW, FH];
-  if (opt.grid || S.task?.lesson?.grid) stroke('rgba(255,255,255,.5)', 1, () => { for (const k of [1 / 3, 2 / 3]) { pen.moveTo(VW * k, 0); pen.lineTo(VW * k, VH); pen.moveTo(0, VH * k); pen.lineTo(VW, VH * k); } });
-  if (S.stage === 'find') ring(); else { pen.save(); frame(); pen.restore(); level(); spotlight(t); }
-  pen.restore(); const says = $('says'), way = `${VW}x${VH}x${S.spin}`; if (says.dataset.way !== way) { says.dataset.way = way; Object.assign(says.style, { width: VW + 'px', height: VH + 'px', transform: `translate(-50%,-50%) rotate(${-S.spin}deg)` }); app.style.setProperty('--turn', `${-S.spin}deg`); finder.classList.toggle('side', !!S.spin); }
+  if (opt.grid || S.task?.lesson?.grid) stroke('rgba(255,255,255,.36)', .75, () => { for (const k of [1 / 3, 2 / 3]) { pen.moveTo(VW * k, 0); pen.lineTo(VW * k, VH); pen.moveTo(0, VH * k); pen.lineTo(VW, VH * k); } });
+  if (S.stage === 'find') ring(); else { pen.save(); if (S.stage === 'aim' || S.stage === 'zoom') brackets(); else if (S.stage === 'fit') layout(); else if (S.stage === 'off' && opt.kind !== 'auto') lines(opt.kind, {}, .85); pen.restore(); if (opt.level && S.stage !== 'aim' && S.stage !== 'zoom') level(); spotlight(t); }
+  pen.restore(); const says = $('says'), way = `${VW}x${VH}x${S.spin}`; if (says.dataset.way !== way) { says.dataset.way = way; Object.assign(says.style, { width: VW + 'px', height: VH + 'px', transform: `translate(-50%,-50%) rotate(${-S.spin}deg)` }); app.style.setProperty('--turn', `${-S.spin}deg`); app.classList.toggle('side', !!S.spin); }
 }
-function frame() { // 추천 틀과 배치. 이 안이 사진이 된다
-  const p = S.seen?.plan, want = p && S.cur && ['aim', 'fit'].includes(S.stage) && !S.lostAt ? (S.dim ?? 0) < 300 ? 1 : .35 : 0; S.show = want ? S.show + (want - S.show) * .16 : 0; if (!want) return; pen.globalAlpha = S.show; // 또렷하면 진하게, 흐리면 옅게
- 
-  const g = target(), ar = shape(), k = cam.digital, cx = VW / 2, cy = VH / 2, X = ((g.x - .5) * k + .5) * VW, Y = ((g.y - .5 / ar) * k + .5 / ar) * VW, w = g.w * k * VW, h = w / ar, whole = w > VW * .985, color = S.matched ? ON : WHITE, c = Math.cos(g.turn), n = Math.sin(g.turn);
-  const P = (x, y) => { const u = (x - .5) * w, v = (y - .5) * h; return [X + c * u - n * v, Y + n * u + c * v]; }, box = b => { for (const [i, q] of [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].entries()) i ? pen.lineTo(...P(...q)) : pen.moveTo(...P(...q)); pen.closePath(); };
-  if (!whole) { pen.beginPath(); pen.rect(-2, -2, VW + 4, VH + 4); box([0, 0, 1, 1]); pen.fillStyle = 'rgba(0,0,0,.32)'; pen.fill('evenodd'); stroke(color, 1.25, () => box([0, 0, 1, 1])); }
-  const F = S.stage === 'fit' && w > VW * .9 ? (x, y) => [x * VW, y * VH] : P, G = (x, y, u, v) => { pen.moveTo(...F(x, y)); pen.lineTo(...F(u, v)); }; // 맞춘 뒤의 구도 선은 화면에 고정한다
-  const kind = S.stage === 'fit' ? S.kind : p.kind, eye = p.eye, faint = S.stage === 'aim' ? .4 : S.ready ? .5 : .75;
-  stroke(WHITE, kind === 'thirds' ? .9 : 1.5, () => { // 구도 선
-    if (p.back) return;
-    if (kind === 'thirds') { for (const t of [1 / 3, 2 / 3]) { G(t, 0, t, 1); if (!eye) G(0, t, 1, t); } if (eye) G(0, eye, 1, eye); } else if (kind === 'symmetry') G(.5, 0, .5, 1); else if (kind === 'center') { G(.5, 0, .5, 1); G(0, eye ?? .5, 1, eye ?? .5); }
-    else if (kind === 'diagonal_down') G(0, 0, 1, 1); else if (kind === 'diagonal_up') G(0, 1, 1, 0);
-    else if (kind === 'triangle') { const t = S.places.length ? S.places.reduce((a, b) => b.to[1] < a.to[1] ? b : a).to : null, x = t ? (t[0] + t[2]) / 2 : .5, y = clamp((t?.[1] ?? .16) - .02, .03, .4); pen.moveTo(...P(x, y)); pen.lineTo(...F(1, 1)); pen.lineTo(...F(0, 1)); pen.closePath(); }
-  }, faint);
-  if (S.stage === 'aim') { // 가운데 십자와 맞출 십자
-    const m = 24, inside = X > m && Y > m && X < VW - m && Y < VH - m; stroke(WHITE, 1.4, () => cross(cx, cy, 13));
-    if (inside) stroke(ON, 2, () => cross(X, Y, 17, g.turn)); else { const q = Math.min((cx - m) / Math.abs(X - cx || 1e-6), (cy - m) / Math.abs(Y - cy || 1e-6)); pen.save(); pen.translate(cx + (X - cx) * q, cy + (Y - cy) * q); pen.rotate(Math.atan2(Y - cy, X - cx)); stroke(ON, 2.4, () => { pen.moveTo(-6, -10); pen.lineTo(5, 0); pen.lineTo(-6, 10); }); pen.restore(); }
-    return;
-  }
-  const beat = .5 + .5 * Math.sin(performance.now() / 330);
-  for (const q of S.places) { // 어디에 두면 좋은지
-    const t = q.to, tw = t[2] - t[0], th = t[3] - t[1]; if (Math.max(tw, th) > .9 || S.main?.kind === 'person') continue;
-    pen.save(); if (q.move) pen.setLineDash([7, 5]); stroke(ON, q.move ? 2 : 1.4, () => { const r = Math.min(9, tw * w * .2), [x, y] = [t[0], t[1]]; round(P, t, r / w, r / h); }); pen.restore();
-    pen.font = '600 12px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; const tw2 = pen.measureText(q.name).width + 12, [x, y] = P(t[0], t[1]), small = th * h < 96, bx = clamp(x + (small ? 0 : 6), 4, VW - tw2 - 4), by = Math.max(4, small ? y - 25 : y + 6);
-    pen.fillStyle = ON; pen.beginPath(); pen.roundRect ? pen.roundRect(bx, by, tw2, 20, 6) : pen.rect(bx, by, tw2, 20); pen.fill(); pen.fillStyle = '#000'; pen.textBaseline = 'middle'; pen.fillText(q.name, bx + 6, by + 10.5);
-    if (q.move) { const a = P((q.now[0] + q.now[2]) / 2, (q.now[1] + q.now[3]) / 2), e = P((t[0] + t[2]) / 2, (t[1] + t[3]) / 2), d = Math.hypot(e[0] - a[0], e[1] - a[1]); if (d > 22) { const u = (e[0] - a[0]) / d, v = (e[1] - a[1]) / d; pen.save(); pen.lineCap = 'round'; pen.lineJoin = 'round'; stroke(WHITE, 2.6, () => { pen.moveTo(a[0] + u * 4 * beat, a[1] + v * 4 * beat); pen.lineTo(...e); pen.moveTo(e[0] - u * 10 - v * 6, e[1] - v * 10 + u * 6); pen.lineTo(...e); pen.lineTo(e[0] - u * 10 + v * 6, e[1] - v * 10 - u * 6); }); pen.restore(); } }
-  }
-  if (S.ready && whole) stroke(ON, 2.5, () => pen.rect(1.2, 1.2, VW - 2.4, VH - 2.4));
+function brackets() { // 추천 틀의 네 귀퉁이와, 가운데 원에 넣을 초록 점
+  if (S.lostAt) return; const g = target(), ar = shape(), k = cam.digital, cx = VW / 2, cy = VH / 2, X = ((g.x - .5) * k + .5) * VW, Y = ((g.y - .5 / ar) * k + .5 / ar) * VW, w = g.w * k * VW, h = w / ar, c = Math.cos(g.turn), n = Math.sin(g.turn), P = (u, v) => [X + c * u - n * v, Y + n * u + c * v];
+  if (!S.wide) stroke(FRAME, 3.5, () => { const m = Math.min(w, h) * .17, r = 7; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const u = i * w / 2, v = j * h / 2; pen.moveTo(...P(u, v - j * m)); pen.lineTo(...P(u, v - j * r)); pen.quadraticCurveTo(...P(u, v), ...P(u - i * r, v)); pen.lineTo(...P(u - i * m, v)); } }, 1, true);
+  if (S.stage === 'zoom') return; if (S.hit) return stroke(FRAME, 3.5, () => { pen.moveTo(cx - 9, cy + 1); pen.lineTo(cx - 2.5, cy + 7.5); pen.lineTo(cx + 10, cy - 7); }, 1, true);
+  stroke(WHITE, 2.2, () => pen.arc(cx, cy, 12, 0, 7)); const m = 20, inside = X > m && Y > m && X < VW - m && Y < VH - m; if (inside) { pen.fillStyle = FRAME; pen.shadowColor = 'rgba(0,0,0,.5)'; pen.shadowBlur = 4; pen.beginPath(); pen.arc(X, Y, 6.5, 0, 7); pen.fill(); }
+  else { const q = Math.min((cx - m) / Math.abs(X - cx || 1e-6), (cy - m) / Math.abs(Y - cy || 1e-6)); pen.save(); pen.translate(cx + (X - cx) * q, cy + (Y - cy) * q); pen.rotate(Math.atan2(Y - cy, X - cx)); stroke(FRAME, 3.5, () => { pen.moveTo(-6, -10); pen.lineTo(5, 0); pen.lineTo(-6, 10); }, 1, true); pen.restore(); }
 }
-function round(P, b, rx, ry) { // 모서리가 둥근 상자
-  const [x1, y1, x2, y2] = b, at = [[x1 + rx, y1], [x2 - rx, y1], [x2, y1], [x2, y1 + ry], [x2, y2 - ry], [x2, y2], [x2 - rx, y2], [x1 + rx, y2], [x1, y2], [x1, y2 - ry], [x1, y1 + ry], [x1, y1]].map(q => P(...q));
-  pen.moveTo(...at[0]); pen.lineTo(...at[1]); pen.quadraticCurveTo(...at[2], ...at[3]); pen.lineTo(...at[4]); pen.quadraticCurveTo(...at[5], ...at[6]); pen.lineTo(...at[7]); pen.quadraticCurveTo(...at[8], ...at[9]); pen.lineTo(...at[10]); pen.quadraticCurveTo(...at[11], ...at[0]); pen.closePath();
+function lines(kind, at, alpha = 1) { stroke(LINE, 2, () => { for (const l of C.linesOf(kind, at)) l.forEach(([x, y], i) => i ? pen.lineTo(x * VW, y * VH) : pen.moveTo(x * VW, y * VH)); }, alpha, true); }
+function layout() { // 구도 선과 물건 자리. 화면에 고정돼 있어서 폰이나 물건을 움직여 맞춘다
+  const l = S.lay; if (!l) return; const age = clamp((performance.now() - S.layAt) / 260, 0, 1); pen.globalAlpha = age; if (opt.line) lines(l.kind, l.at); if (!opt.box) return;
+  for (const q of l.items) {
+    const b = q.to, w = (b[2] - b[0]) * VW, h = (b[3] - b[1]) * VH, x = b[0] * VW, y = b[1] * VH; pen.save(); if (!q.ok) pen.setLineDash([9, 6]); stroke(ON, 2.4, () => { const r = Math.min(10, w * .2, h * .2); pen.roundRect ? pen.roundRect(x, y, w, h, r) : pen.rect(x, y, w, h); }); pen.restore();
+    pen.font = '600 13px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; const tw2 = pen.measureText(q.name).width + 14, small = h < 70 || w < tw2 + 12, bx = clamp(small ? x : x + 6, 4, VW - tw2 - 4), by = clamp(small ? y - 27 : y + 6, 4, VH - 28); pen.fillStyle = ON; pen.beginPath(); pen.roundRect ? pen.roundRect(bx, by, tw2, 22, 6) : pen.rect(bx, by, tw2, 22); pen.fill(); pen.fillStyle = '#000'; pen.textBaseline = 'middle'; pen.fillText(q.name, bx + 7, by + 11.5);
+    if (l.items[l.push] === q) { const [u, v] = middle(q.now), ax = u * VW, ay = v * VH, ex = x + w / 2, ey = y + h / 2, d = Math.hypot(ex - ax, ey - ay); if (d > 30) { const i = (ex - ax) / d, j = (ey - ay) / d; stroke(WHITE, 2.4, () => { pen.moveTo(ax, ay); pen.lineTo(ex, ey); pen.moveTo(ex - i * 10 - j * 6, ey - j * 10 + i * 6); pen.lineTo(ex, ey); pen.lineTo(ex - i * 10 + j * 6, ey - j * 10 - i * 6); }, .9, true); } }
+  }
 }
 function level() { // 수평. 기울었을 때만 보이고, 맞으면 노랗게 바뀌었다가 사라진다
   if (!pose.on) return; const cx = VW / 2, cy = VH / 2;
   if (pose.down > 70) { // 바로 위에서 볼 때는 십자 두 개
-    const r = (pose.roll - S.spin) * Math.PI / 180, d = Math.min(1, (90 - pose.down) / 20) * 80, ok = 90 - pose.down < 2.5; if (S.stage === 'aim') return; stroke(ok ? ON : WHITE, 1.25, () => cross(cx, cy, 13)); if (!ok) stroke(ON, 1.5, () => cross(cx + Math.sin(r) * d, cy + Math.cos(r) * d, 13)); return;
+    const r = (pose.roll - S.spin) * Math.PI / 180, d = Math.min(1, (90 - pose.down) / 20) * 80, ok = 90 - pose.down < 2.5; stroke(ok ? ON : WHITE, 1.25, () => cross(cx, cy, 13)); if (!ok) stroke(ON, 1.5, () => cross(cx + Math.sin(r) * d, cy + Math.cos(r) * d, 13)); return;
   }
   const r = posture().roll, lean = Math.abs(r); if (lean > 11 || Math.abs(pose.down) > 60) { S.flatAt = 0; return; }
-  const ok = lean <= .8, now = performance.now(); if (ok) S.flatAt ||= now; else if (lean > 1.4) S.flatAt = 0; const a = S.flatAt ? 1 - clamp((now - S.flatAt - 500) / 400, 0, 1) : clamp((lean - .8) / .8, 0, 1); if (a <= 0 || S.stage === 'aim') return;
-  pen.save(); pen.translate(cx, cy); stroke(S.flatAt ? ON : WHITE, 1.25, () => { pen.moveTo(-92, 0); pen.lineTo(-62, 0); pen.moveTo(62, 0); pen.lineTo(92, 0); }, a * .9); pen.rotate(S.flatAt ? 0 : -r * Math.PI / 180); stroke(S.flatAt ? ON : WHITE, 1.25, () => { pen.moveTo(-54, 0); pen.lineTo(54, 0); }, a); pen.restore();
+  const ok = lean <= .8, now = performance.now(); if (ok) S.flatAt ||= now; else if (lean > 1.4) S.flatAt = 0; const a = S.flatAt ? 1 - clamp((now - S.flatAt - 500) / 400, 0, 1) : clamp((lean - .8) / .8, 0, 1); if (a <= 0) return;
+  pen.save(); pen.translate(cx, cy); stroke(S.flatAt ? FRAME : WHITE, 1.25, () => { pen.moveTo(-92, 0); pen.lineTo(-62, 0); pen.moveTo(62, 0); pen.lineTo(92, 0); }, a * .9); pen.rotate(S.flatAt ? 0 : -r * Math.PI / 180); stroke(S.flatAt ? FRAME : WHITE, 1.25, () => { pen.moveTo(-54, 0); pen.lineTo(54, 0); }, a); pen.restore();
 }
 function spotlight(t) { // 초점 네모: 찾는 동안 하얗게 숨 쉬고, 맞으면 노랗게 조여졌다가 사라진다
   const k = cam.digital, a = .5 / shape(), P = ([x, y]) => [((x - .5) * k + .5) * VW, ((y - a) * k + a) * VW], box = (x, y, s, color, alpha) => stroke(color, 1.25, () => { const h = s / 2, n = s * .09; pen.rect(x - h, y - h, s, s); for (const [u, v] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { pen.moveTo(x + u * h, y + v * h); pen.lineTo(x + u * (h - n), y + v * (h - n)); } }, alpha);
@@ -349,15 +351,14 @@ function ring() { // 빛 찾기: 방향마다 잰 빛
 }
 function loop(t) {
   requestAnimationFrame(loop); if (app.dataset.page !== 'cam' || S.busy || !cam.on) return;
-  watchSpin(); if (S.glide) { const k = clamp((t - S.glide.at) / 380, 0, 1); setZoom(S.glide.from * (S.glide.to / S.glide.from) ** (1 - (1 - k) ** 3)); if (k === 1) { const g = S.glide.g; S.glide = null; S.check = g ? { g, at: t + 250 } : null; } }
-  if (S.check && t > S.check.at) { const g = S.check.g; S.check = null; if (S.cur?.solid && !S.cur.tr.lost && !S.glide && ['aim', 'fit'].includes(S.stage) && Math.abs(Math.log(growth() / cam.lens / g)) > .14) waitScene(true); } // 당기는 동안 추적이 어긋났으면 다시 본다
+  watchSpin(); if (S.glide) { const k = clamp((t - S.glide.at) / S.glide.ms, 0, 1); setZoom(S.glide.from * (S.glide.to / S.glide.from) ** (1 - (1 - k) ** 3)); if (k === 1) S.glide = null; }
   S.got = false;
   if (video.videoWidth && (cam.fresh || !video.requestVideoFrameCallback)) {
     cam.fresh = false; if (cost > 11 && (odd = !odd)) return draw(t); S.got = true; const f = sample(); // 조금 버거운 폰이면 두 장에 한 장만 본다
     if (live.on) { const d = Math.min(2, devicePixelRatio || 1); live.draw(video, view(), Math.round(FW * d), Math.round(FH * d)); }
-    const sure = S.stage === 'fit' && S.cur?.solid && S.cur.tr.plain && moving() && pose.on; if (sure) { S.holdR ??= pose.R; const h = apart(S.holdR, pose.R) < .03; S.cur.tr.hold = h; if (!h) S.holdR = pose.R; } else { S.holdR = null; if (S.cur?.solid) S.cur.tr.hold = false; }
+    if (S.stage === 'fit' && S.lay?.items.length && S.cur?.solid && !S.sunk) { S.sunk = true; S.cur.tr.ignore(S.lay.items.filter(q => q.raw).map(q => [q.raw[0] * tw - 6, q.raw[1] * tw - 6, q.raw[2] * tw + 6, q.raw[3] * tw + 6])); } if (S.stage !== 'fit') S.sunk = false; // 옮길 수 있는 물건은 추적에서 뺀다
     for (const r of [S.cur, S.next]) if (r?.solid) { r.tr.spin = r.R && pose.on ? twist(r.R, pose.R) : null; r.tr.step(f.g, cam.lens / r.lens); }
-    if (S.seen && guiding() && S.stage !== 'find' && t - (S.at ?? 0) > 160) measure(t);
+    if (S.seen && guiding() && t - (S.at ?? 0) > 160) measure(t);
     if (t - atF > gapF) checkFocus(t);
   }
   think(t); speak(t); draw(t);
@@ -376,8 +377,8 @@ async function shoot() {
   S.arming = true; const c = $('count');
   if (opt.timer) { c.hidden = false; for (let i = opt.timer * 10; i > 0 && S.arming; i--) { c.textContent = Math.ceil(i / 10); await sleep(100); } c.hidden = true; if (!S.arming) return; }
   if (focus.state === 'seek' && focus.r < .4) { for (let i = 0; i < 10 && focus.state === 'seek' && S.arming; i++) await sleep(50); if (!S.arming) return; } // 정말 흐릴 때만 잠깐(0.5초) 기다렸다 찍는다
-  S.arming = false; if (S.busy || app.dataset.page !== 'cam') return; S.busy = true; const f = sample(), p = S.seen?.plan, fit = p && S.stage === 'fit' && !S.lostAt ? target() : null, was = S.main;
-  const at = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: cam.digital, zoom: cam.zoom, pose: posture(), spin: S.spin, front: cam.front, fit, mode: S.mode, rule: taskRule() ?? (was ? S.rule : null), main: was ? { kind: was.kind, name: was.name, p: was.p, box: was.box, face: was.face ?? null, many: !!was.many } : null, steps: nativeSteps(cam) };
+  S.arming = false; if (S.busy || app.dataset.page !== 'cam') return; S.busy = true; app.dataset.row = ''; const f = sample(), l = S.stage === 'fit' ? S.lay : null, was = S.main;
+  const at = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: cam.digital, zoom: cam.zoom, pose: posture(), spin: S.spin, front: cam.front, fit: null, guided: !!l && S.matched, lay: l && { kind: l.kind, at: l.at, items: l.items.map(q => ({ name: q.name, box: q.now })) }, mode: S.mode, rule: taskRule() ?? (was ? S.rule : null), main: was ? { kind: was.kind, name: was.name, p: was.p, box: was.box, face: was.face ?? null, many: !!was.many } : null, steps: nativeSteps(cam) };
   const hold = $('hold'), d = Math.min(2, devicePixelRatio || 1), k = cam.digital, hp = hold.getContext('2d'); hold.width = Math.round(FW * d); hold.height = Math.round(FH * d);
   if (live.on && !live.dead) live.draw(video, at.view, hold.width, hold.height); hp.translate(hold.width / 2, hold.height / 2); hp.scale(live.on && cam.front ? -k : k, k); hp.translate(-hold.width / 2, -hold.height / 2); live.on ? hp.drawImage($('live'), 0, 0, hold.width, hold.height) : paintView(hp, hold.width, hold.height, 0);
   hold.hidden = false; pen.clearRect(0, 0, FW, FH); hint(''); $('shutter').classList.remove('on'); $('shutter').disabled = true; tick(); const b = $('blink'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
@@ -391,30 +392,38 @@ async function shoot() {
     }
     await roll.add(rec); quickThumb(hold); after(rec, S.task);
   } catch (e) { console.warn(e); say('찍히지 않았어요. 한 번 더 눌러 주세요'); if (!cam.on) cam.open(cam.front).then(startLive, () => page('start')); }
-  clearTimeout(keep); hint(''); S.busy = false; hold.hidden = true; $('shutter').disabled = false; S.pick = null; $('shutter').classList.remove('busy'); if (guiding() && S.stage !== 'find') { if (S.task?.list) startLive(); else if (!['aim', 'fit'].includes(S.stage)) waitScene(); else S.placeAt = S.nudgedAt = S.seenAt = performance.now(); }
+  clearTimeout(keep); hint(''); S.busy = false; hold.hidden = true; $('shutter').disabled = false; S.pick = null; $('shutter').classList.remove('busy'); if (S.task?.list && S.stage !== 'find') startLive(); else S.seenAt = S.nudgedAt = performance.now();
 }
-function quickThumb(src) { const [t, p] = sheet(120, 120), n = Math.min(src.width, src.height); p.drawImage(src, (src.width - n) / 2, (src.height - n) / 2, n, n, 0, 0, 120, 120); lift(p, S.ev); const b = $('last'); b.style.backgroundImage = `url(${t.toDataURL('image/jpeg', .8)})`; b.classList.add('has'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+function quickThumb(src) { const [t, p] = sheet(120, 120), n = Math.min(src.width, src.height); p.drawImage(src, (src.width - n) / 2, (src.height - n) / 2, n, n, 0, 0, 120, 120); lift(p, S.ev); const b = $('last'); b.style.setProperty('--shot', `url(${t.toDataURL('image/jpeg', .8)})`); b.classList.add('has'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 async function after(rec, task) { // 찍은 사진이 흐린지 바로 확인한다
   if (task?.list) { task.got[task.at] = rec.id; if (task.at + 1 < task.list.shots.length) { task.at++; } else { S.task = null; saved.set('listed', '1'); setTimeout(() => { S.mode = 'auto'; photo.grid(); }, 900); } }
   try {
-    const { s, f } = await photo.check(rec); thumb();
+    S.hush = !!task?.lesson; const { s, f } = await photo.check(rec); thumb(); // 채점하는 동안에는 AI를 비워 둔다
     if (f?.issue) return say(f.issue === 'shake' ? '방금 사진은 흔들렸어요. 한 장 더' : '방금 사진은 흐려요. 한 장 더', false, 4000);
     if (task?.lesson && !task.lesson.find) { const v = await photo.judge(s, task); if (v) { say(v.ok ? '통과! ' + v.msg : v.msg, v.ok, 6000); v.ok && tick(); } }
-  } catch (e) { console.warn(e); }
+  } catch (e) { console.warn(e); } finally { S.hush = false; }
 }
-function thumb() { const r = roll.list[0], b = $('last'); b.classList.toggle('has', !!r?.thumb); b.style.backgroundImage = r?.thumb ? `url(${roll.face(r)})` : ''; }
+function thumb() { const r = roll.list[0], b = $('last'); b.classList.toggle('has', !!r?.thumb); r?.thumb ? b.style.setProperty('--shot', `url(${roll.face(r)})`) : b.style.removeProperty('--shot'); }
 
 /* ---------- 연결 ---------- */
 const flash = () => { const b = $('flash'), v = opt.flash; b.classList.toggle('on', v === 'flash'); b.querySelector('use').setAttribute('href', v === 'off' ? '#i-bolt-off' : '#i-bolt'); b.setAttribute('aria-label', `플래시 ${v === 'off' ? '끔' : v === 'auto' ? '자동' : '켬'}`); b.style.visibility = cam.front ? 'hidden' : ''; };
 $('flash').addEventListener('click', () => { const all = ['off', 'auto', 'flash']; set('flash', all[(all.indexOf(opt.flash) + 1) % 3]); flash(); say(`플래시 ${{ off: '끔', auto: '자동', flash: '켬' }[opt.flash]}`, false, 1200); });
-$('ratio').addEventListener('click', () => { const all = Object.keys(RATIOS); ratio = all[(all.indexOf(ratio) + 1) % all.length]; saved.set('ratio', ratio); $('ratio').textContent = ratio; fitFinder(); if (guiding()) waitScene(); });
-$('guide').addEventListener('click', () => { const on = S.stage === 'off'; saved.set('guide', on ? '1' : '0'); on ? guideOn() : guideOff(); say(on ? '구도 추천 켬' : '구도 추천 끔', false, 1200); });
+$('ratio').addEventListener('click', () => { const all = Object.keys(RATIOS); ratio = all[(all.indexOf(ratio) + 1) % all.length]; saved.set('ratio', ratio); $('ratio').textContent = ratio; fitFinder(); if (guiding()) begin(true); });
+$('guide').addEventListener('click', () => { tick(); if (guiding() || S.stage === 'load') { end(); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); } else begin(); });
+$('goZoom').addEventListener('click', press); $('goNo').addEventListener('click', () => { tick(); end(); });
+const row = r => { app.dataset.row = r; if (r === 'looks') looks(); if (r === 'kinds') kinds(); };
+$('filter').addEventListener('click', () => row('looks')); $('lines').addEventListener('click', () => row(app.dataset.row === 'kinds' ? '' : 'kinds')); for (const b of document.querySelectorAll('.shut')) b.addEventListener('click', () => row(''));
+const marks = () => { const n = [opt.level, opt.timer, opt.voice].filter(Boolean).length, b = $('toolsN'); b.textContent = n; b.hidden = !n; $('auto').setAttribute('aria-pressed', String(opt.auto)); };
+$('tools').addEventListener('click', () => { drawTools(marks); $('panel').showModal(); });
+$('options').addEventListener('click', () => { const was = opt.mode; drawOptions(() => { S.mode = S.task ? S.mode : opt.mode; }); $('panel').showModal(); $('panel').onclose = () => { $('panel').onclose = null; if (was !== opt.mode && guiding()) begin(true); }; });
+$('panelClose').addEventListener('click', () => $('panel').close());
+$('auto').addEventListener('click', () => { set('auto', !opt.auto); marks(); tick(); say(opt.auto ? '자동: 맞으면 저절로 확대하고 찍어요' : '자동 끔', false, 1800); });
 $('shutter').addEventListener('click', () => shoot());
 $('flip').addEventListener('click', async () => {
-  if (S.busy) return; const front = !cam.front; tick(); guideOff(); S.base = 1; S.hand = false; S.task = null; $('hold').hidden = true;
+  if (S.busy) return; const front = !cam.front; tick(); end(); S.base = 1; S.hand = false; S.task = null; $('hold').hidden = true;
   try { await cam.open(front); } catch { try { await cam.open(!front); } catch { return page('start'); } } setZoom(1); startLive();
 });
-$('last').addEventListener('click', () => { if (S.busy) return; if (roll.list.length) { guideOff(); photo.open(); } else pickFile(); });
+$('last').addEventListener('click', () => { if (S.busy) return; if (roll.list.length) { end(); photo.open(); } else pickFile(); });
 const pickFile = () => { const i = el('input', { type: 'file', accept: 'image/*' }); i.addEventListener('change', () => i.files[0] && bring(i.files[0])); i.click(); };
 photo.back = () => { thumb(); if (cam.on) startLive(); else if (saved.get('cam') === '1') openCamera(); else page('start'); };
 photo.changed = thumb;
@@ -422,20 +431,20 @@ $('taskPrev').addEventListener('click', () => { if (S.task?.at) { S.task.at--; s
 $('taskEnd').addEventListener('click', () => { S.task = null; S.find = null; S.base = 1; S.hand = false; startLive(); });
 $('more').addEventListener('click', () => { drawMenu(); $('menu').showModal(); });
 $('menuClose').addEventListener('click', () => $('menu').close());
-for (const d of [$('menu'), $('sure')]) d.addEventListener('click', e => { if (e.target === d) d.close(); });
-$('toPractice').addEventListener('click', () => { $('menu').close(); guideOff(); page('practice'); practice(task => { S.task = task; S.find = null; cam.on ? startLive() : openCamera(); }); });
+for (const d of [$('menu'), $('sure'), $('panel')]) d.addEventListener('click', e => { if (e.target === d) d.close(); });
+$('toPractice').addEventListener('click', () => { $('menu').close(); end(); page('practice'); practice(task => { S.task = task; S.find = null; cam.on ? startLive() : openCamera(); }); });
 $('practiceClose').addEventListener('click', () => photo.back());
 $('open').addEventListener('click', openCamera);
 $('copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(location.href.split(/[?#]/)[0]); e.target.textContent = '복사했어요'; } catch { e.target.textContent = location.href.split(/[?#]/)[0]; } });
 document.addEventListener('click', e => { if (e.isTrusted && !pose.on && !pose.denied && !e.target.closest('#shutter')) pose.ask(); }, true); // 앱이 바로 켜졌을 때는 처음 누르는 순간에 기울기 센서를 묻는다
-async function bring(file, at = null) { $('menu').close(); guideOff(); ai.wake(); try { await photo.import(file, at); } catch (e) { console.warn(e); photo.back(); say('이 사진은 열 수 없어요'); $('startSay').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; } }
+async function bring(file, at = null) { $('menu').close(); end(); ai.wake(); try { await photo.import(file, at); } catch (e) { console.warn(e); photo.back(); say('이 사진은 열 수 없어요'); $('startSay').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; } }
 document.querySelectorAll('input[data-pick]').forEach(i => i.addEventListener('change', () => { const f = i.files[0]; i.value = ''; if (f) bring(f); }));
 let left = null; // 기본 카메라로 넘어가기 직전 화면
-$('native').addEventListener('click', () => { left = null; if (shot && video.videoWidth) { const f = sample(), p = S.seen?.plan; left = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: 1, zoom: 1, pose: null, spin: 0, front: false, main: null, rule: null, fit: p && S.cur && !S.spin ? target() : null, mode: S.mode, steps: nativeSteps(cam), native: true }; } });
+$('native').addEventListener('click', () => { left = null; if (shot && video.videoWidth) { const f = sample(), p = S.seen?.plan; left = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: 1, zoom: 1, pose: null, spin: 0, front: false, main: null, rule: null, fit: p && S.cur && !S.spin && S.stage === 'aim' ? target() : null, mode: S.mode, steps: nativeSteps(cam), native: true }; } });
 $('native').addEventListener('change', () => { const f = $('native').files[0]; $('native').value = ''; if (f) bring(f, left); });
 
 if (!installed && (iphone || android)) { const h = $('install'); h.hidden = false; h.textContent = iphone ? "사파리 공유 단추에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요." : "크롬 메뉴에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요."; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); const h = $('install'); h.replaceChildren(el('button', { textContent: '홈 화면에 추가', onclick: () => e.prompt() })); h.hidden = false; });
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
-roll.load().then(thumb);
+roll.load().then(thumb); marks(); kinds(); stage('off'); ai.wake(); // 가이드를 누르기 전에 미리 받아 둔다
 page('cam'); fitFinder(); drawZooms(); looks(); openCamera(); // 링크를 열면 바로 카메라
