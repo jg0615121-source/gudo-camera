@@ -183,12 +183,12 @@ export function angleCheck(pose, rule) {
 
 /* ---------- 구도: 어떤 선에, 무엇을, 어디에 ---------- */
 // 여기 좌표는 모두 화면 안의 비율(가로 0~1, 세로 0~1). 선과 자리는 화면에 고정되고, 폰이나 물건을 움직여 맞춘다
-export const KINDS = { triangle: '삼각 구도', diagonal_down: '대각선 구도', diagonal_up: '대각선 구도', third_l: '왼쪽 3분의 1', third_r: '오른쪽 3분의 1', thirds: '삼분할 구도', center: '가운데 구도', symmetry: '대칭 구도', vanish: '소실점 구도', horizon: '수평선 구도', curve: 'S자 구도', golden: '황금비 구도' };
+export const KINDS = { triangle: '삼각 구도', diagonal_down: '대각선 구도', diagonal_up: '대각선 구도', third_l: '왼쪽 3분의 1', third_r: '오른쪽 3분의 1', thirds: '삼분할 구도', center: '가운데 구도', symmetry: '대칭 구도', vanish: '소실점 구도', horizon: '수평선 구도', row: '수평 구도', curve: 'S자 구도', golden: '황금비 구도' };
 export const PICKS = [['thirds', '삼분할'], ['triangle', '삼각'], ['diagonal_down', '대각선'], ['diagonal_up', '대각선'], ['center', '가운데'], ['symmetry', '대칭'], ['vanish', '소실점'], ['curve', 'S자'], ['golden', '황금비']];
 const T1 = 1 / 3, T2 = 2 / 3, V = x => [[x, 0], [x, 1]], H = y => [[0, y], [1, y]];
 export function linesOf(kind, { x = .5, y = .5, eye = null } = {}) { // 구도마다 그을 선
   const out = {
-    thirds: () => [V(T1), V(T2), H(T1), H(T2)], third_l: () => [V(T1)], third_r: () => [V(T2)], horizon: () => [H(y)], symmetry: () => [V(.5)], center: () => eye == null ? [V(.5), H(.5)] : [V(.5)],
+    thirds: () => [V(T1), V(T2), H(T1), H(T2)], third_l: () => [V(T1)], third_r: () => [V(T2)], horizon: () => [H(y)], row: () => [H(y)], symmetry: () => [V(.5)], center: () => eye == null ? [V(.5), H(.5)] : [V(.5)],
     triangle: () => [[[0, 1], [x, y > .45 ? .24 : y], [1, 1]]], diagonal_down: () => [[[0, 0], [1, 1]]], diagonal_up: () => [[[0, 1], [1, 0]]],
     vanish: () => [[[0, 0], [x, y], [1, 1]], [[1, 0], [x, y], [0, 1]], V(x), H(y)],
     curve: () => [Array.from({ length: 41 }, (_, i) => { const t = i / 40; return [.5 + .36 * (1 - .6 * t) * Math.sin(2 * Math.PI * (t * .95 + .02)), 1 - t * .86]; })],
@@ -196,7 +196,7 @@ export function linesOf(kind, { x = .5, y = .5, eye = null } = {}) { // 구도�
   }[kind]?.() ?? [];
   if (eye != null) out.push(H(eye)); return out;
 }
-const MOVES = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'tool', 'desk', 'etc']), mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], size = b => Math.max(1e-5, (b[2] - b[0]) * (b[3] - b[1])), toward = w => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return w + (c && c !== 8 ? '으로' : '로'); };
+const FIXED = new Set(['신호등', '소화전', '표지판', '주차기', '시계']), MOVES = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'tool', 'desk', 'etc']), mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], size = b => Math.max(1e-5, (b[2] - b[0]) * (b[3] - b[1])), toward = w => { const c = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return w + (c && c !== 8 ? '으로' : '로'); };
 export function called(s) { // 같은 이름이 여럿이면 어느 것인지 붙여 부른다
   return s.map(t => { const same = s.filter(q => q.name === t.name); if (same.length < 2) return t.name; const P = same.map(q => mid(q.box)), span = k => Math.max(...P.map(p => p[k])) - Math.min(...P.map(p => p[k])), k = span(0) >= span(1) ? 0 : 1, me = mid(t.box)[k], all = P.map(p => p[k]);
     return (me === Math.min(...all) ? ['왼쪽 ', '뒤쪽 '][k] : me === Math.max(...all) ? ['오른쪽 ', '앞쪽 '][k] : '가운데 ') + t.name; });
@@ -224,7 +224,12 @@ export function compose(s, plan, { force = null, zoomed = 1 } = {}) {
   s = s.slice(0, 3); const n = s.length, m = s[0], lead = zoomed > 1.04 && n ? `조금 당겨서 ${group(s)}에 집중하고, ` : zoomed < .96 ? '조금 넓혀서 둘레까지 담고, ' : '';
   if (!n) { const kind = force ?? (plan.vanish ? 'vanish' : plan.kind === 'symmetry' ? 'symmetry' : plan.line != null ? 'horizon' : 'thirds'), at = kind === 'vanish' && plan.vanish ? { x: Math.abs(plan.vanish.x - .5) < .12 ? .5 : plan.vanish.x < .5 ? T1 : T2, y: clamp(plan.vanish.y, .33, .6) } : kind === 'horizon' ? { y: plan.line < .5 ? T1 : T2 } : {}; return { kind, at, items: [], text: say(kind, s, at, lead) }; }
   if (m.kind === 'person' && !m.many && !s.slice(1).some(q => q.kind === 'person') && (!force || /third|center|symmetry/.test(force))) return portrait(m, force, n > 1 && zoomed > 1.04 ? '조금 당겨서 사람에 집중하고, ' : lead);
-  const c = s.map(q => mid(q.box)), names = called(s), wide = m.box[2] - m.box[0], free = n > 1 && s.every(t => MOVES.has(t.kind)) && s.every((a, i) => size(a.box) < .3 && s.every((b, j) => { if (i >= j) return true; const w = Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]), h = Math.min(a.box[3], b.box[3]) - Math.max(a.box[1], b.box[1]); return w <= 0 || h <= 0 || w * h < .3 * Math.min(size(a.box), size(b.box)); })); // 그릇에 담긴 음식이나 자동차는 옮기라고 하지 않는다
+  const c = s.map(q => mid(q.box)), names = called(s), wide = m.box[2] - m.box[0], free = n > 1 && s.every(t => MOVES.has(t.kind) && !FIXED.has(t.name)) && s.every((a, i) => size(a.box) < .3 && s.every((b, j) => { if (i >= j) return true; const w = Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]), h = Math.min(a.box[3], b.box[3]) - Math.max(a.box[1], b.box[1]); return w <= 0 || h <= 0 || w * h < .3 * Math.min(size(a.box), size(b.box)); })); // 그릇에 담긴 음식이나 자동차는 옮기라고 하지 않는다
+  const heads = n > 1 && s.every(t => t.kind === 'person'), high = s.map((t, i) => heads ? t.face?.eye ?? t.box[1] + (t.box[3] - t.box[1]) * .1 : c[i][1]), span = l => Math.max(...l) - Math.min(...l);
+  if (!force && n > 1 && !free && span(high) < (heads ? .11 : .07) && span(c.map(q => q[0])) > .2) { // 한 줄로 나란히 있는 사람이나 동물은 가로선에 맞춘다
+    const now = high.reduce((a, b) => a + b, 0) / n, y = heads ? now + into(now, .27, .42) : s.some(t => t.box[3] - t.box[1] > .5) ? now : now < .45 ? T1 : T2, [dx, dy] = short(into(c.reduce((a, q) => a + q[0], 0) / n, .43, .57), y - now, .17), near = Math.hypot(dx, dy) < .05;
+    return { kind: 'row', at: { y: near ? now : now + dy }, free: false, items: s.map((t, i) => ({ name: names[i], kind: t.kind, now: t.box, to: near ? t.box : [t.box[0] + dx, t.box[1] + dy, t.box[2] + dx, t.box[3] + dy], ok: false })), text: say('row', s, {}, lead) };
+  }
   let kind = force; if (!kind) { // 지금 놓인 것에서 가장 덜 고치고 되는 구도
     const cost = { ...(n === 1 ? { third_l: plan.kind === 'thirds' ? -.05 : .01, third_r: plan.kind === 'thirds' ? -.05 : .01, center: (plan.kind === 'center' ? -.05 : 0) - (wide > .5 ? .12 : 0) } : n === 2 ? { triangle: Math.min(s[0].box[2], s[1].box[2]) > Math.max(s[0].box[0], s[1].box[0]) ? -.045 : 0, diagonal_down: .012, diagonal_up: .012, third_l: .05, third_r: .05 } : { triangle: 0, diagonal_down: .02, diagonal_up: .02 }) };
     if (n === 1 && plan.kind === 'symmetry') kind = 'symmetry'; else kind = Object.keys(cost).reduce((a, b) => seat(b, c, free).cost + cost[b] < seat(a, c, free).cost + cost[a] ? b : a);
@@ -232,7 +237,7 @@ export function compose(s, plan, { force = null, zoomed = 1 } = {}) {
   const q = seat(kind, c, free), [mx, my] = short(...q.m, .17), all = [Math.min(...s.map(t => t.box[0])), Math.min(...s.map(t => t.box[1])), Math.max(...s.map(t => t.box[2])), Math.max(...s.map(t => t.box[3]))], fill = Math.max(all[2] - all[0], all[3] - all[1]), k = n === 1 ? fill < .34 ? clamp(.42 / fill, 1, 1.3) : 1 : fill < .52 ? clamp(.6 / fill, 1, 1.25) : 1, g = mid(all);
   let to = s.map((t, i) => { const [ex, ey] = free ? short(q.rest[i][0] * .85, q.rest[i][1] * .85, .14) : [0, 0], X = g[0] + (c[i][0] - g[0]) * k + mx + ex, Y = g[1] + (c[i][1] - g[1]) * k + my + ey, w = (t.box[2] - t.box[0]) * k / 2, h = (t.box[3] - t.box[1]) * k / 2; return [X - w, Y - h, X + w, Y + h]; });
   const lo = i => Math.min(...to.map(b => b[i])), hi = i => Math.max(...to.map(b => b[i])), pull = (a, b, e, f) => b - a > f - e ? (e + f - a - b) / 2 : a < e ? e - a : b > f ? f - b : 0, dx = pull(lo(0), hi(2), .035, .965), dy = pull(lo(1), hi(3), .05, .95); to = to.map(b => [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]); // 자리가 화면 밖으로 나가지 않게
-  to = to.map((b, i) => { const [x, y] = mid(b), d = Math.hypot(x - c[i][0], y - c[i][1]); return d < .045 && k < 1.06 ? s[i].box : b; });
+  const gap = to.map((b, i) => { const [x, y] = mid(b); return Math.hypot(x - c[i][0], y - c[i][1]); }), far = Math.max(...gap); to = to.map((b, i) => (free ? gap[i] : far) < .045 && k < 1.06 ? s[i].box : b); // 옮길 수 없는 것들은 폰만 움직이니 다 같이
   const top = to.reduce((a, b) => b[1] < a[1] ? b : a), at = kind === 'triangle' ? { x: clamp(mid(top)[0], .3, .7), y: clamp(top[1] + .005, .06, .42) } : {};
   return { kind, at, free, items: s.map((t, i) => ({ name: names[i], kind: t.kind, now: t.box, to: to[i], ok: false })), text: say(kind, s, at, lead, free) };
 }
@@ -243,12 +248,12 @@ function portrait(t, force, lead) { // 사람 한 명: 눈은 가로선에, 바�
 }
 function say(kind, s, at, lead, free) { // 이 장면에 맞춘 한마디. 두 줄을 넘기지 않는다
   const n = s.length, m = s[0], who = n && group(s), one = n && !lead ? josa(m.name, '을/를') + ' ' : '', they = lead ? n === 2 ? '둘' : '셋' : who, people = m?.kind === 'person';
-  if (people) return lead + (m.many || n > 1 ? '얼굴 높이를 위쪽 가로선 가까이에 모으세요.' : '사람을 선에 맞춰 세우고 남은 쪽을 비우세요.');
+  if (people) return lead + (n > 1 && kind === 'triangle' ? '얼굴 높이가 삼각형을 이루게 담으세요.' : n > 1 && /^diagonal/.test(kind) ? '얼굴 높이가 비스듬한 선을 따르게 담으세요.' : kind === 'row' ? '얼굴을 가로선 높이에 나란히 맞추세요.' : m.many || n > 1 ? '얼굴 높이를 위쪽 가로선 가까이에 모으세요.' : '사람을 선에 맞춰 세우고 남은 쪽을 비우세요.');
   return lead + ({
     triangle: n > 1 ? `${josa(they, '이/가')} 삼각형을 이루게 ${free ? '놓으세요' : '담으세요'}.` : '아래는 넓게, 위는 좁게 담으세요.', diagonal_down: n > 1 ? `${josa(they, '을/를')} 비스듬한 선 위에 ${free ? '놓으세요' : '담으세요'}.` : `${one}비스듬한 선 위에 두세요.`,
-    third_l: n > 1 ? `${josa(m.name, '을/를')} 왼쪽 선에 걸치고 나머지는 뒤에 두세요.` : `${one}왼쪽 선에 걸치고 오른쪽은 비워 두세요.`, third_r: n > 1 ? `${josa(m.name, '을/를')} 오른쪽 선에 걸치고 나머지는 뒤에 두세요.` : `${one}오른쪽 선에 걸치고 왼쪽은 비워 두세요.`,
+    third_l: n > 1 ? `${josa(m.name, '을/를')} 왼쪽 선에 걸치고 나머지는 ${free ? '뒤에 두세요' : '옆에 담으세요'}.` : `${one}왼쪽 선에 걸치고 오른쪽은 비워 두세요.`, third_r: n > 1 ? `${josa(m.name, '을/를')} 오른쪽 선에 걸치고 나머지는 ${free ? '뒤에 두세요' : '옆에 담으세요'}.` : `${one}오른쪽 선에 걸치고 왼쪽은 비워 두세요.`,
     center: n > 1 ? '나란히 두고 좌우 여백을 똑같이 맞추세요.' : n ? lead ? '둘레 여백을 똑같이 맞추세요.' : `${one}한가운데 두고 둘레 여백을 맞추세요.` : '가운데 선에 맞추고 수평을 지키세요.', symmetry: '좌우가 닮았어요. 가운데 선에 맞추고 수평을 지키세요.', vanish: '선들이 모이는 곳에 맞추면 깊이가 살아나요.',
-    horizon: at.y < .5 ? '가로로 긴 선을 위쪽에 맞추고 아래를 넓게 담으세요.' : '가로로 긴 선을 아래쪽에 맞추고 위를 넓게 담으세요.', thirds: n ? `${one}선이 만나는 자리에 두세요.` : '눈에 띄는 것을 선이 만나는 자리에 두세요.', curve: '길이나 물줄기가 S자를 그리는 자리에 서 보세요.', golden: '소용돌이가 모이는 자리에 주인공을 두세요.',
+    row: n > 1 ? `${josa(they, '을/를')} 가로선 위에 나란히 담으세요.` : '', horizon: at.y < .5 ? '가로로 긴 선을 위쪽에 맞추고 아래를 넓게 담으세요.' : '가로로 긴 선을 아래쪽에 맞추고 위를 넓게 담으세요.', thirds: n ? `${one}선이 만나는 자리에 두세요.` : '눈에 띄는 것을 선이 만나는 자리에 두세요.', curve: '길이나 물줄기가 S자를 그리는 자리에 서 보세요.', golden: '소용돌이가 모이는 자리에 주인공을 두세요.',
   }[kind === 'diagonal_up' ? 'diagonal_down' : kind] ?? '');
 }
 const off = q => { const a = mid(q.now), b = mid(q.to); return [b[0] - a[0], b[1] - a[1], Math.sqrt(size(q.to) / size(q.now))]; };
