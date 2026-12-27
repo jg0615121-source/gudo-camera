@@ -46,7 +46,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
         #if targetEnvironment(simulator)
         if !demo.contains("-nofollow") { (cam as? DemoCamera)?.follow = { [weak g] in guard let g, g.stage == .aim, let o = g.lastFrame else { return nil }; return (o.x - 0.5, (o.y - 0.5 / 0.75)) } }; (cam as? DemoCamera)?.arrange = { [weak g] in g?.moves ?? [] }
         #endif
-        guide.boot(); setLook(look)
+        Shots.shared.complain = { [weak self] s in self?.say(s, 4) }; guide.boot(); setLook(look)
     }
     nonisolated(unsafe) private var liveCube: CIFilter?
     func start() {
@@ -92,7 +92,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
         let n = 6; step = 0; say("그대로 들고 계세요", 9)
         cam.burst(n, still: (guide.pose?.shake ?? 1) < 0.015, mirror: mirror, blink: flick, step: { i in withAnimation(.linear(duration: 0.3)) { self.step = Double(i + 1) / Double(n + 1) } }) { [self] l in
             guard l.count > 1 else { step = nil; note = nil; return took(l.first) }
-            Shots.line.async { var out = l[0]; if let r = Night.merge(l.map(\.data), Shots.ctx), r.used > 1, let d = Night.file(r.image, Shots.ctx) { out.data = d; out.ext = "heic"; out.proxy = false; out.size = r.image.extent.size }; DispatchQueue.main.async { self.step = nil; self.note = nil; took(out) } }
+            Shots.line.async { var out = l[0]; if let r = Night.merge(l.map(\.data), Shots.ctx), r.used > 1, let d = Hdr.write(r.image, map: nil, Shots.ctx) { out.data = d; out.ext = "heic"; out.proxy = false; out.size = r.image.extent.size }; DispatchQueue.main.async { self.step = nil; self.note = nil; took(out) } }
         }
     }
 }

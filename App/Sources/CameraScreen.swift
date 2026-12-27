@@ -24,7 +24,7 @@ struct CameraScreen: View {
         .onChange(of: phase) { _, p in if p == .active { s.cam.resume() } else if p == .background { s.cam.stop() } }
         .fullScreenCover(isPresented: $viewer, onDismiss: { s.cam.resume() }) { Viewer() }.sheet(isPresented: $menu) { Settings().presentationDetents([.medium, .large]) }
         .onChange(of: item) { _, i in guard let i else { return }; Task { if let d = try? await i.loadTransferable(type: Data.self) { shots.add(Captured(data: d, ext: UIImage(data: d) == nil ? "heic" : "jpg", meta: [:], iso: 0, time: 0, size: .zero), edit: Edit(look: .base), main: nil, blurred: false, save: false); viewer = true }; item = nil } }
-        .modifier(HardwareShutter { s.shutter() }).task { await script() }
+        .modifier(HardwareShutter { s.shutter() }).task { await script() }.onAppear { if s.demo.contains("-menu") { menu = true } }
     }
     private func blocked(_ a: String, _ b: String, _ go: Bool) -> some View { VStack(spacing: 10) { Text(a).font(.title3.weight(.semibold)); Text(b).foregroundStyle(.secondary).multilineTextAlignment(.center); if go { Button("설정 열기") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }.font(.body.weight(.semibold)).foregroundStyle(gold).padding(.top, 8) } }.padding(40) }
 

@@ -25,8 +25,4 @@ enum Night {
         guard let a = at(0, 0), let b = at(e.width, 0), let c = at(0, e.height), let d = at(e.width, e.height) else { return nil }; let far = max(hypot(a.x, a.y), hypot(b.x - e.width, b.y), hypot(c.x, c.y - e.height), hypot(d.x - e.width, d.y - e.height)); if far > e.width * 0.12 { return nil } // 엉뚱하게 맞춘 것은 버린다
         return i.clampedToExtent().cropped(to: e).applyingFilter("CIPerspectiveTransform", parameters: ["inputBottomLeft": a, "inputBottomRight": b, "inputTopLeft": c, "inputTopRight": d]).clampedToExtent().cropped(to: e)
     }
-    static func file(_ i: CIImage, _ ctx: CIContext, p3: CGColorSpace = CGColorSpace(name: CGColorSpace.displayP3)!) -> Data? {
-        var p = i.properties; p[kCGImagePropertyOrientation as String] = 1; if var t = p[kCGImagePropertyTIFFDictionary as String] as? [String: Any] { t[kCGImagePropertyTIFFOrientation as String] = 1; p[kCGImagePropertyTIFFDictionary as String] = t }
-        return ctx.heifRepresentation(of: i.settingProperties(p), format: .RGBA8, colorSpace: p3, options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.94])
-    }
 }

@@ -8,7 +8,7 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
 
 /// 찍은 사진. 원본은 앱 안에 두고, 색감을 입힌 결과를 사진 앱에 저장한다
 @MainActor final class Shots: ObservableObject {
-    static let shared = Shots(); @Published var list: [Shot] = []; @Published var thumbs: [Int: UIImage] = [:]; @Published var working = 0
+    static let shared = Shots(); @Published var list: [Shot] = []; @Published var thumbs: [Int: UIImage] = [:]; @Published var working = 0; var complain: ((String) -> Void)?
     nonisolated static let dir: URL = { let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("shots"); try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }()
     nonisolated static let ctx = CIContext(options: [.workingFormat: CIFormat.RGBAh, .cacheIntermediates: false]); nonisolated static let line = DispatchQueue(label: "develop", qos: .userInitiated)
     nonisolated static func file(_ s: Shot) -> URL { dir.appendingPathComponent("\(s.id).\(s.ext)") }
@@ -42,9 +42,8 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
     /// 원래 크기로 만든 파일. 손대지 않았으면 찍힌 파일 그대로
     nonisolated static func export(_ s: Shot) -> (Data, String)? {
         guard let raw = try? Data(contentsOf: file(s)) else { return nil }; if untouched(s.edit) { return (raw, s.ext) }; guard let i = open(s) else { return nil }
-        var o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i)); var p = i.properties; p[kCGImagePropertyOrientation as String] = 1; if var t = p[kCGImagePropertyTIFFDictionary as String] as? [String: Any] { t[kCGImagePropertyTIFFOrientation as String] = 1; p[kCGImagePropertyTIFFDictionary as String] = t }; o = o.settingProperties(p)
-        let q = CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String)
-        if let d = ctx.heifRepresentation(of: o, format: .RGBA8, colorSpace: Looks.p3, options: [q: 0.94]) { return (d, "heic") }; return ctx.jpegRepresentation(of: o, colorSpace: Looks.p3, options: [q: 0.95]).map { ($0, "jpg") }
+        let o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i)).settingProperties(i.properties), map = Hdr.map(file(s)).map { crop($0, s.edit) }
+        if let d = Hdr.write(o, map: map, ctx) ?? Hdr.write(o, map: nil, ctx) { return (d, "heic") }; return ctx.jpegRepresentation(of: o, colorSpace: Looks.p3, options: [Hdr.quality: 0.95]).map { ($0, "jpg") }
     }
     /// 원본으로 찍은 2400만 화소 사진은 사진 앱이 마무리한다. 색을 입히려면 마무리된 것을 받아 온다
     nonisolated static func finish(_ s: Shot, _ go: @escaping () -> Void) {
@@ -57,9 +56,9 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
         working += 1; Shots.finish(s) { Shots.line.async { let r = Shots.export(s); if let i = Shots.look(s, 360) { try? i.jpegData(compressionQuality: 0.85)?.write(to: Shots.dir.appendingPathComponent("\(s.id).thumb")); DispatchQueue.main.async { self.thumbs[s.id] = i } }
             guard let (d, ext) = r else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { a in
-                guard a == .authorized || a == .limited else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
+                guard a == .authorized || a == .limited else { return DispatchQueue.main.async { self.working -= 1; self.complain?("사진 앱에 저장하지 못했어요. 설정에서 사진을 허용해 주세요"); done?(false) } }
                 var made: String?; PHPhotoLibrary.shared().performChanges({ let q = PHAssetCreationRequest.forAsset(), o = PHAssetResourceCreationOptions(); if s.proxy, Shots.untouched(s.edit) { q.addResource(with: .photoProxy, data: d, options: nil) } else { o.uniformTypeIdentifier = ext == "heic" ? UTType.heic.identifier : UTType.jpeg.identifier; q.addResource(with: .photo, data: d, options: o) }; made = q.placeholderForCreatedAsset?.localIdentifier }) { ok, e in if let e { Log.add("저장 실패 \(e)") }
-                    DispatchQueue.main.async { self.working -= 1; if ok, var n = self.list.first(where: { $0.id == s.id }) { n.saved = n.edit == s.edit; if Shots.untouched(s.edit) { n.asset = made }; self.update(n) }; done?(ok) } }
+                    DispatchQueue.main.async { self.working -= 1; if !ok { self.complain?("사진 앱에 저장하지 못했어요") }; if ok, var n = self.list.first(where: { $0.id == s.id }) { n.saved = n.edit == s.edit; if Shots.untouched(s.edit) { n.asset = made }; self.update(n) }; done?(ok) } }
             } } }
     }
 }

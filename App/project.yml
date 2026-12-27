@@ -27,7 +27,7 @@ targets:
         SWIFT_OPTIMIZATION_LEVEL: "-O"
         SWIFT_COMPILATION_MODE: wholemodule
         OTHER_SWIFT_FLAGS: "-Xfrontend -solver-expression-time-threshold=12 -Xfrontend -warn-long-expression-type-checking=600"
-        "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]": "coffee.jpg chelsea.jpg table.jpg cup.png orange.png person.jpg"
+        "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]": "coffee.jpg chelsea.jpg table.jpg cup.png orange.png"
     info:
       path: Info.plist
       properties:

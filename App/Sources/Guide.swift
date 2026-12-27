@@ -18,7 +18,7 @@ final class Guide {
     private(set) var stage: Stage = .off, main: Thing?, seen: Look?, light: Coach.Light?
     private let ctx = CIContext(options: [.cacheIntermediates: false])
     private var tw = 144, th = 192, last: [Float] = [], tr: Tracker?, next: Tracker?, zoom0 = 1.0, zoomN = 1.0, turn = 0, asking = false, calm = 0, moveAmt = 9.0, spin = 0
-    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0, pose0: Pose?, poseN: Pose?, poseL: Pose?, poseH: Pose?
+    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0, pose0: Pose?, poseN: Pose?, poseL: Pose?, poseH: Pose?, broken = false
 
     func boot() { stage = enabled ? .load : .off; Brain.shared.load() }
     private func halt() { turn += 1; stage = .off; tr = nil; seen = nil; main = nil; places = []; matched = false }
@@ -59,7 +59,7 @@ final class Guide {
 
     /* ---------- 매 프레임 ---------- */
     func step(_ pb: CVPixelBuffer, _ now: Double) {
-        t = now; if stage == .load { if Brain.shared.ready { stage = .look; wait(true) } else if Brain.shared.failed != nil { stage = .off } }
+        t = now; if stage == .load { if Brain.shared.ready { stage = .look; wait(true) } else if Brain.shared.failed != nil { broken = true }  }
         turnPhone(); let g = gray(pb); if last.count == g.count { var d: Float = 0; for i in stride(from: 0, to: g.count, by: 3) { d += abs(g[i] - last[i]) }; moveAmt += (Double(d) / Double(g.count / 3) - moveAmt) * 0.4 } else { moveAmt = 9 }; last = g
         if let pose { tr?.spin = pose0.map { $0.twist(pose) }; next?.spin = poseN.map { $0.twist(pose) } }
         if stage == .place, let q = tr, q.plain, places.contains(where: { $0.move > 0 }), let pose { if poseH == nil { poseH = pose }; q.hold = poseH!.apart(pose) < 0.03; if !q.hold { poseH = pose } } else { tr?.hold = false; poseH = nil } // 무늬 없는 상판에서 물건만 움직일 때
@@ -88,7 +88,7 @@ final class Guide {
         if bad > 0.9, stage != .off { o.hint = blurry() }
         switch stage {
         case .off: return
-        case .load: o.hint = "구도 추천 준비 중"
+        case .load: o.hint = broken ? "구도 추천을 켜지 못했어요. 앱을 다시 켜 보세요" : "구도 추천 준비 중"
         case .look:
             calm = moveAmt < 4.5 ? calm + 1 : 0; if calm > 0 { movedAt = t }; if o.hint.isEmpty, t - movedAt > (helped ? 4 : 1.2) { o.hint = "잠깐 멈춰 보세요" }
             if sharp, calm >= 4, !asking, abs(zoom - base) < 0.06 || t - waitAt > 1.5 { stage = .ask; ask(pb, g, full: true) { [self] r in guard stage == .ask else { return }; guard let r, let p = r.plan else { return wait(false) }; seen = r; main = r.subjects.first; helped = true
