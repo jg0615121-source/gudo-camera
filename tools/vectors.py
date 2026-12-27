@@ -12,6 +12,6 @@ def go(name,file,x,keep=400):
             k='mask'
         f=v.reshape(-1).astype(np.float64); st=max(1,f.size//keep); T.setdefault(name,{})[k]={'step':st,'n':int(f.size),'v':[round(float(q),5) for q in f[::st]]}
     print(name,{k:(v['n'],round(min(v['v']),3),round(max(v['v']),3)) for k,v in T[name].items()})
-go('detect','detect',img(640,640)*255); go('face','face',img(640,640)*255); go('salient','salient',(img(256,256)-0.45)/0.225); go('rank','rank',(np.sin(np.arange(385*16*81)*0.37).reshape(385,16,9,9)*1.2).astype(np.float32))
+go('detect','detect',img(640,640)*255); go('face','face',img(640,640)*255); y,x=np.mgrid[0:256,0:256].astype(np.float64); d=np.hypot(x-140,(y-120)*1.3); q=np.stack([np.where(d<62,-1.4+0.25*c+0.2*np.sin(x*0.2),1.3-0.15*c+y*0.002) for c in range(3)])[None].astype(np.float32); go('salient','salient',q); go('rank','rank',(np.sin(np.arange(385*16*81)*0.37).reshape(385,16,9,9)*1.2).astype(np.float32))
 for h,w in [(352,256),(256,256),(320,256),(448,256),(256,352),(256,320),(256,448)]: go(f'view_{h}x{w}','view',(img(h,w)-0.45)/0.225)
 json.dump(T,open('vectors.json','w')); 
