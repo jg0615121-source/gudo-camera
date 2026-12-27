@@ -49,17 +49,18 @@ function watchSpin() {
   if (to !== S.spin) { S.spin = to; S.pick = null; if (guiding()) begin(true); }
 }
 const fitFinder = () => { const ar = view().ar; finder.style.setProperty('--ar', ar); };
-const [mid, midPen] = sheet(432, 576), [tiny, tinyPen] = sheet(144, 192, true);
+const mids = [sheet(432, 576, true), sheet(432, 576)], took = [[], []], [tiny, tinyPen] = sheet(144, 192, true); let way = 0; // 중간 크기로 줄이는 두 방법(CPU, GPU). 폰마다 빠른 쪽이 달라서 처음 몇 장을 번갈아 재 보고 정한다
 let tw = 144, th = 192, shot = null;
 let cost = 0, counted = 0, odd = false; // 화면 한 장을 읽는 데 걸리는 시간(ms)
 function sample() { // 움직임과 빛을 잴 작은 화면
   const t0 = performance.now(), ar = shape(), w = Math.round(Math.sqrt(27648 * ar) / 4) * 4, h = Math.round(w / ar);
-  if (tiny.width !== w || tiny.height !== h) { tw = tiny.width = w; th = tiny.height = h; mid.width = w * 3; mid.height = h * 3; }
-  paintView(midPen, mid.width, mid.height); tinyPen.drawImage(mid, 0, 0, tw, th);
-  const d = tinyPen.getImageData(0, 0, tw, th).data, g = new Float32Array(tw * th); let sum = 0;
+  if (tiny.width !== w || tiny.height !== h) { tw = tiny.width = w; th = tiny.height = h; for (const [m] of mids) { m.width = w * 3; m.height = h * 3; } }
+  const k = counted < 20 ? counted % 2 : way, [mid, midPen] = mids[k]; paintView(midPen, mid.width, mid.height); tinyPen.drawImage(mid, 0, 0, tw, th);
+  const d = tinyPen.getImageData(0, 0, tw, th).data; if (counted < 20) { if (counted > 3) took[k].push(performance.now() - t0); if (counted === 19) { const [a, b] = took.map(l => l.sort((x, y) => x - y)[l.length >> 1]); way = b < a * .85 ? 1 : 0; mids[1 - way][0].width = 1; } }
+  const g = new Float32Array(tw * th); let sum = 0;
   for (let i = 0, j = 0; i < g.length; i++, j += 4) sum += g[i] = d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11;
   const old = shot?.g; let m = 9, e = 2; if (old?.length === g.length) { m = e = 0; for (let i = tw; i < g.length - tw; i += 3) { m += Math.abs(g[i] - old[i]); e += Math.abs(g[i + 1] - g[i - 1]) + Math.abs(g[i + tw] - g[i - tw]); } m /= g.length / 3; e /= g.length / 3 * 4; } S.move += (m - S.move) * .4; S.slip += (m / Math.max(e, 1.5) - S.slip) * .4; // slip: 한 장 사이에 화면이 몇 픽셀 밀렸는지. 무늬가 많은 장면도 공평하게 잰다
-  if (++counted > 3) cost += (performance.now() - t0 - cost) * (counted < 14 ? .3 : .05); if (counted === 14 && cost > 22 && cam.on) cam.lighten(); // 많이 버거운 폰이면 미리보기만 가볍게
+  if (++counted > 3) cost += (performance.now() - t0 - cost) * (counted < 34 ? .3 : .05); if (counted === 34 && cost > 22 && cam.on) cam.lighten(); // 많이 버거운 폰이면 미리보기만 가볍게
   return shot = { d, g, mean: sum / g.length };
 }
 const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 4.5 || S.slip < 1; // 화면이 끊기거나 잡티가 있어도 폰이 안 움직이면 가만히 있는 것

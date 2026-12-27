@@ -9,6 +9,7 @@
   addEventListener('error', e => log({ err: e.message, at: `${e.filename}:${e.lineno}` })); addEventListener('unhandledrejection', e => log({ rej: String(e.reason?.stack ?? e.reason).slice(0, 500) }));
   const w = console.warn; console.warn = (...a) => { log({ warn: a.map(x => String(x?.message ?? x) + ' ' + String(x?.stack ?? '').slice(0, 300)).join(' ') }); w(...a); };
   try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined }); } catch (e) { log({ sw: String(e) }); } // 앞 장면의 화면이 다시 나오지 않게
+  try { localStorage.clear(); indexedDB.deleteDatabase('gudo-roll'); } catch (e) { log({ clear: String(e) }); }
   log({ ua: navigator.userAgent, secure: isSecureContext, cores: navigator.hardwareConcurrency, gpu: !!navigator.gpu, dpr: devicePixelRatio });
   const until = async (f, ms = 40000) => { const t = now0(); while (now0() - t < ms) { try { if (f()) return true; } catch {} await sleep(50); } return false; };
   async function bench() { // 화면 한 장을 읽는 여러 방법의 시간

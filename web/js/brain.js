@@ -12,9 +12,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 // 이름, 종류. 순서는 모델이 배운 순서라 바꾸면 안 된다.
 const THINGS = `사람 person|자전거 car|자동차 car|오토바이 car|비행기 car|버스 car|기차 car|트럭 car|배 car|신호등 etc|소화전 etc|표지판 etc|주차기 etc|벤치 room|새 pet|고양이 pet|강아지 pet|말 pet|양 pet|소 pet|코끼리 pet|곰 pet|얼룩말 pet|기린 pet|가방 etc|우산 etc|가방 etc|넥타이 etc|캐리어 etc|원반 etc|스키 etc|보드 etc|공 etc|연 etc|방망이 etc|글러브 etc|보드 etc|보드 etc|라켓 etc|병 glass|잔 glass|컵 cup|포크 tool|나이프 tool|숟가락 tool|그릇 dish|바나나 fruit|사과 fruit|샌드위치 cake|오렌지 fruit|브로콜리 fruit|당근 fruit|핫도그 cake|피자 dish|도넛 cake|케이크 cake|의자 room|소파 room|화분 plant|침대 room|테이블 table|변기 room|화면 desk|노트북 desk|마우스 tool|리모컨 tool|키보드 desk|휴대폰 tool|전자레인지 room|오븐 room|토스터 room|세면대 room|냉장고 room|책 desk|시계 etc|꽃병 plant|가위 tool|인형 etc|드라이어 tool|칫솔 tool`
   .split('|').map(s => s.split(' ')).map(([name, kind]) => ({ name, kind }));
-const WEIGHT = { thing: 1, person: 1.3, pet: 1.3, cake: 1.2, dish: 1.1, fruit: .9, cup: 1.1, glass: 1, plant: 1, car: 1, etc: .8, desk: .6, tool: .4, room: .22, table: .06 };
+const WEIGHT = { thing: 1, person: 1.3, pet: 1.3, cake: 1.2, dish: 1.1, fruit: .9, cup: 1.1, glass: 1, plant: 1, car: 1, etc: .92, desk: .6, tool: .4, room: .22, table: .06 };
 const VAGUE = { 도넛: '빵', 샌드위치: '빵', 케이크: '디저트', 핫도그: '음식', 피자: '음식', 바나나: '과일', 사과: '과일', 오렌지: '과일', 브로콜리: '채소', 당근: '채소' };
-const TABLETOP = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool']);
+const ALIVE = new Set(['person', 'pet']), TABLETOP = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool']);
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
 
 /* ---------- 받기 ---------- */
@@ -176,7 +176,8 @@ function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 
     const twin = TABLETOP.has(t.kind) && subjects.some(s => s.kind === t.kind && t.big > s.big * .5); // 오렌지 둘 중 하나만 고르지 않는다
     if (t === main || t.rate < main.rate * (twin ? .24 : .42) || t.kind === 'table' || t.kind === 'room') continue;
     if (TABLETOP.has(main.kind) !== TABLETOP.has(t.kind)) continue; // 탁자 위 물건과 창밖 풍경을 섞지 않는다
-    if (subjects.some(s => area(common(s.box, t.box)) > .7 * Math.min(area(s.box), area(t.box)))) continue; // 겹쳐 있으면 한 덩어리로 본다
+    if (!TABLETOP.has(main.kind) && t.kind !== main.kind && !(ALIVE.has(main.kind) && ALIVE.has(t.kind))) continue; // 시계탑과 자동차처럼 옮길 수 없는 딴 물건끼리 짝짓지 않는다
+    if (subjects.some(s => area(common(s.box, t.box)) > (s.name === t.name && !ALIVE.has(t.kind) ? .4 : .7) * Math.min(area(s.box), area(t.box)))) continue; // 겹쳐 있으면 한 덩어리로 본다
     subjects.push(t);
   }
   return { subjects, rest: things.filter(t => !subjects.includes(t)) };
@@ -379,16 +380,19 @@ function kindOf(subjects, r, small, w, h, ar) {
   return 'thirds';
 }
 const luma = (d, i) => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
-function mirror(d, w, h, r, ar) { // 좌우가 얼마나 닮았는지
+function mirror(d, w, h, r, ar) { // 좌우가 얼마나 닮았는지. 하늘과 땅처럼 가로로 고른 것은 빼고, 줄마다 달라지는 무늬끼리 겨룬다
   const G = 24, v = new Float32Array(G * G);
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
     const px = clamp(Math.round((r[0] + (r[2] - r[0]) * (x + .5) / G) * w), 0, w - 1), py = clamp(Math.round((r[1] + (r[3] - r[1]) * (y + .5) / G) * ar * h), 0, h - 1);
     v[y * G + x] = luma(d, (py * w + px) * 4);
   }
   const mean = v.reduce((a, b) => a + b, 0) / v.length;
-  let ab = 0, aa = 0;
-  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const a = v[y * G + x] - mean, b = v[y * G + G - 1 - x] - mean; ab += a * b; aa += a * a; }
-  return aa / v.length < 90 ? 0 : ab / aa;
+  let ab = 0, aa = 0, pq = 0, pp = 0;
+  for (let y = 0; y < G; y++) {
+    let row = 0; for (let x = 0; x < G; x++) row += v[y * G + x] / G;
+    for (let x = 0; x < G; x++) { const a = v[y * G + x], b = v[y * G + G - 1 - x]; ab += (a - mean) * (b - mean); aa += (a - mean) ** 2; pq += (a - row) * (b - row); pp += (a - row) ** 2; }
+  }
+  return aa / v.length < 90 || pp / v.length < 60 ? 0 : Math.min(ab / aa, 1.4 * pq / pp);
 }
 
 /* ---------- 창구 ---------- */
