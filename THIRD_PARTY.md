@@ -1,9 +1,55 @@
 # 가져다 쓴 것
 
+학습된 모델은 모두 공개된 것이다. 학습에 쓰인 사진 모음(MIT-Adobe FiveK, AVA, COCO 등)에는 따로 이용 조건이 있으니, 개인용이 아니라 판매용으로 쓰려면 그 조건을 먼저 확인해야 한다.
+
 ## YOLOX-Tiny — `models/detect.onnx`
 https://github.com/Megvii-BaseDetection/YOLOX · Copyright (c) 2021-2022 Megvii Inc. · Apache License 2.0
 (https://www.apache.org/licenses/LICENSE-2.0)
 바꾼 점: 가중치를 16비트로 저장해 크기를 줄였다.
+
+## Image-Adaptive 3D LUT — `models/grade.onnx`, `models/luts.bin`
+https://github.com/HuiZeng/Image-Adaptive-3DLUT · Apache License 2.0
+바꾼 점: PyTorch 가중치를 ONNX와 16비트 표로 옮겼다.
+
+## Image Quality Assessment (NIMA, MobileNet aesthetic) — `models/beauty.onnx`
+https://github.com/idealo/image-quality-assessment · Copyright 2018 idealo internet GmbH · Apache License 2.0
+바꾼 점: Keras 가중치를 ONNX로 옮기고 16비트로 저장했으며, 평균 점수만 내보낸다.
+
+## YuNet (libfacedetection.train) — `models/face.onnx`
+https://github.com/ShiqiYu/libfacedetection.train · Copyright (c) 2022-2026, Shiqi Yu · BSD 3-Clause License
+바꾼 점: 가중치를 16비트로 저장해 크기를 줄였다.
+
+```
+BSD 3-Clause License
+
+Copyright (c) 2022-2026, Shiqi Yu <shiqi.yu@gmail.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
 
 ## Grid Anchor based Image Cropping (GAIC, MobileNetV2) — `models/view.onnx`, `models/rank.onnx`
 https://github.com/HuiZeng/Grid-Anchor-based-Image-Cropping-Pytorch

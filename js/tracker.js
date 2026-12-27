@@ -1,6 +1,6 @@
 // 화면이 움직여도 처음 본 장면의 위치를 따라가는 추적기
 // 피라미드 Lucas-Kanade로 특징점을 맞추고, 전체 움직임을 이동·확대·회전 하나로 묶는다.
-function makeTracker(w, h) {
+export function makeTracker(w, h) {
   const LEVELS = 3, R = 4, AREA = (2 * R + 1) ** 2, TOP = LEVELS - 1;
   const size = l => [w >> l, h >> l];
   const buf = new Float32Array(AREA);
@@ -152,9 +152,10 @@ function makeTracker(w, h) {
       }
       const r = fit(P, Q, T);
       if (!r) return null;
+      if (!l) res = { P, Q };
       const s = Math.hypot(r.T[0], r.T[1]);
       if (s < .4 || s > 2.5) return null;
-      T = r.T; res = { T, good: r.good, seen: P.length };
+      T = r.T; res = { ...res, T, good: r.good, seen: P.length };
     }
     return res.good >= 8 && res.good >= res.seen * .4 ? res : null;
   };
@@ -185,11 +186,15 @@ function makeTracker(w, h) {
       first = key = makeKey(p); K = [1, 0, 0, 0]; T = [1, 0, 0, 0]; prev = p[TOP]; miss = 0;
       return key.pts.length >= 12;
     },
-    step(g) {
+    step(g, scale) { // scale: 렌즈 배율로 짐작한 처음 장면 대비 크기 (모르면 비운다)
       const cur = pyramid(g), top = cur[TOP], [dx, dy] = nudge(prev, top);
       prev = top;
       let r = align(key, cur, [T[0], T[1], T[2] + dx, T[3] + dy]);
       if (!r && (dx || dy)) r = align(key, cur, T);
+      if (!r && scale) { // 배율이 확 바뀐 화면: 가운데를 기준으로 그만큼 커졌다고 보고 다시 찾는다
+        const k = scale / Math.hypot(K[0], K[1]) / Math.hypot(T[0], T[1]);
+        if (k > 1.04 || k < .96) r = align(key, cur, after([k, 0, (1 - k) * w / 2, (1 - k) * h / 2], T));
+      }
       if (!r && miss > 3) { // 놓쳤으면 처음 장면으로 돌아왔는지 본다
         const [ex, ey] = nudge(first.pyr[TOP], top);
         r = align(first, cur, [1, 0, ex, ey]);
@@ -204,6 +209,19 @@ function makeTracker(w, h) {
         if (next.pts.length >= 12) { K = after(T, K); key = next; T = [1, 0, 0, 0]; }
       }
       return true;
+    },
+    match(g) { // 처음 장면과 한 번에 맞추기 (사진 여러 장 겹치기용). 칸마다 남은 차이도 돌려준다
+      const cur = pyramid(g), [dx, dy] = nudge(first.pyr[TOP], cur[TOP]);
+      const r = align(first, cur, [1, 0, dx, dy]) ?? align(first, cur, [1, 0, 0, 0]);
+      if (!r) return null;
+      const gw = w > h ? 12 : 9, gh = w > h ? 9 : 12, d = new Float32Array(gw * gh * 2), [a, b, tx, ty] = r.T, cell = w / gw;
+      const left = r.P.map((p, i) => [p[0], p[1], r.Q[i][0] - (a * p[0] - b * p[1] + tx), r.Q[i][1] - (b * p[0] + a * p[1] + ty)]).filter(e => Math.hypot(e[2], e[3]) < 3);
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+        const cx = (x + .5) * w / gw, cy = (y + .5) * h / gh; let W = 1.5, u = 0, v = 0;
+        for (const e of left) { const q = Math.exp(-((e[0] - cx) ** 2 + (e[1] - cy) ** 2) / (2 * cell * cell)); W += q; u += q * e[2]; v += q * e[3]; }
+        d[(y * gw + x) * 2] = u / W / w; d[(y * gw + x) * 2 + 1] = v / W / h;
+      }
+      return { T: r.T, good: r.good, seen: r.seen, flow: { w: gw, h: gh, d } };
     },
     get T() { return after(T, K); },
     get lost() { return miss > 12; },
