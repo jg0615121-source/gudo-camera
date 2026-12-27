@@ -367,7 +367,7 @@ for (const d of [$('menu'), $('sure')]) d.addEventListener('click', e => { if (e
 $('toPractice').addEventListener('click', () => { $('menu').close(); guideOff(); page('practice'); practice(task => { S.task = task; S.find = null; cam.on ? startLive() : openCamera(); }); });
 $('practiceClose').addEventListener('click', () => photo.back());
 $('open').addEventListener('click', openCamera);
-document.addEventListener('click', () => { if (!pose.on && !pose.denied) pose.ask(); }, true); // 앱이 바로 켜졌을 때는 처음 누르는 순간에 기울기 센서를 묻는다
+document.addEventListener('click', e => { if (e.isTrusted && !pose.on && !pose.denied) pose.ask(); }, true); // 앱이 바로 켜졌을 때는 처음 누르는 순간에 기울기 센서를 묻는다
 async function bring(file, at = null) { $('menu').close(); guideOff(); ai.wake(); try { await photo.import(file, at); } catch (e) { console.warn(e); photo.back(); say('이 사진은 열 수 없어요'); $('startSay').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; } }
 document.querySelectorAll('input[data-pick]').forEach(i => i.addEventListener('change', () => { const f = i.files[0]; i.value = ''; if (f) bring(f); }));
 let left = null; // 기본 카메라로 넘어가기 직전 화면

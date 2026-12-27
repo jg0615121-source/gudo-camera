@@ -45,6 +45,7 @@ async function bring(parts, tell) {
 const open = f => ort.InferenceSession.create(f, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
 async function load() {
   const f = await bring(FIRST, true);
+  caches.open('gudo-ai-1').then(async c => { for (const k of await c.keys()) if (!FIRST.some(([u]) => k.url === base + u)) c.delete(k); }).catch(() => {}); // 예전 버전이 받아 둔 안 쓰는 파일은 지운다
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
