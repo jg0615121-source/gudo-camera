@@ -13,10 +13,11 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const THINGS = `사람 person|자전거 car|자동차 car|오토바이 car|비행기 car|버스 car|기차 car|트럭 car|배 car|신호등 etc|소화전 etc|표지판 etc|주차기 etc|벤치 room|새 pet|고양이 pet|강아지 pet|말 pet|양 pet|소 pet|코끼리 pet|곰 pet|얼룩말 pet|기린 pet|가방 etc|우산 etc|가방 etc|넥타이 etc|캐리어 etc|원반 etc|스키 etc|보드 etc|공 etc|연 etc|방망이 etc|글러브 etc|보드 etc|보드 etc|라켓 etc|병 glass|잔 glass|컵 cup|포크 tool|나이프 tool|숟가락 tool|그릇 dish|바나나 fruit|사과 fruit|샌드위치 cake|오렌지 fruit|브로콜리 fruit|당근 fruit|핫도그 cake|피자 dish|도넛 cake|케이크 cake|의자 room|소파 room|화분 plant|침대 room|테이블 table|변기 room|화면 desk|노트북 desk|마우스 tool|리모컨 tool|키보드 desk|휴대폰 tool|전자레인지 room|오븐 room|토스터 room|세면대 room|냉장고 room|책 desk|시계 etc|꽃병 plant|가위 tool|인형 etc|드라이어 tool|칫솔 tool`
   .split('|').map(s => s.split(' ')).map(([name, kind]) => ({ name, kind }));
 const WEIGHT = { thing: 1, person: 1.3, pet: 1.3, cake: 1.2, dish: 1.1, fruit: .9, cup: 1.1, glass: 1, plant: 1, car: 1, etc: .92, desk: .6, tool: .4, room: .22, table: .06 };
-const VAGUE = { 도넛: '빵', 샌드위치: '빵', 케이크: '디저트', 바나나: '과일', 사과: '과일', 오렌지: '과일', 브로콜리: '채소', 당근: '채소' }, SURE = { 강아지: .75, 고양이: .8, 새: .8 }; // 이만큼 확실할 때만 그 이름으로 부른다. 이름표가 붙은 사진 1,000장으로 정했다
+const VAGUE = { 도넛: '빵', 샌드위치: '빵', 케이크: '디저트', 바나나: '과일', 사과: '과일', 오렌지: '과일', 브로콜리: '채소', 당근: '채소' }, SURE = { 강아지: .75, 고양이: .8, 새: .8, 코끼리: .86, 기린: .86, 얼룩말: .9, 말: .9, 소: .9 }; // 이만큼 확실할 때만 그 이름으로 부른다. 이름표가 붙은 사진 1,000장으로 정했다
+const NEAR = new Set(['cup', 'glass', 'dish', 'cake', 'fruit']); // 탁자 위 물건은 자주 찍으니 조금 덜 확실해도 부른다
 function label(t, sure, alone) { // 틀린 이름으로 부르느니 두루뭉술하게
-  if (t.kind === 'person') return t.name; if (t.kind === 'pet') return t.p >= (SURE[t.id] ?? .93) || sure.has(t.id) && t.p > .6 ? t.id : '동물'; if (['변기', '세면대'].includes(t.id)) return '물건'; if (t.p >= .74 || sure.has(t.id)) return t.id; // 변기, 세면대: 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
-  return ['fruit', 'cake', 'dish'].includes(t.kind) ? t.p > .6 && VAGUE[t.id] && t.big < .14 ? VAGUE[t.id] : '음식' : alone ? '주인공' : '물건';
+  if (t.kind === 'person') return t.name; if (t.kind === 'pet') return t.p >= (SURE[t.id] ?? .95) || sure.has(t.id) && t.p > .6 ? t.id : '동물'; if (['변기', '세면대'].includes(t.id)) return '물건'; if (t.p >= (NEAR.has(t.kind) ? .74 : .86) || sure.has(t.id)) return t.id; // 변기, 세면대: 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
+  return ['fruit', 'cake', 'dish'].includes(t.kind) && t.p > .45 ? t.p > .6 && VAGUE[t.id] && t.big < .14 ? VAGUE[t.id] : '음식' : alone ? '주인공' : '물건';
 }
 const ALIVE = new Set(['person', 'pet']), TABLETOP = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool']);
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
@@ -125,7 +126,7 @@ async function salient(rgba, ar) { // 눈에 띄는 덩어리들. 큰 것부터
       for (const k of [u ? i - 1 : -1, u < N - 1 ? i + 1 : -1, i - N, i + N]) if (k >= 0 && k < N * N && !seen[k] && m[k] >= .5) { seen[k] = 1; stack.push(k); }
     }
     const size = n / N / N, off = Math.hypot((x1 + x2) / 2 / N - .5, (y1 + y2) / 2 / N - .5), part = (a, b) => { let q = 0, k = 0; for (let v = y1 + (y2 - y1) * a | 0; v <= y1 + (y2 - y1) * b; v++) { q += row[v]; k++; } return q / Math.max(1, k); };
-    if (size > .008 && size < .75 && sum / n > .75) out.push({ box: [x1 / N, y1 / N / ar, (x2 + 1) / N, (y2 + 1) / N / ar], size, rate: sum * (1.2 - .7 * off), peak: (y2 - y1) / N > .42 && (x2 - x1) / N > .28 && part(0, .25) < .42 * part(.7, 1) }); // peak: 나무나 탑처럼 위가 뾰족한 것
+    if (size > .02 && size < .75 && sum / n > .75) out.push({ box: [x1 / N, y1 / N / ar, (x2 + 1) / N, (y2 + 1) / N / ar], size, rate: sum * (1.2 - .7 * off), peak: (y2 - y1) / N > .42 && (x2 - x1) / N > .28 && part(0, .25) < .42 * part(.7, 1) }); // peak: 나무나 탑처럼 위가 뾰족한 것
   }
   return out.sort((a, b) => b.rate - a.rate);
 }
@@ -161,7 +162,7 @@ function chooseSubjects(things, ar, mode, pick, was) { // 고른 뒤에 부를 �
   const { subjects, rest, sure } = choose(things, ar, mode, pick, was); for (const t of [...subjects, ...rest]) if (t.id) t.name = t.many && t.kind === 'person' ? t.name : label(t, sure, subjects.length < 2); return { subjects, rest };
 }
 function choose(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머지는 곁다리. was: 조금 전 주인공 (볼 때마다 주인공이 바뀌지 않게)
-  const all = 1 / ar, bottom = b => b[3] > all - .015, sure = new Set(things.filter(t => t.p >= (t.kind === 'pet' ? SURE[t.name] ?? .93 : .74)).map(t => t.name)); // 옆에 확실한 오렌지가 있으면 애매한 것도 오렌지로 부른다
+  const all = 1 / ar, bottom = b => b[3] > all - .015, sure = new Set(things.filter(t => t.p >= (t.kind === 'pet' ? SURE[t.name] ?? .95 : NEAR.has(t.kind) ? .74 : .86)).map(t => t.name)); // 옆에 확실한 오렌지가 있으면 애매한 것도 오렌지로 부른다
   for (const t of things) {
     const [a, b, c, d] = t.box, off = Math.hypot((a + c) / 2 - .5, ((b + d) / 2) * ar - .5);
     t.big = area(t.box) / all;
@@ -180,7 +181,7 @@ function choose(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머�
   const only = MODES[mode];
   if (only && !only.length) return { subjects: [], rest: things.filter(t => !t.legs), sure };
   const onTable = things.some(t => t.p > .42 && t.big > .012 && ['cake', 'dish', 'cup', 'glass'].includes(t.kind));
-  let by = things.filter(t => t.big > .006 && t.rate > .035 && !t.legs && !t.hand && t.kind !== 'table').sort((a, b) => b.rate - a.rate);
+  let by = things.filter(t => t.big > .006 && (t.p > .6 || t.big > .025) && (t.p > .45 || t.big > .2 || NEAR.has(t.kind) || ALIVE.has(t.kind)) && t.rate > .035 && !t.legs && !t.hand && t.kind !== 'table').sort((a, b) => b.rate - a.rate);
   if (only) by = by.filter(t => only.includes(t.kind));
   else { const indoor = things.filter(t => t.kind === 'room' && t.p > .6).length > 1; by = by.filter(t => t.kind === 'room' ? (!t.cut && t.big > .1 || t.big > .3) && !indoor : ALIVE.has(t.kind) || TABLETOP.has(t.kind) || t.big > (indoor ? .03 : ['배', '비행기'].includes(t.name) ? .006 : t.kind === 'car' ? .015 : .01)); } // 끝에 걸친 의자나 방 안의 작은 시계는 주인공이 아니다
   let main = by[0];
@@ -198,7 +199,7 @@ function choose(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머�
     const twin = TABLETOP.has(t.kind) && subjects.some(s => s.kind === t.kind && t.big > s.big * .5); // 오렌지 둘 중 하나만 고르지 않는다
     if (t === main || t.rate < main.rate * (twin ? .22 : TABLETOP.has(t.kind) ? .3 : .42) || t.kind === 'table' || t.kind === 'room') continue;
     if (TABLETOP.has(main.kind) !== TABLETOP.has(t.kind)) continue; // 탁자 위 물건과 창밖 풍경을 섞지 않는다
-    if (t.p < .5 && t.name !== main.name) continue; // 무엇인지 모를 것을 짝으로 삼지 않는다
+    if (t.p < .5 && t.big < .15 && t.name !== main.name) continue; // 무엇인지 모를 것을 짝으로 삼지 않는다
     if (t.cut && t.p < .6 && t.big < main.big * .5) continue; // 끝에 걸려 반만 보이는 것은 짝이 아니다
     if (['fruit', 'cake'].includes(t.kind) && things.some(d => d.kind === 'dish' && d !== t && d.p > .4 && d.big > t.big * 1.15 && area(common(d.box, t.box)) > .8 * area(t.box))) continue; // 그릇이나 도시락에 담긴 것은 따로 옮길 수 없다
     if (!TABLETOP.has(main.kind) && t.kind !== main.kind && !(ALIVE.has(main.kind) && ALIVE.has(t.kind))) continue; // 시계탑과 자동차처럼 옮길 수 없는 딴 물건끼리 짝짓지 않는다
