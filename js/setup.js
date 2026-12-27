@@ -1,6 +1,6 @@
 // 설정과, 폰마다 다른 렌즈 배율
 import { saved } from './store.js';
-import { $, el } from './ui.js';
+import { $, el, icon } from './ui.js';
 const bool = (k, d) => saved.get(k, d) === '1';
 export const RATIOS = { '3:4': 3 / 4, '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16 };
 export const opt = { guide: bool('guide', '1'), flash: saved.get('flash', 'off'), timer: 0, grid: bool('grid', '1'), level: bool('level', '1'), kind: 'auto', mode: 'auto', line: bool('line', '1'), box: bool('box', '1'), tell: bool('tell', '1'), auto: bool('auto', '0'), voice: bool('voice', '0'), night: bool('night', '1'), keep: bool('keep', '0'), mirror: bool('mirror', '1') };
@@ -26,8 +26,9 @@ export function drawMenu() { // 더 보기
     row('셀카 좌우 반전', flip('mirror')),
     row('저장할 때 원본도 함께', flip('keep')));
 }
-export function drawTools(then) { // 도구
+export function drawTools(then, book) { // 도구
   $('panelName').textContent = '도구'; $('panelBody').replaceChildren(
+    el('button', { type: 'button', className: 'go', onclick: book }, '구도 도감', icon('next')),
     row('격자', flip('grid', then)), row('수평 표시', flip('level', then)), row('타이머', seg('timer', [[0, '끔'], [3, '3초'], [10, '10초']], then)),
     row('소리로 안내', flip('voice', v => { if (v && globalThis.speechSynthesis) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance('소리로 안내할게요.'), { lang: 'ko-KR' })); then?.(); })));
 }

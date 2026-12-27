@@ -37,6 +37,8 @@
   <symbol id="i-lines" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4.5 20 12 8.5 19.5 20"/></symbol>
   <symbol id="i-tools" viewBox="0 0 24 24"><path d="M4 9.5h16v9.7H4zM9 9.2V6h6v3.2M4 14h5.5M14.5 14H20M9.5 12.4h5v3.2h-5z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 3.2v2.4M12 18.4v2.4M3.2 12h2.4M18.4 12h2.4M5.8 5.8l1.7 1.7M16.5 16.5l1.7 1.7M5.8 18.2l1.7-1.7M16.5 7.5l1.7-1.7"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="1.5"/><path d="M7.5 6.5h9v8h-9zM7.5 17.5h4M14.5 17.5h2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5v13"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </defs></svg>
 
@@ -61,7 +63,7 @@
     <canvas id="live" hidden></canvas>
     <canvas id="hold" hidden></canvas>
     <canvas id="over"></canvas>
-    <div id="says"><p id="hint" role="status" hidden></p><div id="count" hidden></div><div id="card"><b id="cardName"></b><p id="cardText"></p></div></div>
+    <div id="says"><p id="hint" role="status" hidden></p><div id="count" hidden></div><div id="who" role="radiogroup" aria-label="무엇을 살릴까요" hidden><button type="button" role="radio" data-id="who">인물</button><button type="button" role="radio" data-id="place">배경</button></div><button id="evTip" type="button" hidden></button><div id="card"><b id="cardName"></b><p id="cardText"></p></div></div>
     <div id="busy" role="status"><i></i>분석 중</div>
     <div id="zooms"></div>
     <div id="go"><button id="goZoom"><svg class="i"><use href="#i-zoom"/></svg><span id="goText"></span></button><button id="goNo" aria-label="그만두기"><svg class="i"><use href="#i-close"/></svg></button></div>
@@ -102,16 +104,19 @@
     <div data-tab="look"><div id="strip" role="radiogroup" aria-label="색감"></div><label class="rule"><output id="powerValue"></output><input type="range" id="power" min="0" max="100" aria-label="세기"></label></div>
     <div data-tab="tune"><div class="words" id="knobs" role="radiogroup" aria-label="조절"></div><label class="rule"><output id="knobValue"></output><input type="range" id="knob" min="-100" max="100" aria-label="값"></label></div>
     <div data-tab="crop"><div class="words" id="crops" role="radiogroup" aria-label="비율"></div><label class="rule"><output id="rotValue"></output><input type="range" id="rot" min="-100" max="100" aria-label="기울기"></label></div>
+    <div data-tab="card"><div class="words" id="cardShape" role="radiogroup" aria-label="모양"></div><div class="words" id="cardPaper" role="radiogroup" aria-label="바탕"></div><div class="words" id="cardLines" role="radiogroup" aria-label="구도 선"></div></div>
   </div>
   <footer>
     <button data-tab="review"><svg class="i"><use href="#i-star"/></svg>리뷰</button>
     <button data-tab="look"><svg class="i"><use href="#i-look"/></svg>필터</button>
     <button data-tab="tune"><svg class="i"><use href="#i-tune"/></svg>조절</button>
     <button data-tab="crop"><svg class="i"><use href="#i-crop"/></svg>자르기</button>
+    <button data-tab="card"><svg class="i"><use href="#i-card"/></svg>카드</button>
     <button id="trash"><svg class="i"><use href="#i-trash"/></svg>삭제</button>
   </footer>
   <div id="grid" hidden>
     <header><button id="gridClose" aria-label="닫기"><svg class="i"><use href="#i-back"/></svg></button><b id="gridTitle"></b><button id="saveAll"></button></header>
+    <p id="rank"></p>
     <div id="cells"></div>
   </div>
 </section>
@@ -121,8 +126,16 @@
   <div id="practiceBody"></div>
 </section>
 
+<section id="book">
+  <header><button id="bookClose" aria-label="카메라로"><svg class="i"><use href="#i-back"/></svg></button><b>구도 도감</b><span></span></header>
+  <div id="bookBody"></div>
+</section>
+
+<dialog id="entry" aria-labelledby="entryName"><div id="entryArt"></div><b id="entryName"></b><dl><dt>이럴 때</dt><dd id="entryWhen"></dd><dt>이렇게</dt><dd id="entryHow"></dd></dl><button class="fill" id="entryUse">카메라에 띄우기</button><button class="plain" id="entryClose">닫기</button></dialog>
+
 <dialog id="menu" aria-label="더 보기"><div id="menuBody"></div>
   <div class="links">
+    <button id="toBook">구도 도감<svg class="i"><use href="#i-next"/></svg></button>
     <button id="toPractice">연습과 촬영 목록<svg class="i"><use href="#i-next"/></svg></button>
     <label class="pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기<svg class="i"><use href="#i-next"/></svg></label>
     <label class="pick"><input type="file" accept="image/*" capture="environment" id="native">기본 카메라로 찍기<svg class="i"><use href="#i-next"/></svg></label>

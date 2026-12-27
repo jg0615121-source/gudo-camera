@@ -113,13 +113,13 @@ async function salient(rgba, ar) { // 눈에 띄는 덩어리들. 큰 것부터
   const m = (await eye.run({ [eye.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, N, N]) }))[eye.outputNames[0]].data, seen = new Uint8Array(N * N), out = [], stack = [];
   for (let s = 0; s < N * N; s++) {
     if (seen[s] || m[s] < .5) continue;
-    let n = 0, sum = 0, x1 = N, y1 = N, x2 = 0, y2 = 0; stack.push(s); seen[s] = 1;
+    let n = 0, sum = 0, x1 = N, y1 = N, x2 = 0, y2 = 0; const row = new Uint16Array(N); stack.push(s); seen[s] = 1;
     while (stack.length) {
-      const i = stack.pop(), u = i % N, v = i / N | 0; n++; sum += m[i]; x1 = Math.min(x1, u); x2 = Math.max(x2, u); y1 = Math.min(y1, v); y2 = Math.max(y2, v);
+      const i = stack.pop(), u = i % N, v = i / N | 0; n++; row[v]++; sum += m[i]; x1 = Math.min(x1, u); x2 = Math.max(x2, u); y1 = Math.min(y1, v); y2 = Math.max(y2, v);
       for (const k of [u ? i - 1 : -1, u < N - 1 ? i + 1 : -1, i - N, i + N]) if (k >= 0 && k < N * N && !seen[k] && m[k] >= .5) { seen[k] = 1; stack.push(k); }
     }
-    const size = n / N / N, off = Math.hypot((x1 + x2) / 2 / N - .5, (y1 + y2) / 2 / N - .5);
-    if (size > .008 && size < .75 && sum / n > .75) out.push({ box: [x1 / N, y1 / N / ar, (x2 + 1) / N, (y2 + 1) / N / ar], size, rate: sum * (1.2 - .7 * off) });
+    const size = n / N / N, off = Math.hypot((x1 + x2) / 2 / N - .5, (y1 + y2) / 2 / N - .5), part = (a, b) => { let q = 0, k = 0; for (let v = y1 + (y2 - y1) * a | 0; v <= y1 + (y2 - y1) * b; v++) { q += row[v]; k++; } return q / Math.max(1, k); };
+    if (size > .008 && size < .75 && sum / n > .75) out.push({ box: [x1 / N, y1 / N / ar, (x2 + 1) / N, (y2 + 1) / N / ar], size, rate: sum * (1.2 - .7 * off), peak: (y2 - y1) / N > .42 && (x2 - x1) / N > .28 && part(0, .25) < .42 * part(.7, 1) }); // peak: 나무나 탑처럼 위가 뾰족한 것
   }
   return out.sort((a, b) => b.rate - a.rate);
 }
@@ -137,7 +137,7 @@ async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈�
   }
   if (!lost && things.some(t => t.legs && area(common(t.box, hit.box)) > .5 * area(hit.box))) return chosen;
   if (!lost && !q.pick) { const [a, b, c, d] = hit.box, e = .012, ends = (a < e) + (b < e) + (c > 1 - e) + (d > all - e); if (a < e && c > 1 - e || b < e && d > all - e || ends > 1 && area(hit.box) / all > .3) return chosen; } // 양쪽 끝에 닿는 덩어리는 물건이 아니라 벽이나 풍경
-  const s = { name, kind, p: .9, box: hit.box, big: area(hit.box) / all, rate: 1 };
+  const s = { name, kind, p: .9, box: hit.box, big: area(hit.box) / all, rate: 1, peak: hit.peak };
   return { subjects: [s], rest: things.filter(t => area(common(t.box, s.box)) < .6 * area(t.box)) };
 }
 function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머지는 곁다리. was: 조금 전 주인공 (볼 때마다 주인공이 바뀌지 않게)

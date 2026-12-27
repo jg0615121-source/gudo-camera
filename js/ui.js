@@ -10,6 +10,7 @@ export function hint(text = '', on = false) { const h = $('hint'); if (h.textCon
 export function words(box, list, now, pick) { // 하나만 고르는 글자 단추 줄
   box.replaceChildren(...list.map(([id, name]) => el('button', { type: 'button', role: 'radio', textContent: name, 'data-id': id, 'aria-checked': String(String(id) === String(now)), onclick: () => { for (const b of box.children) b.setAttribute('aria-checked', String(b.dataset.id === String(id))); pick(id); } })));
 }
+export function rise(d) { d.tabIndex = -1; d.showModal(); d.focus({ preventScroll: true }); d.scrollTop = 0; } // 창을 열면 첫 단추에 테두리가 생기지 않게 창이 초점을 받는다
 let sw = null;
 export function tick() { // 손끝에 오는 짧은 진동. 아이폰은 스위치를 켤 때 나는 진동을 빌린다
   try {
@@ -19,5 +20,5 @@ export function tick() { // 손끝에 오는 짧은 진동. 아이폰은 스위�
   } catch { /* 진동이 없는 폰 */ }
 }
 export function sure(text, yes) { // 되돌릴 수 없는 일은 한 번 묻는다
-  return new Promise(ok => { const d = $('sure'); $('sureText').textContent = text; $('sureYes').textContent = yes; let v = false; $('sureYes').onclick = () => { v = true; d.close(); }; $('sureNo').onclick = () => d.close(); d.onclose = () => ok(v); d.showModal(); });
+  return new Promise(ok => { const d = $('sure'); $('sureText').textContent = text; $('sureYes').textContent = yes; let v = false; $('sureYes').onclick = () => { v = true; d.close(); }; $('sureNo').onclick = () => d.close(); d.onclose = () => ok(v); rise(d); });
 }

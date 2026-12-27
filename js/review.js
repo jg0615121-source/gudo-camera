@@ -58,7 +58,7 @@ export function review({ img, look, pose = null, zoom = 1, info = null, front = 
     if (side) v.comp = { v: 40, issue: 'cut', msg: `${josa(main.name, '이/가')} ${side} 끝에서 잘렸어요.` };
     else if (plan.gap > .22 && (plan.w < .88 || Math.hypot(dx, dy) > .06)) v.comp = { v: Math.round(clamp(62 - 36 * clamp((plan.gap - .1) / 1.1, 0, 1), 10, 58)), issue: 'frame', msg: near ? "조금 더 크게 담으면 좋아요. 자르기의 '추천'을 눌러 보세요." : "자리를 조금 옮기면 더 안정돼 보여요. 자르기의 '추천'을 눌러 보세요." };
   }
-  v.comp ??= { v: 80, issue: null, msg: '구도가 좋아요.' };
+  v.comp ??= { v: Math.round(clamp(96 - (plan?.gap ?? .1) / .22 * 14, 78, 96)), issue: null, msg: '구도가 좋아요.' };
   const notes = Object.keys(PART).filter(k => v[k]?.issue && !['flat', 'level'].includes(v[k].issue)).sort((a, b) => (v[a].v - 60) * PART[a] - (v[b].v - 60) * PART[b]).map(k => v[k].msg);
   return { v, notes, rule, tilt, by, name: main?.name ?? null, m };
 }
