@@ -141,13 +141,13 @@ async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈�
   return { subjects: [s], rest: things.filter(t => area(common(t.box, s.box)) < .6 * area(t.box)) };
 }
 function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머지는 곁다리. was: 조금 전 주인공 (볼 때마다 주인공이 바뀌지 않게)
-  const all = 1 / ar, bottom = b => b[3] > all - .015;
+  const all = 1 / ar, bottom = b => b[3] > all - .015, sure = new Set(things.filter(t => t.p >= .68).map(t => t.name)); // 옆에 확실한 오렌지가 있으면 애매한 것도 오렌지로 부른다
   for (const t of things) {
     const [a, b, c, d] = t.box, off = Math.hypot((a + c) / 2 - .5, ((b + d) / 2) * ar - .5);
     t.big = area(t.box) / all;
     t.rate = WEIGHT[t.kind] * t.p * Math.sqrt(t.big) * (1.15 - .6 * off);
     if (['변기', '세면대'].includes(t.name)) t.name = '물건'; // 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
-    if (t.p < .68 && VAGUE[t.name]) t.name = t.big > .14 && ['fruit', 'dish'].includes(t.kind) ? '음식' : VAGUE[t.name];
+    if (t.p < .68 && VAGUE[t.name] && !sure.has(t.name)) t.name = t.big > .14 && ['fruit', 'dish'].includes(t.kind) ? '음식' : VAGUE[t.name];
     if (was && t.kind === was.kind && overlap(t.box, was.box) > .35) t.rate *= 1.7;
     t.legs = t.kind === 'person' && !t.face && bottom(t.box) && b * ar > .52; // 찍는 사람 다리
     t.hand = t.kind === 'person' && !t.face && mode !== 'person' && t.big < .1 && (a < .012 || c > .988 || bottom(t.box)); // 끝에 걸친 손이나 팔
@@ -174,7 +174,7 @@ function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 
   for (const t of by) {
     if (subjects.length === 3) break;
     const twin = TABLETOP.has(t.kind) && subjects.some(s => s.kind === t.kind && t.big > s.big * .5); // 오렌지 둘 중 하나만 고르지 않는다
-    if (t === main || t.rate < main.rate * (twin ? .24 : .42) || t.kind === 'table' || t.kind === 'room') continue;
+    if (t === main || t.rate < main.rate * (twin ? .22 : TABLETOP.has(t.kind) ? .3 : .42) || t.kind === 'table' || t.kind === 'room') continue;
     if (TABLETOP.has(main.kind) !== TABLETOP.has(t.kind)) continue; // 탁자 위 물건과 창밖 풍경을 섞지 않는다
     if (!TABLETOP.has(main.kind) && t.kind !== main.kind && !(ALIVE.has(main.kind) && ALIVE.has(t.kind))) continue; // 시계탑과 자동차처럼 옮길 수 없는 딴 물건끼리 짝짓지 않는다
     if (subjects.some(s => area(common(s.box, t.box)) > (s.name === t.name && !ALIVE.has(t.kind) ? .4 : .7) * Math.min(area(s.box), area(t.box)))) continue; // 겹쳐 있으면 한 덩어리로 본다
@@ -356,9 +356,13 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
     }
   }
   if (!back && r[0] >= 0 && r[1] >= 0 && r[2] <= 1.001 && r[3] <= all + .001) r = snap(r, kindOf(subjects, r, small, w, h, ar), subjects, all, live, line);
-  const W = r[2] - r[0];
+  const W = r[2] - r[0], H = r[3] - r[1], van = subjects.length ? null : vanish(small, w, h);
+  if (van && !back) { // 길이 모이는 곳이 구도 선 위에 오게 틀을 옮긴다. 폰을 움직이면 되니 화면 밖으로 조금 나가도 된다
+    const u = (van.x - r[0]) / W, v = (van.y / ar - r[1]) / H, over = live ? .14 : 0;
+    if (u > .1 && u < .9 && v > .1 && v < .9) { const x = clamp(r[0] + (u - (Math.abs(u - .5) < .12 ? .5 : u < .5 ? 1 / 3 : 2 / 3)) * W, -over, 1 - W + over), y = clamp(r[1] + (v - clamp(v, .33, .6)) * H, -over, all - H + over); r = [x, y, x + W, y + H]; }
+  }
   for (const s of subjects) s.cut = s.box[0] < e && r[0] < -e || s.box[2] > 1 - e && r[2] > 1 + e || s.box[1] < e && r[1] < -e || s.box[3] > all - e && r[3] > all + e;
-  const van = subjects.length ? null : vanish(small, w, h), at = van && { x: (van.x - r[0]) / W, y: (van.y / ar - r[1]) / (r[3] - r[1]), share: van.share };
+  const at = van && { x: (van.x - r[0]) / W, y: (van.y / ar - r[1]) / (r[3] - r[1]), share: van.share };
   return {
     vanish: at && at.x > .1 && at.x < .9 && at.y > .1 && at.y < .9 ? at : null, x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
     line: line == null ? null : (line - r[1]) / (r[3] - r[1]), kind: kindOf(subjects, r, small, w, h, ar), eye: subjects.length === 1 ? person(subjects[0], r)?.tv ?? null : null, fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),
