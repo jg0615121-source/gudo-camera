@@ -15,7 +15,7 @@ final class Tracker {
 
     let w: Int, h: Int
     private let levels = 3, R = 4, area = 81
-    private var first: Key?, key: Key?, K = Move(), T = Move(), prev: [Float] = [], miss = 0
+    private var first: Key?, key: Key?, K = Move(), T = Move(), prev: [Float] = [], miss = 0, at0: Float = 1
     init(_ w: Int, _ h: Int) { self.w = w; self.h = h }
 
     var move: Move { T.after(K) }
@@ -34,7 +34,7 @@ final class Tracker {
     }
 
     @discardableResult func start(_ g: [Float]) -> Bool {
-        let p = pyramid(g); let k = makeKey(p); first = k; key = k; K = Move(); T = Move(); prev = p[levels - 1]; miss = 0; skip = []; solid = k.pts.count >= 12; return solid
+        let p = pyramid(g); let k = makeKey(p); first = k; key = k; K = Move(); T = Move(); prev = p[levels - 1]; miss = 0; at0 = 1; skip = []; solid = k.pts.count >= 12; return solid
     }
     /// scale: 렌즈 배율로 짐작한 처음 장면 대비 크기
     @discardableResult func step(_ g: [Float], scale: Float) -> Bool {
@@ -51,8 +51,10 @@ final class Tracker {
             let (ex, ey) = nudge(first.pyr[levels - 1], top); r = align(first, cur, Move(a: 1, b: 0, x: ex, y: ey), whole: true)
             if r != nil { base = first; self.key = first; K = Move() }
         }
-        guard let r else { miss += 1; return false }
-        miss = 0; T = r.T
+        guard let r else { // 못 찾는 동안에도 배율이 바뀐 만큼은 가운데를 기준으로 따라간다
+            miss += 1; let k = scale / at0; if abs(k - 1) > 0.002 { at0 = scale; T = Move(a: k, b: 0, x: (1 - k) * Float(w - 1) / 2, y: (1 - k) * Float(h - 1) / 2).after(T) }; return false
+        }
+        miss = 0; at0 = scale; T = r.T
         let W = Float(w), H = Float(h), s = T.scale
         let cx = T.a * W / 2 - T.b * H / 2 + T.x - W / 2, cy = T.b * W / 2 + T.a * H / 2 + T.y - H / 2
         if Float(r.good) < Float(base.pts.count) * 0.45 || s > 1.4 || s < 0.71 || hypotf(cx, cy) > W * 0.35 {

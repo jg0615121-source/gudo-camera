@@ -87,6 +87,11 @@ enum Coach {
     static func words(_ s: [Thing], _ p: Plan, _ kind: Kind, _ places: [Place], zoomed: Double) -> String {
         let mv = places.filter { !$0.way.isEmpty }.sorted { $0.move > $1.move }
         if let m = mv.first { let rest = mv.dropFirst().first.map { ", \(josa($0.name, "은", "는")) \(toward($0.way))" } ?? ""; return "\(josa(m.name, "을", "를")) \(toward(m.way))\(rest) 조금 옮기면 \(kind.name)가 돼요." }
+        if let m = s.first, m.kind == "person" { // 사람은 눈높이와 발끝이 먼저다
+            if m.many { return "얼굴들이 비슷한 높이에 오게 서면 깔끔해요." }
+            if m.box.h / max(0.01, m.box.w) > 2.1 { return "발끝을 화면 아래쪽에 가깝게 두면 다리가 길어 보여요." }
+            return kind == .thirds ? "바라보는 쪽을 넓게 비워 두면 시선이 자연스러워요." : "눈을 위에서 3분의 1 선에 맞추면 얼굴로 시선이 가요."
+        }
         let who = group(s), a = who.map { zoomed > 1.08 ? "\($0)만 남게 조금 좁혔어요. " : "" } ?? ""
         switch kind {
         case .triangle: return a + (s.count > 1 ? (a.isEmpty ? josa(who!, "이", "가") + " " : "") + "삼각형으로 잘 놓였어요." : "아래가 넓은 삼각 구도예요. 발밑을 조금 남기세요.")
