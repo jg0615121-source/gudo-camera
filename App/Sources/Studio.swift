@@ -12,7 +12,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
 /// 카메라 화면의 모든 상태
 @MainActor final class Studio: ObservableObject {
     static let shared = Studio()
-    @Published var state: CameraState = .off, zoom = 1.0, steps: [Double] = [1], hint = "", hintOn = false, title = "", text = "", ready = false, square: Square?, bias = 0.0, locked = false, spin = 0, count: Int?, busy = false, blink = false, front = false, note: String?
+    @Published var state: CameraState = .off, zoom = 1.0, steps: [Double] = [1], hint = "", hintOn = false, title = "", text = "", ready = false, square: Square?, bias = 0.0, locked = false, spin = 0, night = false, nightOff = false, step: Double?, count: Int?, busy = false, blink = false, front = false, note: String?
     @AppStorage("look") var lookRaw = Style.none.rawValue
     @AppStorage("ratio") var ratioRaw = Ratio.r34.rawValue
     @AppStorage("flash") var flash = 0
@@ -25,7 +25,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
     var look: Style { Style(rawValue: lookRaw) ?? .none }
     var ratio: Ratio { Ratio(rawValue: ratioRaw) ?? .r34 }
     let overlay = Overlay(), cam: Camera, guide = Guide(), live = LiveView(), motion = CMMotionManager()
-    private let frames: DispatchQueue; private var cube: CIFilter?, finder = CGSize(width: 390, height: 520), noteJob: Task<Void, Never>?, armed = false, autoAt = Date.distantPast, autoDone = false
+    private let frames: DispatchQueue; private var cube: CIFilter?, finder = CGSize(width: 390, height: 520), noteJob: Task<Void, Never>?, armed = false, autoAt = Date.distantPast, autoDone = false, dimAt = Date.distantPast
     let demo = ProcessInfo.processInfo.arguments
 
     init() {
@@ -55,6 +55,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
     }
     private func show(_ o: Guide.Out) {
         overlay.out = o; if spin != o.spin { spin = o.spin }; let h = note ?? o.hint, on = note == nil && o.on; if hint != h { hint = h }; if hintOn != on { hintOn = on }; if ready != o.ready { ready = o.ready; autoAt = Date(); if !ready { autoDone = false } }; if title != o.title { title = o.title }; if text != o.text { text = o.text }
+        if Date().timeIntervalSince(dimAt) > 0.5, !busy { dimAt = Date(); let d = cam.dim; if d != night { night = d } }
         if auto, ready, !autoDone, !busy, !armed, count == nil, Date().timeIntervalSince(autoAt) > 0.6 { autoDone = true; shoot() }
     }
     func say(_ s: String, _ sec: Double = 2.4) { note = s; hint = s; hintOn = false; noteJob?.cancel(); noteJob = Task { try? await Task.sleep(for: .seconds(sec)); if !Task.isCancelled { note = nil } } }
@@ -82,8 +83,14 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
     }
     private func capture() {
         busy = true; let snap = guide.snapshot(), e = Edit(look: look, ratio: ratio == .r34 ? nil : ratio.value); tick(.medium)
-        cam.capture(flash: [.off, .auto, .on][clamp(flash, 0, 2)], mirror: mirror, blink: { self.blink = true; withAnimation(.easeOut(duration: 0.16)) { self.blink = false } }) { [self] c in
-            busy = false; guard let c else { return say("찍히지 않았어요. 한 번 더 눌러 주세요") }; Shots.shared.add(c, edit: e, main: snap.main, blurred: snap.blur, save: autosave); if snap.blur { say("방금 사진은 흐려요. 한 장 더", 3) }; }
+        func flick() { blink = true; withAnimation(.easeOut(duration: 0.16)) { self.blink = false } }
+        func took(_ c: Captured?) { busy = false; guard let c else { return say("찍히지 않았어요. 한 번 더 눌러 주세요") }; Shots.shared.add(c, edit: e, main: snap.main, blurred: snap.blur, save: autosave); if snap.blur { say("방금 사진은 흐려요. 한 장 더", 3) } }
+        guard night, !nightOff, flash != 2 else { return cam.capture(flash: [.off, .auto, .on][clamp(flash, 0, 2)], mirror: mirror, blink: flick, done: took) }
+        let n = 6; step = 0; say("그대로 들고 계세요", 9)
+        cam.burst(n, still: (guide.pose?.shake ?? 1) < 0.015, mirror: mirror, blink: flick, step: { i in withAnimation(.linear(duration: 0.3)) { self.step = Double(i + 1) / Double(n + 1) } }) { [self] l in
+            guard l.count > 1 else { step = nil; note = nil; return took(l.first) }
+            Shots.line.async { var out = l[0]; if let r = Night.merge(l.map(\.data), Shots.ctx), r.used > 1, let d = Night.file(r.image, Shots.ctx) { out.data = d; out.ext = "heic"; out.proxy = false; out.size = r.image.extent.size }; DispatchQueue.main.async { self.step = nil; self.note = nil; took(out) } }
+        }
     }
 }
 extension Style { static let dial: [Style] = [.none, .base, .film, .clear, .deep, .old, .mono] }

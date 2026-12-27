@@ -77,13 +77,23 @@ class Camera: NSObject {
     func devicePoint(_ p: CGPoint) -> CGPoint { preview.captureDevicePointConverted(fromLayerPoint: p) }
     var hasFlash: Bool { device?.hasFlash ?? false }
 
-    func capture(flash: AVCaptureDevice.FlashMode, mirror: Bool, blink: @escaping () -> Void, done: @escaping (Captured?) -> Void) {
+    /// 여러 장을 겹쳐야 할 만큼 어두운지
+    var dim: Bool { guard let d = device else { return false }; return d.iso > 1200 && d.exposureDuration.seconds > 0.02 }
+    /// 어두운 곳: 셔터를 더 오래 열 수 있게 해 두고 같은 장면을 n장
+    func burst(_ n: Int, still: Bool, mirror: Bool, blink: @escaping () -> Void, step: @escaping (Int) -> Void, done: @escaping ([Captured]) -> Void) {
+        slow(still ? 3 : 8); var got: [Captured] = []
+        func next(_ i: Int) { if i == n { slow(nil); return done(got) }; step(i); capture(flash: .off, mirror: mirror, quality: .balanced, blink: { if i == 0 { blink() } }) { c in if let c { got.append(c) }; next(i + 1) } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { next(0) }
+    }
+    func slow(_ fps: Int32?) { queue.async { [self] in guard let d = device else { return }; tune(d) { d in guard let fps, let most = d.activeFormat.videoSupportedFrameRateRanges.map(\.maxFrameDuration).max(by: { $0 < $1 }) else { d.activeVideoMaxFrameDuration = .invalid; return }; d.activeVideoMaxFrameDuration = min(CMTime(value: 1, timescale: fps), most) } } }
+
+    func capture(flash: AVCaptureDevice.FlashMode, mirror: Bool, quality: AVCapturePhotoOutput.QualityPrioritization = .quality, blink: @escaping () -> Void, done: @escaping (Captured?) -> Void) {
         let angle = rotation?.videoRotationAngleForHorizonLevelCapture ?? 90
         queue.async { [self] in
             guard session.isRunning, let c = photoOut.connection(with: .video) else { return DispatchQueue.main.async { done(nil) } }
             if c.isVideoRotationAngleSupported(angle) { c.videoRotationAngle = angle }; if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = front && mirror }
             let s = photoOut.availablePhotoCodecTypes.contains(.hevc) ? AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc]) : AVCapturePhotoSettings()
-            s.photoQualityPrioritization = .quality; s.maxPhotoDimensions = photoOut.maxPhotoDimensions; if photoOut.supportedFlashModes.contains(flash) { s.flashMode = flash }
+            s.photoQualityPrioritization = quality; s.maxPhotoDimensions = photoOut.maxPhotoDimensions; if photoOut.supportedFlashModes.contains(flash) { s.flashMode = flash }
             let id = s.uniqueID; jobs[id] = Shutter(blink: { DispatchQueue.main.async(execute: blink) }) { [weak self] r in self?.queue.async { self?.jobs[id] = nil }; DispatchQueue.main.async { done(r) } }; photoOut.capturePhoto(with: s, delegate: jobs[id]!)
         }
     }
@@ -126,7 +136,7 @@ final class DemoCamera: Camera {
         var b: CVPixelBuffer?; guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b) == kCVReturnSuccess, let b, let i = view(1080, 1440) else { return }; ctx.render(i, to: b, bounds: CGRect(x: 0, y: 0, width: 1080, height: 1440), colorSpace: Looks.srgb); onFrame?(b) }
     override func zoom(_ v: CGFloat, ramp: Bool) { frames.async { [self] in target = clamp(v, 0.5, 10); if !ramp { z = target; onZoom?(z) } } }
     override func focus(_ at: CGPoint?, user: Bool, lock: Bool = false) { onFocus?(true); frames.asyncAfter(deadline: .now() + 0.35) { [self] in onFocus?(false) } }
-    override func bias(_ v: Float) {}; override var near: Double? { 20 }; override func devicePoint(_ p: CGPoint) -> CGPoint { .zero }; override var hasFlash: Bool { true }
-    override func capture(flash: AVCaptureDevice.FlashMode, mirror: Bool, blink: @escaping () -> Void, done: @escaping (Captured?) -> Void) { blink(); frames.async { [self] in guard let i = view(3024, 4032), let d = ctx.jpegRepresentation(of: i, colorSpace: Looks.srgb, options: [:]) else { return DispatchQueue.main.async { done(nil) } }; let c = Captured(data: d, ext: "jpg", meta: [:], iso: 80, time: 1 / 120, size: CGSize(width: 3024, height: 4032)); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { done(c) } } }
+    override func bias(_ v: Float) {}; override var near: Double? { 20 }; override func devicePoint(_ p: CGPoint) -> CGPoint { .zero }; override var hasFlash: Bool { true }; override var dim: Bool { ProcessInfo.processInfo.arguments.contains("-dim") }; override func slow(_ fps: Int32?) {}
+    override func capture(flash: AVCaptureDevice.FlashMode, mirror: Bool, quality: AVCapturePhotoOutput.QualityPrioritization, blink: @escaping () -> Void, done: @escaping (Captured?) -> Void) { blink(); frames.async { [self] in guard let i = view(3024, 4032), let d = ctx.jpegRepresentation(of: i, colorSpace: Looks.srgb, options: [:]) else { return DispatchQueue.main.async { done(nil) } }; let c = Captured(data: d, ext: "jpg", meta: [:], iso: 80, time: 1 / 120, size: CGSize(width: 3024, height: 4032)); DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { done(c) } } }
 }
 #endif
