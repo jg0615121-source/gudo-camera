@@ -139,6 +139,7 @@ async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈�
   if (!main && q.was && !q.small) return { subjects: [{ name, kind, p: .9, box: q.was.box, big: area(q.was.box) / all, rate: 1 }], rest: things.filter(t => area(common(t.box, q.was.box)) < .6 * area(t.box)) }; // 조금 전에 찾은 것을 그대로 따라간다
   const up = !main && !q.pick && !only1(q.mode) && q.small ? horizon(q.small, q.w, q.h) ?? skyline(q.small, q.w, q.h) : null, land = up != null && sky(q.small, q.w, q.h, up); // 지평선이 뚜렷한 곳
   if (!main && !q.pick && !only1(q.mode) && things.filter(t => t.kind === 'room' && t.p > .6).length > 1) return chosen; // 방 전체를 담는 중이면 휴지걸이 같은 것을 주인공으로 삼지 않는다
+  if (!main && !q.pick && !only1(q.mode) && q.small && vanish(q.small, q.w, q.h)) return chosen; // 길이나 복도는 그 자체가 주인공이다
   const list = await salient(q.det, q.ar), hit = lost ? list.find(b => q.pick[0] > b.box[0] && q.pick[0] < b.box[2] && q.pick[1] > b.box[1] && q.pick[1] < b.box[3]) : list[0];
   if (!hit) return chosen;
   if (vague) { if (area(common(hit.box, main.box)) > .5 * area(main.box) && area(hit.box) > 2.5 * area(main.box)) Object.assign(main, { name: '음식', kind: 'dish', box: hit.box, big: area(hit.box) / all, p: .8 }); return { subjects: chosen.subjects.filter(t => t === main || area(common(t.box, main.box)) < .5 * area(t.box)), rest: chosen.rest.filter(t => area(common(t.box, main.box)) < .6 * area(t.box)) }; }
