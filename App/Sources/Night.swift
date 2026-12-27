@@ -20,7 +20,7 @@ enum Night {
         }
         return (acc.settingProperties(first.properties), used)
     }
-    private static func warp(_ i: CIImage, _ H: matrix_float3x3, _ k: CGFloat, _ e: CGRect) -> CIImage? { // 줄인 그림에서 찾은 변형을 원래 크기에 적용
+    static func warp(_ i: CIImage, _ H: matrix_float3x3, _ k: CGFloat, _ e: CGRect) -> CIImage? { // 줄인 그림에서 찾은 변형을 원래 크기에 적용
         func at(_ x: CGFloat, _ y: CGFloat) -> CIVector? { let v = H * SIMD3<Float>(Float(x * k), Float(y * k), 1); if abs(v.z) < 1e-6 { return nil }; return CIVector(x: CGFloat(v.x / v.z) / k, y: CGFloat(v.y / v.z) / k) }
         guard let a = at(0, 0), let b = at(e.width, 0), let c = at(0, e.height), let d = at(e.width, e.height) else { return nil }; let far = max(hypot(a.x, a.y), hypot(b.x - e.width, b.y), hypot(c.x, c.y - e.height), hypot(d.x - e.width, d.y - e.height)); if far > e.width * 0.12 { return nil } // 엉뚱하게 맞춘 것은 버린다
         return i.clampedToExtent().cropped(to: e).applyingFilter("CIPerspectiveTransform", parameters: ["inputBottomLeft": a, "inputBottomRight": b, "inputTopLeft": c, "inputTopRight": d]).clampedToExtent().cropped(to: e)

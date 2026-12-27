@@ -43,7 +43,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
         g.locked = { [weak self] p, s in DispatchQueue.main.async { guard let self, self.square?.user != true || Date().timeIntervalSince(self.square!.born) > 1.5 else { return }; self.square = Square(at: p, size: s, born: Date(), user: false) } }
         g.tick = { DispatchQueue.main.async { UIImpactFeedbackGenerator(style: .light).impactOccurred() } }
         #if targetEnvironment(simulator)
-        (cam as? DemoCamera)?.follow = { [weak g] in guard let g, g.stage == .aim, let o = g.lastFrame else { return nil }; return (o.x - 0.5, (o.y - 0.5 / 0.75)) }
+        (cam as? DemoCamera)?.follow = { [weak g] in guard let g, g.stage == .aim, let o = g.lastFrame else { return nil }; return (o.x - 0.5, (o.y - 0.5 / 0.75)) }; (cam as? DemoCamera)?.arrange = { [weak g] in g?.moves ?? [] }
         #endif
         guide.boot(); setLook(look)
     }

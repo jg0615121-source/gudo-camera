@@ -193,9 +193,22 @@ final class Brain {
             back = l && rr || t && d || (l || rr) && b.w > 0.8 || (t || d && !person) && b.h * ar > 0.85
             if back { r = Box(0, 0, 1, all) } else if l || rr || t || d && !person { let dx = rr ? 0.16 : l ? -0.16 : 0, dy = (d && !person ? 0.14 : t ? -0.14 : 0) / ar; r = Box(dx, dy, 1 + dx, all + dy) }
         }
+        if !back, r.x1 >= 0, r.y1 >= 0, r.x2 <= 1.001, r.y2 <= all + 0.001 { r = Brain.snap(r, Brain.kindOf(subjects, r, small, ar), subjects, all, live) }
         for i in subjects.indices { let b = subjects[i].box; subjects[i].cut = b.x1 < e && r.x1 < -e || b.x2 > 1 - e && r.x2 > 1 + e || b.y1 < e && r.y1 < -e || b.y2 > all - e && r.y2 > all + e }
         let partial = r.x1 < 0 || r.y1 < 0 || r.x2 > 1.001 || r.y2 > all + 0.001
         return Plan(x: r.cx, y: r.cy, w: r.w, box: r, kind: Brain.kindOf(subjects, r, small, ar), gap: gap, rate: Double(base[0]), kept: r.x1 == 0 && r.y1 == 0 && r.w == 1, partial: partial, back: back, fitNow: Brain.fits(subjects, crops[0]), mirror: Brain.mirror(small, crops[0], ar))
+    }
+    /// 고른 틀을 주인공이 구도 선에 딱 걸리도록 조금 민다
+    private static func snap(_ r: Box, _ kind: Kind, _ s: [Thing], _ all: Double, _ live: Bool) -> Box {
+        guard let t = s.first else { return r }; let b = inCrop(t.box, r); var u = b.cx, v = b.cy, tu = u, tv = v
+        switch kind {
+        case .center, .symmetry: tu = 0.5; tv = clamp(v, 0.46, 0.54)
+        case .thirds: if let f = t.face, !t.many { let q = inCrop(f.box, r); u = q.cx; v = ((f.at[0].y + f.at[1].y) / 2 - r.y1) / r.h; tv = 0.35; tu = [1 / 3.0, 0.5, 2 / 3.0].min { abs($0 - u) < abs($1 - u) }! } else { tu = u < 0.5 ? 1 / 3.0 : 2 / 3.0; tv = b.h > 0.6 ? v : [1 / 3.0, 0.5, 2 / 3.0].min { abs($0 - v) < abs($1 - v) }! }
+        default: let m = s.map { inCrop($0.box, r) }, n = Double(m.count); u = m.reduce(0) { $0 + $1.cx } / n; v = m.reduce(0) { $0 + $1.cy } / n; tu = 0.5; tv = 0.52 }
+        var dx = u - tu, dy = v - tv; if abs(dx) < 0.03 { dx = 0 }; if abs(dy) < 0.045 { dy = 0 }; if abs(dx) > 0.11 { dx = 0 }; if abs(dy) > 0.1 { dy = 0 }; dx *= r.w; dy *= r.h
+        if r.w < 0.999 || !live { dx = clamp(dx, -r.x1, 1 - r.x2); dy = clamp(dy, -r.y1, all - r.y2) } // 지금 화면 안에서 고른 틀은 화면 밖으로 나가지 않게
+        let q = Box(r.x1 + dx, r.y1 + dy, r.x2 + dx, r.y2 + dy); for t in s where !t.many { let a = inCrop(t.box, r), c = inCrop(t.box, q); if min(c.x1, 1 - c.x2) < min(0.02, a.x1, 1 - a.x2) || min(c.y1, 1 - c.y2) < min(0.02, a.y1, 1 - a.y2) { return r } } // 주인공을 자르게 되면 그대로 둔다
+        return q
     }
     static func kindOf(_ s: [Thing], _ r: Box, _ im: Pixels, _ ar: Double) -> Kind {
         let m: [(Double, Double)] = s.map { t in let b = inCrop(t.box, r); return (t.face != nil && !t.many ? inCrop(t.face!.box, r).cx : b.cx, b.cy) }

@@ -1,1 +1,2 @@
-a 14 2 -photo coffee -x 0.42 -y 0.5 -w 0.8 -trust -pose -script
+a 16 1.5 -photo coffee -x 0.42 -y 0.5 -w 0.5 -trust -pose -script
+b 16 1.5 -photo table -items cup,1950,2150,980;orange,800,1980,420;orange,1080,2650,460 -x 0.44 -y 0.56 -w 0.86 -trust -pose

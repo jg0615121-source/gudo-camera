@@ -117,10 +117,12 @@ private final class Shutter: NSObject, AVCapturePhotoCaptureDelegate {
 final class DemoCamera: Camera {
     private let ctx = CIContext(options: [.cacheIntermediates: false]); private var photo: CIImage?, timer: DispatchSourceTimer?, pool: CVPixelBufferPool?
     var x = 0.5, y = 0.5, w = 0.72, z: CGFloat = 1, target: CGFloat = 1, blur = 0.0, roll = 0.0, vx = 0.0, vy = 0.0; private var t = 0.0
-    var follow: (() -> (Double, Double)?)?
+    var follow: (() -> (Double, Double)?)?, arrange: (() -> [(at: Spot, by: Spot)])?
+    struct Item { var pic: CIImage, x: Double, y: Double, w: Double }; private var items: [Item] = [] // 상판 위의 물건들
     override var isDemo: Bool { true }
     override init() { super.init(); let a = ProcessInfo.processInfo.arguments; func v(_ k: String, _ d: Double) -> Double { a.firstIndex(of: "-" + k).flatMap { a.count > $0 + 1 ? Double(a[$0 + 1]) : nil } ?? d }
-        x = v("x", 0.5); y = v("y", 0.5); w = v("w", 0.72); blur = v("blur", 0); let n = a.firstIndex(of: "-photo").map { a[$0 + 1] } ?? "coffee"; if let u = Bundle.main.url(forResource: n, withExtension: "jpg") { photo = CIImage(contentsOf: u) } }
+        x = v("x", 0.5); y = v("y", 0.5); w = v("w", 0.72); blur = v("blur", 0); let n = a.firstIndex(of: "-photo").map { a[$0 + 1] } ?? "coffee"; if let u = Bundle.main.url(forResource: n, withExtension: "jpg") { photo = CIImage(contentsOf: u) }
+        if n == "table", let k = a.firstIndex(of: "-items") { for q in a[k + 1].split(separator: ";") { let p = q.split(separator: ","); if let u = Bundle.main.url(forResource: String(p[0]), withExtension: "png"), let i = CIImage(contentsOf: u) { items.append(Item(pic: i, x: Double(p[1])!, y: Double(p[2])!, w: Double(p[3])!)) } } } }
     override func start(front: Bool, done: @escaping (CameraState) -> Void) {
         self.front = front; mult = 0.5; steps = front ? [1] : [0.5, 1, 2, 5]; range = 0.5...10; guard photo != nil else { return done(.missing) }
         CVPixelBufferPoolCreate(nil, nil, [kCVPixelBufferPixelFormatTypeKey: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange, kCVPixelBufferWidthKey: 1080, kCVPixelBufferHeightKey: 1440, kCVPixelBufferIOSurfacePropertiesKey: [:] as [String: Any]] as CFDictionary, &pool)
@@ -128,10 +130,12 @@ final class DemoCamera: Camera {
     }
     private var asleep = false
     override func stop() { if !asleep { asleep = true; timer?.suspend() } }; override func resume() { if asleep { asleep = false; timer?.resume() } }
-    private func view(_ W: CGFloat, _ H: CGFloat) -> CIImage? { guard let p = photo else { return nil }; let e = p.extent, k = W / (e.width * w / z), sx = sin(t * 1.7) * 0.0016, sy = sin(t * 2.3 + 1) * 0.0016
+    private func view(_ W: CGFloat, _ H: CGFloat) -> CIImage? { guard var p = photo else { return nil }; let e = p.extent; for q in items { let s = q.w / q.pic.extent.width; p = q.pic.transformed(by: CGAffineTransform(scaleX: s, y: s)).transformed(by: CGAffineTransform(translationX: q.x - q.w / 2, y: e.height - q.y - q.pic.extent.height * s / 2)).composited(over: p) }; let k = W / (e.width * w / z), sx = sin(t * 1.7) * 0.0016, sy = sin(t * 2.3 + 1) * 0.0016
         var i = p.clampedToExtent().transformed(by: CGAffineTransform(translationX: -(x + sx) * e.width, y: -(1 - y + sy) * e.height)).transformed(by: CGAffineTransform(rotationAngle: roll)).transformed(by: CGAffineTransform(scaleX: k, y: k)).transformed(by: CGAffineTransform(translationX: W / 2, y: H / 2)); if blur > 0.2 { i = i.applyingGaussianBlur(sigma: blur * W / 1080) }; return i.cropped(to: CGRect(x: 0, y: 0, width: W, height: H)) }
     private func tick() { t += 1 / 30.0
         if let f = follow?() { vx += (f.0 - vx) * 0.12; vy += (f.1 - vy) * 0.12 } else { vx *= 0.8; vy *= 0.8 }; x += vx * w / z * 0.05; y += vy * w / z * 0.05 * (photo.map { $0.extent.width / $0.extent.height } ?? 1)
+        if let l = arrange?() { for m in l { let W = (photo?.extent.width ?? 1) * w / z, H = photo?.extent.height ?? 1, px = x * (photo?.extent.width ?? 1) + (m.at.x - 0.5) * W, py = y * H + (m.at.y - 0.5 / 0.75) * W // 사람이 물건을 옮긴다
+            if let i = items.indices.min(by: { hypot(items[$0].x - px, items[$0].y - py) < hypot(items[$1].x - px, items[$1].y - py) }) { items[i].x += m.by.x * W * 0.03; items[i].y += m.by.y * W * 0.03 } } }
         if abs(target - z) > 0.002 { z += (target - z) * 0.18; onZoom?(z) }
         var b: CVPixelBuffer?; guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b) == kCVReturnSuccess, let b, let i = view(1080, 1440) else { return }; ctx.render(i, to: b, bounds: CGRect(x: 0, y: 0, width: 1080, height: 1440), colorSpace: Looks.srgb); onFrame?(b) }
     override func zoom(_ v: CGFloat, ramp: Bool) { frames.async { [self] in target = clamp(v, 0.5, 10); if !ramp { z = target; onZoom?(z) } } }

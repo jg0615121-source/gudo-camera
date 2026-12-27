@@ -26,7 +26,7 @@ targets:
         SWIFT_STRICT_CONCURRENCY: minimal
         SWIFT_OPTIMIZATION_LEVEL: "-O"
         SWIFT_COMPILATION_MODE: wholemodule
-        "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]": "coffee.jpg chelsea.jpg"
+        "EXCLUDED_SOURCE_FILE_NAMES[sdk=iphoneos*]": "coffee.jpg chelsea.jpg table.jpg cup.png orange.png"
     info:
       path: Info.plist
       properties:
