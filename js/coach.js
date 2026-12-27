@@ -208,25 +208,31 @@ const flip = l => l.map(([x, y]) => [1 - x, y]), SLOTS = { // 구도마다 물�
 };
 SLOTS.symmetry = SLOTS.center; SLOTS.vanish = SLOTS.center; SLOTS.diagonal_up = SLOTS.diagonal_down.map(flip); SLOTS.third_r = SLOTS.third_l.map(flip);
 const orders = n => n === 1 ? [[0]] : n === 2 ? [[0, 1], [1, 0]] : [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]], short = (x, y, m) => { const d = Math.hypot(x, y); return d > m ? [x * m / d, y * m / d] : [x, y]; };
-function seat(kind, c) { // 물건들을 자리에 앉히는 가장 덜 움직이는 방법. shift: 폰으로 맞출 몫, rest: 물건을 옮길 몫
-  const n = c.length, sets = kind === 'thirds' ? n === 1 ? [[[T1, .38]], [[T2, .38]], [[T1, .62]], [[T2, .62]]] : [SLOTS.diagonal_down[n - 1], SLOTS.diagonal_up[n - 1]] : kind === 'triangle' && n === 2 ? [SLOTS.triangle[1], flip(SLOTS.triangle[1])] : [SLOTS[kind][n - 1]]; let best = null;
-  for (const S of sets) for (const o of orders(n)) { if (/^third_|^golden/.test(kind) && o[0]) continue; const d = c.map((q, i) => [S[o[i]][0] - q[0], S[o[i]][1] - q[1]]), m = [0, 1].map(k => d.reduce((a, q) => a + q[k], 0) / n), rest = d.map(q => [q[0] - m[0], q[1] - m[1]]), cost = .45 * Math.hypot(...m) + rest.reduce((a, q) => a + Math.hypot(...q), 0) / n; if (!best || cost < best.cost) best = { cost, m, rest }; }
+const into = (v, a, b) => v < a ? a - v : v > b ? b - v : 0; // 이 사이에 들어오려면 얼마나 옮겨야 하는지
+function seat(kind, c, free) { // 물건들을 자리에 앉히는 가장 덜 움직이는 방법. m: 폰으로 맞출 몫, rest: 물건을 옮길 몫. 틀은 앞에서 이미 골랐으니 크게 벗어났을 때만 폰을 다시 움직이게 한다
+  const n = c.length, side = /^third_/.test(kind) ? kind === 'third_l' ? T1 : T2 : null, g = [0, 1].map(k => c.reduce((a, q) => a + q[k], 0) / n);
+  if (n === 1) { const [x, y] = c[0], to = kind === 'thirds' ? [Math.abs(x - T1) < Math.abs(x - T2) ? T1 : T2, Math.abs(y - .36) < Math.abs(y - .64) ? .36 : .64] : kind === 'golden' ? SLOTS.golden[0][0] : [side ?? .5, y + into(y, side ? .34 : .42, side ? .66 : .6)], m = [to[0] - x, to[1] - y]; return { cost: Math.hypot(...m), m, rest: [[0, 0]] }; }
+  const sets = kind === 'thirds' ? [SLOTS.diagonal_down[n - 1], SLOTS.diagonal_up[n - 1]] : kind === 'triangle' && n === 2 ? [SLOTS.triangle[1], flip(SLOTS.triangle[1])] : [SLOTS[kind][n - 1]]; let best = null;
+  for (const S of sets) for (const o of orders(n)) {
+    if ((side || kind === 'golden') && o[0]) continue; const d = c.map((q, i) => [S[o[i]][0] - q[0], S[o[i]][1] - q[1]]), a = [0, 1].map(k => d.reduce((s, q) => s + q[k], 0) / n), rest = d.map(q => [q[0] - a[0], q[1] - a[1]]), m = [side ? side - c[0][0] - (free ? rest[0][0] * .85 : 0) : into(g[0], .43, .57), into(g[1], .42, .6)];
+    const cost = .45 * Math.hypot(...m) + rest.reduce((s, q) => s + Math.hypot(...q), 0) / n; if (!best || cost < best.cost) best = { cost, m, rest };
+  }
   return best;
 }
 // s: 지금 화면 속 주인공들 {name, kind, box, face(눈높이 eye, 얼굴 box, 고개 turn)}. plan: AI가 고른 틀의 성격. force: 직접 고른 구도. zoomed: 방금 당긴 배율
 export function compose(s, plan, { force = null, zoomed = 1 } = {}) {
   s = s.slice(0, 3); const n = s.length, m = s[0], lead = zoomed > 1.04 && n ? `조금 당겨서 ${group(s)}에 집중하고, ` : zoomed < .96 ? '조금 넓혀서 둘레까지 담고, ' : '';
   if (!n) { const kind = force ?? (plan.vanish ? 'vanish' : plan.kind === 'symmetry' ? 'symmetry' : plan.line != null ? 'horizon' : 'thirds'), at = kind === 'vanish' && plan.vanish ? { x: Math.abs(plan.vanish.x - .5) < .12 ? .5 : plan.vanish.x < .5 ? T1 : T2, y: clamp(plan.vanish.y, .33, .6) } : kind === 'horizon' ? { y: plan.line < .5 ? T1 : T2 } : {}; return { kind, at, items: [], text: say(kind, s, at, lead) }; }
-  if (m.kind === 'person' && !m.many && n === 1 && (!force || /third|center|symmetry/.test(force))) return portrait(m, force, lead);
+  if (m.kind === 'person' && !m.many && !s.slice(1).some(q => q.kind === 'person') && (!force || /third|center|symmetry/.test(force))) return portrait(m, force, n > 1 && zoomed > 1.04 ? '조금 당겨서 사람에 집중하고, ' : lead);
   const c = s.map(q => mid(q.box)), names = called(s), wide = m.box[2] - m.box[0], free = n > 1 && s.every(t => MOVES.has(t.kind)) && s.every((a, i) => size(a.box) < .3 && s.every((b, j) => { if (i >= j) return true; const w = Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]), h = Math.min(a.box[3], b.box[3]) - Math.max(a.box[1], b.box[1]); return w <= 0 || h <= 0 || w * h < .3 * Math.min(size(a.box), size(b.box)); })); // 그릇에 담긴 음식이나 자동차는 옮기라고 하지 않는다
   let kind = force; if (!kind) { // 지금 놓인 것에서 가장 덜 고치고 되는 구도
     const cost = { ...(n === 1 ? { third_l: plan.kind === 'thirds' ? -.05 : .01, third_r: plan.kind === 'thirds' ? -.05 : .01, center: (plan.kind === 'center' ? -.05 : 0) - (wide > .5 ? .12 : 0) } : n === 2 ? { triangle: Math.min(s[0].box[2], s[1].box[2]) > Math.max(s[0].box[0], s[1].box[0]) ? -.045 : 0, diagonal_down: .012, diagonal_up: .012, third_l: .05, third_r: .05 } : { triangle: 0, diagonal_down: .02, diagonal_up: .02 }) };
-    if (n === 1 && plan.kind === 'symmetry') kind = 'symmetry'; else kind = Object.keys(cost).reduce((a, b) => seat(b, c).cost + cost[b] < seat(a, c).cost + cost[a] ? b : a);
+    if (n === 1 && plan.kind === 'symmetry') kind = 'symmetry'; else kind = Object.keys(cost).reduce((a, b) => seat(b, c, free).cost + cost[b] < seat(a, c, free).cost + cost[a] ? b : a);
   }
-  const q = seat(kind, c), [mx, my] = short(...q.m, .17), all = [Math.min(...s.map(t => t.box[0])), Math.min(...s.map(t => t.box[1])), Math.max(...s.map(t => t.box[2])), Math.max(...s.map(t => t.box[3]))], fill = Math.max(all[2] - all[0], all[3] - all[1]), k = n === 1 ? fill < .34 ? clamp(.42 / fill, 1, 1.3) : 1 : fill < .52 ? clamp(.6 / fill, 1, 1.25) : 1, g = mid(all);
+  const q = seat(kind, c, free), [mx, my] = short(...q.m, .17), all = [Math.min(...s.map(t => t.box[0])), Math.min(...s.map(t => t.box[1])), Math.max(...s.map(t => t.box[2])), Math.max(...s.map(t => t.box[3]))], fill = Math.max(all[2] - all[0], all[3] - all[1]), k = n === 1 ? fill < .34 ? clamp(.42 / fill, 1, 1.3) : 1 : fill < .52 ? clamp(.6 / fill, 1, 1.25) : 1, g = mid(all);
   let to = s.map((t, i) => { const [ex, ey] = free ? short(q.rest[i][0] * .85, q.rest[i][1] * .85, .14) : [0, 0], X = g[0] + (c[i][0] - g[0]) * k + mx + ex, Y = g[1] + (c[i][1] - g[1]) * k + my + ey, w = (t.box[2] - t.box[0]) * k / 2, h = (t.box[3] - t.box[1]) * k / 2; return [X - w, Y - h, X + w, Y + h]; });
   const lo = i => Math.min(...to.map(b => b[i])), hi = i => Math.max(...to.map(b => b[i])), pull = (a, b, e, f) => b - a > f - e ? (e + f - a - b) / 2 : a < e ? e - a : b > f ? f - b : 0, dx = pull(lo(0), hi(2), .035, .965), dy = pull(lo(1), hi(3), .05, .95); to = to.map(b => [b[0] + dx, b[1] + dy, b[2] + dx, b[3] + dy]); // 자리가 화면 밖으로 나가지 않게
-  to = to.map((b, i) => { const [x, y] = mid(b), d = Math.hypot(x - c[i][0], y - c[i][1]); return d < .035 && k < 1.06 ? s[i].box : b; });
+  to = to.map((b, i) => { const [x, y] = mid(b), d = Math.hypot(x - c[i][0], y - c[i][1]); return d < .045 && k < 1.06 ? s[i].box : b; });
   const top = to.reduce((a, b) => b[1] < a[1] ? b : a), at = kind === 'triangle' ? { x: clamp(mid(top)[0], .3, .7), y: clamp(top[1] + .005, .06, .42) } : {};
   return { kind, at, free, items: s.map((t, i) => ({ name: names[i], kind: t.kind, now: t.box, to: to[i], ok: false })), text: say(kind, s, at, lead, free) };
 }
@@ -246,7 +252,7 @@ function say(kind, s, at, lead, free) { // 이 장면에 맞춘 한마디. 두 �
   }[kind === 'diagonal_up' ? 'diagonal_down' : kind] ?? '');
 }
 const off = q => { const a = mid(q.now), b = mid(q.to); return [b[0] - a[0], b[1] - a[1], Math.sqrt(size(q.to) / size(q.now))]; };
-export const seated = q => { const [x, y, k] = off(q), w = q.ok ? 1.5 : 1; return Math.hypot(x, y) < .052 * w && k < 1.3 * w && k > .77 / w; }; // 제자리에 왔는지. 한 번 맞으면 조금 너그럽게
+export const seated = q => { const [x, y, k] = off(q), w = q.ok ? 1.25 : 1; return Math.hypot(x, y) < .052 * w && k < 1.3 * w && k > .77 / w; }; // 제자리에 왔는지. 한 번 맞으면 조금 너그럽게
 export function steer(l) { // 아직 안 맞은 것들을 지금 할 동작 하나로. [말, 옮길 물건(폰을 움직일 때는 -1)]
   const items = l.items, v = items.map(off), n = v.length, m = [0, 1].map(k => v.reduce((a, q) => a + q[k], 0) / n), k = v.map(q => q[2]).sort((a, b) => a - b)[n >> 1];
   if (k > 1.25) return ['조금 더 다가가세요', -1]; if (k < .78) return ['조금 물러나세요', -1];

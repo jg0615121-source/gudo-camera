@@ -409,7 +409,8 @@ function thumb() { const r = roll.list[0], b = $('last'); b.classList.toggle('ha
 const flash = () => { const b = $('flash'), v = opt.flash; b.classList.toggle('on', v === 'flash'); b.querySelector('use').setAttribute('href', v === 'off' ? '#i-bolt-off' : '#i-bolt'); b.setAttribute('aria-label', `플래시 ${v === 'off' ? '끔' : v === 'auto' ? '자동' : '켬'}`); b.style.visibility = cam.front ? 'hidden' : ''; };
 $('flash').addEventListener('click', () => { const all = ['off', 'auto', 'flash']; set('flash', all[(all.indexOf(opt.flash) + 1) % 3]); flash(); say(`플래시 ${{ off: '끔', auto: '자동', flash: '켬' }[opt.flash]}`, false, 1200); });
 $('ratio').addEventListener('click', () => { const all = Object.keys(RATIOS); ratio = all[(all.indexOf(ratio) + 1) % all.length]; saved.set('ratio', ratio); $('ratio').textContent = ratio; fitFinder(); if (guiding()) begin(true); });
-$('guide').addEventListener('click', () => { tick(); if (guiding() || S.stage === 'load') { end(); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); } else begin(); });
+$('guide').addEventListener('click', async () => { tick(); while (pose.busy) await sleep(60); // 아이폰이 기울기 센서를 써도 되는지 묻는 창이 닫히면 시작한다
+  if (guiding() || S.stage === 'load') { end(); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); } else begin(); });
 $('goZoom').addEventListener('click', press); $('goNo').addEventListener('click', () => { tick(); end(); });
 const row = r => { app.dataset.row = r; if (r === 'looks') looks(); if (r === 'kinds') kinds(); };
 $('filter').addEventListener('click', () => row('looks')); $('lines').addEventListener('click', () => row(app.dataset.row === 'kinds' ? '' : 'kinds')); for (const b of document.querySelectorAll('.shut')) b.addEventListener('click', () => row(''));

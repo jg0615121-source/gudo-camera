@@ -239,7 +239,8 @@ function horizon(d, w, h) { // 화면을 가로지르는 선(수평선, 지붕, 
   for (let y = Math.round(h * .12); y < h * .88; y++) for (const k of [1, -1]) { // 줄마다 가장 센 자리를 찾아 곧은 선 하나로 이어지는지 본다. 나뭇잎 같은 무늬는 여기서 걸러진다
     const P = []; for (let s = 0; s < S; s++) { let m = 0, q = 0; for (let d = -D; d <= D; d++) { const v = k * g[(y + d) * S + s]; if (v > m) { m = v; q = d; } } if (m > 9) P.push([s - 7.5, q, m]); } if (P.length < 13) continue;
     let xx = 0, xy = 0, my = 0, mx = 0; for (const [a, b] of P) { mx += a / P.length; my += b / P.length; } for (const [a, b] of P) { xx += (a - mx) ** 2; xy += (a - mx) * (b - my); } const t = xy / xx, on = P.filter(([a, b]) => Math.abs(b - my - t * (a - mx)) < 1.6), sum = on.reduce((a, p) => a + Math.min(p[2], 40), 0);
-    if (on.length >= 12 && sum > best) { best = sum; at = y + my - t * mx; }
+    if (on.length < 12 || sum <= best) continue; const B = Math.round(h * .055); // 선 위아래가 넓게 봐도 다른 색이어야 진짜 지평선이다
+    const apart = on.filter(([a, q]) => { const s = Math.round(a + 7.5), r = y + q; let up = 0, dn = 0, n = 0; for (let d = 3; d <= B; d++) if (r - d >= 0 && r + d < h) { up += L[(r - d) * S + s]; dn += L[(r + d) * S + s]; n++; } return n && k * (dn - up) / n > 7; }).length; if (apart >= 11) { best = sum; at = y + my - t * mx; }
   }
   return at == null ? null : (at + .5) / h;
 }
