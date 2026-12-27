@@ -18,7 +18,7 @@ final class Guide {
     private(set) var stage: Stage = .off, main: Thing?, seen: Look?, light: Coach.Light?
     private let ctx = CIContext(options: [.cacheIntermediates: false])
     private var tw = 144, th = 192, last: [Float] = [], tr: Tracker?, next: Tracker?, zoom0 = 1.0, zoomN = 1.0, turn = 0, asking = false, calm = 0, moveAmt = 9.0, spin = 0
-    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0, pose0: Pose?, poseN: Pose?, poseL: Pose?
+    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0, pose0: Pose?, poseN: Pose?, poseL: Pose?, poseH: Pose?
 
     func boot() { stage = enabled ? .load : .off; Brain.shared.load() }
     private func halt() { turn += 1; stage = .off; tr = nil; seen = nil; main = nil; places = []; matched = false }
@@ -62,6 +62,7 @@ final class Guide {
         t = now; if stage == .load { if Brain.shared.ready { stage = .look; wait(true) } else if Brain.shared.failed != nil { stage = .off } }
         turnPhone(); let g = gray(pb); if last.count == g.count { var d: Float = 0; for i in stride(from: 0, to: g.count, by: 3) { d += abs(g[i] - last[i]) }; moveAmt += (Double(d) / Double(g.count / 3) - moveAmt) * 0.4 } else { moveAmt = 9 }; last = g
         if let pose { tr?.spin = pose0.map { $0.twist(pose) }; next?.spin = poseN.map { $0.twist(pose) } }
+        if stage == .place, let q = tr, q.plain, places.contains(where: { $0.move > 0 }), let pose { if poseH == nil { poseH = pose }; q.hold = poseH!.apart(pose) < 0.03; if !q.hold { poseH = pose } } else { tr?.hold = false; poseH = nil } // 무늬 없는 상판에서 물건만 움직일 때
         tr?.step(g, scale: Float(zoom / zoom0)); next?.step(g, scale: Float(zoom / zoomN)); let W = CVPixelBufferGetWidth(pb), H = CVPixelBufferGetHeight(pb)
         if let s = seen, stage == .aim || stage == .place, t - lightAt > 0.25 { lightAt = t; main = s.subjects.first.map(shift); light = Coach.measure(upright(pb).pixels(ctx, tw, th), main) }
         if t - sharpAt > 0.18 { sharpAt = t; checkSharp(pb, W, H) }

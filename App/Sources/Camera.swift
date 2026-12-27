@@ -15,7 +15,7 @@ class Camera: NSObject {
     var onFrame: ((CVPixelBuffer) -> Void)?, onFocus: ((Bool) -> Void)?, onZoom: ((CGFloat) -> Void)?
     var isDemo: Bool { false }
     override init() { super.init(); preview.session = session; preview.videoGravity = .resizeAspectFill
-        for n in [AVCaptureSession.runtimeErrorNotification, AVCaptureSession.interruptionEndedNotification] { alarms.append(NotificationCenter.default.addObserver(forName: n, object: session, queue: nil) { [weak self] _ in self?.wake() }) } } // 전화나 오류로 멈추면 다시 켠다
+        for n in [AVCaptureSession.runtimeErrorNotification, AVCaptureSession.interruptionEndedNotification] { alarms.append(NotificationCenter.default.addObserver(forName: n, object: session, queue: nil) { [weak self] m in Log.add("카메라 다시 \(m.name.rawValue) \(String(describing: m.userInfo?[AVCaptureSessionErrorKey]))"); self?.wake() }) } } // 전화나 오류로 멈추면 다시 켠다
     private var alarms: [NSObjectProtocol] = [], wanted = false
     private func wake() { queue.asyncAfter(deadline: .now() + 0.3) { [self] in if wanted, device != nil, !session.isRunning { session.startRunning() } } }
 
@@ -41,6 +41,7 @@ class Camera: NSObject {
             if let c = videoOut.connection(with: .video) { if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = front } }
             session.commitConfiguration()
             if let best = d.activeFormat.supportedMaxPhotoDimensions.filter({ Int($0.width) * Int($0.height) <= 26_000_000 }).max(by: { $0.width * $0.height < $1.width * $1.height }) { photoOut.maxPhotoDimensions = best } // 2400만 화소가 되는 폰은 2400만으로
+            Log.add("카메라 \(d.localizedName) 사진 \(photoOut.maxPhotoDimensions.width)x\(photoOut.maxPhotoDimensions.height) 이어처리 \(photoOut.isAutoDeferredPhotoDeliveryEnabled) 연속 \(photoOut.isResponsiveCaptureEnabled)")
             lenses(d); tune(d) { $0.isSubjectAreaChangeMonitoringEnabled = true; if $0.isLowLightBoostSupported { $0.automaticallyEnablesLowLightBoostWhenAvailable = true } }; set(1); watch(d)
             wanted = true; if !session.isRunning { session.startRunning() }
             DispatchQueue.main.async { [self] in rotation = AVCaptureDevice.RotationCoordinator(device: d, previewLayer: preview); if let c = preview.connection, c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; done(.running) }
@@ -58,7 +59,7 @@ class Camera: NSObject {
         var s: [CGFloat] = [d.minAvailableVideoZoomFactor * mult, 1] + d.virtualDeviceSwitchOverVideoZoomFactors.map { CGFloat(truncating: $0) * mult } + d.activeFormat.secondaryNativeResolutionZoomFactors.map { $0 * mult }
         s = s.map { ($0 * 10).rounded() / 10 }; var u: [CGFloat] = []; for z in s.sorted() where z >= 0.4 && z <= 10 && !u.contains(where: { abs($0 - z) < 0.15 }) { u.append(z) }; steps = front ? [1] : Array(u.prefix(5)); range = d.minAvailableVideoZoomFactor * mult...min(d.maxAvailableVideoZoomFactor * mult, max(5, (steps.last ?? 1) * 3))
     }
-    private func tune(_ d: AVCaptureDevice, _ f: (AVCaptureDevice) -> Void) { do { try d.lockForConfiguration(); f(d); d.unlockForConfiguration() } catch { print("설정", error) } }
+    private func tune(_ d: AVCaptureDevice, _ f: (AVCaptureDevice) -> Void) { do { try d.lockForConfiguration(); f(d); d.unlockForConfiguration() } catch { Log.add("카메라 설정 실패 \(error)") } }
     private func watch(_ d: AVCaptureDevice) {
         watching = [d.observe(\.isAdjustingFocus, options: [.initial, .new]) { [weak self] d, _ in self?.onFocus?(d.isAdjustingFocus) }, d.observe(\.videoZoomFactor, options: [.initial, .new]) { [weak self] d, _ in guard let self else { return }; self.onZoom?(d.videoZoomFactor * self.mult) }]
         NotificationCenter.default.removeObserver(self); NotificationCenter.default.addObserver(forName: AVCaptureDevice.subjectAreaDidChangeNotification, object: d, queue: nil) { [weak self] _ in guard let self, self.userFocus else { return }; self.focus(nil, user: false) }
@@ -106,11 +107,11 @@ private final class Shutter: NSObject, AVCapturePhotoCaptureDelegate {
     let blink: () -> Void, done: (Captured?) -> Void; var got: Captured?
     init(blink: @escaping () -> Void, done: @escaping (Captured?) -> Void) { self.blink = blink; self.done = done }
     func photoOutput(_ o: AVCapturePhotoOutput, willCapturePhotoFor s: AVCaptureResolvedPhotoSettings) { blink() }
-    func photoOutput(_ o: AVCapturePhotoOutput, didFinishProcessingPhoto p: AVCapturePhoto, error: Error?) { if error == nil { take(p, false) } else { print("촬영", error as Any) } }
-    func photoOutput(_ o: AVCapturePhotoOutput, didFinishCapturingDeferredPhotoProxy p: AVCaptureDeferredPhotoProxy?, error: Error?) { if error == nil, let p { take(p, true) } else { print("촬영", error as Any) } }
+    func photoOutput(_ o: AVCapturePhotoOutput, didFinishProcessingPhoto p: AVCapturePhoto, error: Error?) { if error == nil { take(p, false) } else { Log.add("촬영 실패 \(String(describing: error))") } }
+    func photoOutput(_ o: AVCapturePhotoOutput, didFinishCapturingDeferredPhotoProxy p: AVCaptureDeferredPhotoProxy?, error: Error?) { if error == nil, let p { take(p, true) } else { Log.add("촬영 실패 \(String(describing: error))") } }
     private func take(_ p: AVCapturePhoto, _ proxy: Bool) {
         guard let d = p.fileDataRepresentation() else { return }; let ex = p.metadata[kCGImagePropertyExifDictionary as String] as? [String: Any], iso = (ex?[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber])?.first?.doubleValue ?? 0, t = (ex?[kCGImagePropertyExifExposureTime as String] as? NSNumber)?.doubleValue ?? 0, z = p.resolvedSettings.photoDimensions
-        got = Captured(data: d, ext: p.resolvedSettings.photoDimensions.width > 0 && d.starts(with: [0xff, 0xd8]) ? "jpg" : "heic", meta: p.metadata, iso: iso, time: t, size: CGSize(width: Int(z.width), height: Int(z.height)), proxy: proxy)
+        Log.add("찍음 \(z.width)x\(z.height) \(d.count / 1000)KB ISO \(Int(iso)) \(t)초 이어처리 \(proxy)"); got = Captured(data: d, ext: p.resolvedSettings.photoDimensions.width > 0 && d.starts(with: [0xff, 0xd8]) ? "jpg" : "heic", meta: p.metadata, iso: iso, time: t, size: CGSize(width: Int(z.width), height: Int(z.height)), proxy: proxy)
     }
     func photoOutput(_ o: AVCapturePhotoOutput, didFinishCaptureFor s: AVCaptureResolvedPhotoSettings, error: Error?) { done(got) }
 }

@@ -16,7 +16,7 @@ final class Brain {
     private let line = DispatchQueue(label: "brain", qos: .userInitiated)
     private var detect: MLModel?, face: MLModel?, eye: MLModel?, rank: MLModel?, view: [String: MLModel] = [:]
     private(set) var ready = false, failed: String?
-    private let DET = 640
+    private let DET = 640; private var count = 0, spent = 0.0
 
     private func open(_ n: String) throws -> MLModel {
         let c = MLModelConfiguration()
@@ -30,7 +30,7 @@ final class Brain {
     func load(_ done: @escaping () -> Void = {}) {
         line.async { [self] in
             guard !ready, failed == nil else { return done() }
-            do { detect = try open("detect"); face = try open("face"); eye = try open("salient"); rank = try open("rank"); view["352x256"] = try open("view_352x256"); ready = true } catch { failed = "\(error)"; print("AI 실패", error) }
+            let t0 = Date(); do { detect = try open("detect"); face = try open("face"); eye = try open("salient"); rank = try open("rank"); view["352x256"] = try open("view_352x256"); ready = true; Log.add(String(format: "AI 준비 %.1f초", Date().timeIntervalSince(t0))) } catch { failed = "\(error)"; Log.add("AI 준비 실패 \(error)") }
             done()
         }
     }
@@ -39,11 +39,12 @@ final class Brain {
         line.async { [self] in
             guard ready else { return done(nil) }
             do {
-                let (things, faces) = try findThings(det, ar); var (subjects, rest) = choose(things, ar, mode, pick, was)
+                let t0 = Date(); let (things, faces) = try findThings(det, ar); var (subjects, rest) = choose(things, ar, mode, pick, was)
                 (subjects, rest) = try findMain(det, ar, mode, pick, was, small != nil, things, subjects, rest)
                 var p: Plan?; if let small { p = try plan(small, ar, live, &subjects, rest) }
+                count += 1; spent += Date().timeIntervalSince(t0); if count % 40 == 1 { Log.add(String(format: "AI 한 번 %.0fms", spent / Double(count) * 1000)) }
                 done(Look(subjects: subjects, rest: rest, faces: faces, ar: ar, plan: p))
-            } catch { print("AI", error); done(nil) }
+            } catch { Log.add("AI 오류 \(error)"); done(nil) }
         }
     }
 
@@ -210,8 +211,9 @@ final class Brain {
         guard let t = s.first else { return r }
         if s.count == 1, let p = person(t, r) { // 사람: 눈높이나 발끝부터. 화면 밖으로 옮기는 것도 시킨다
             var dx: Double = p.u - p.tu, dy: Double = p.v - p.tv; if abs(dx) < 0.04 || abs(dx) > 0.28 { dx = 0 }; if abs(dy) < 0.05 || abs(dy) > 0.36 { dy = 0 }; dx *= r.w; dy *= r.h
-            if !live { dx = clamp(dx, -r.x1, 1 - r.x2); dy = clamp(dy, -r.y1, all - r.y2) }; let q = Box(r.x1 + dx, r.y1 + dy, r.x2 + dx, r.y2 + dy), now: Box = inCrop(t.box, r), new: Box = inCrop(t.box, q), top: Double = min(0.02, now.y1), left: Double = min(0.02, now.x1), right: Double = min(0.02, 1 - now.x2)
-            return new.y1 < top || new.x1 < left || 1 - new.x2 < right ? r : q
+            if !live { dx = clamp(dx, -r.x1, 1 - r.x2); dy = clamp(dy, -r.y1, all - r.y2) }
+            func ok(_ q: Box) -> Bool { let b: Box = inCrop(t.box, q), a: Box = inCrop(t.box, r); if standing(t) { return b.y1 > min(0.02, a.y1) - 0.001 && b.x1 > min(0.02, a.x1) - 0.001 && 1 - b.x2 > min(0.02, 1 - a.x2) - 0.001 }; guard let f = t.face else { return true }; let c: Box = inCrop(f.box, q); return c.x1 > 0.03 && c.x2 < 0.97 && c.y1 > 0.03 } // 상반신은 얼굴만 다 들어오면 된다
+            for (x, y) in [(dx, dy), (0, dy), (dx, 0)] { let q = Box(r.x1 + x, r.y1 + y, r.x2 + x, r.y2 + y); if ok(q) { return q } }; return r
         }
         let b: Box = inCrop(t.box, r); var u: Double = b.cx, v: Double = b.cy, tu: Double = u, tv: Double = v
         switch kind {

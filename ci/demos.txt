@@ -1,3 +1,2 @@
 e 8 1.5 -photo person -x 0.42 -y 0.52 -w 0.62 -trust -pose -ratio 3:4 -look film
-a 12 2 -photo coffee -x 0.46 -y 0.5 -w 0.5 -trust -pose -script -ratio 3:4 -look none
 b 14 1.5 -photo table -items cup,1950,2150,980;orange,800,1980,420;orange,1080,2650,460 -x 0.44 -y 0.56 -w 0.86 -trust -pose -ratio 3:4 -look none

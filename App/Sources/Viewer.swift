@@ -41,10 +41,11 @@ struct Ruler: View { @Binding var value: Double; let range: ClosedRange<Double>;
         ZStack { Canvas { c, s in let mid = s.width / 2; for i in 0...Int(span / (span / 40)) { let v = range.lowerBound + Double(i) * span / 40, x = mid + (v - value) * px; if x < 0 || x > s.width { continue }; let big = i % Int(n) == 0, h = big ? 14.0 : 9, a = 1 - abs(x - mid) / mid * 0.85; c.fill(Path(CGRect(x: x - 0.5, y: (s.height - h) / 2, width: 1, height: h)), with: .color(.white.opacity((big ? 0.85 : 0.42) * a))) } }; Rectangle().fill(gold).frame(width: 2, height: 22) }.contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { v in if start == nil { start = value }; let to = clamp(start! - v.translation.width / px, range.lowerBound, range.upperBound); if (to < 0) != (value < 0) || abs(to) < span / 80 && abs(value) >= span / 80 { UISelectionFeedbackGenerator().selectionChanged() }; value = to }.onEnded { _ in start = nil }) }.frame(height: 30) } } }
 
-struct Settings: View { @StateObject private var s = Studio.shared; @Environment(\.dismiss) private var dismiss
+struct Settings: View { @StateObject private var s = Studio.shared; @State private var copied = false; @Environment(\.dismiss) private var dismiss
     var body: some View { NavigationStack { Form {
         Section { Picker("타이머", selection: $s.timer) { Text("끔").tag(0); Text("3초").tag(3); Text("10초").tag(10) }.pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets()) } header: { Text("타이머") }
         Section { Toggle("격자", isOn: $s.grid); Toggle("셀카 좌우 반전", isOn: $s.mirror) }
         Section { Toggle("자동 셔터", isOn: $s.auto) } footer: { Text("초점과 구도가 맞고 손이 멈추면 알아서 찍어요.") }
-        Section { Toggle("찍으면 바로 사진 앱에 저장", isOn: $s.autosave) } footer: { Text("색감을 '원본'으로 두면 아이폰이 찍은 파일을 그대로 저장해요.") } }
+        Section { Toggle("찍으면 바로 사진 앱에 저장", isOn: $s.autosave) } footer: { Text("색감을 '원본'으로 두면 아이폰이 찍은 파일을 그대로 저장해요.") }
+        Section { Button(copied ? "복사했어요" : "문제 기록 복사") { UIPasteboard.general.string = Log.text; copied = true } } footer: { Text("잘 안 되는 것이 있으면 이 기록을 붙여 넣어 알려 주세요. 사진은 들어 있지 않아요.") } }
         .navigationTitle("설정").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .confirmationAction) { Button("완료") { dismiss() } } } }.tint(gold).preferredColorScheme(.dark) } }

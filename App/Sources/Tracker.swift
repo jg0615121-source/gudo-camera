@@ -26,19 +26,22 @@ final class Tracker {
     private var skip: [Patch] = []
     /// 사람이 옮기는 물건 위의 점은 빼고 배경만 보고 따라간다. 처음 장면 좌표(px)
     func ignore(_ l: [Patch]) {
-        skip = l; if var f = first { f.pts = kept(f.pts, Move()); if f.pts.count >= 10 { first = f } }; if var k = key { k.pts = kept(k.pts, K); if k.pts.count >= 10 { key = k } }
+        skip = l; if var f = first { f.pts = kept(f.pts, Move()); if f.pts.count >= 14 { first = f } }; if var k = key { k.pts = kept(k.pts, K); plain = k.pts.count < 14; if !plain { key = k } }
     }
+    private(set) var plain = false // 물건을 빼면 배경에 따라갈 무늬가 없다
+    var hold = false // 폰이 가만히 있으니 화면도 그대로라고 본다
     private func kept(_ p: [Point], _ M: Move) -> [Point] {
         if skip.isEmpty { return p }; let d = M.a * M.a + M.b * M.b
         return p.filter { q in let x = q.x - M.x, y = q.y - M.y, X = (M.a * x + M.b * y) / d, Y = (M.a * y - M.b * x) / d; return !skip.contains { X > $0.x1 && X < $0.x2 && Y > $0.y1 && Y < $0.y2 } }
     }
 
     @discardableResult func start(_ g: [Float]) -> Bool {
-        let p = pyramid(g); let k = makeKey(p); first = k; key = k; K = Move(); T = Move(); prev = p[levels - 1]; miss = 0; at0 = 1; skip = []; solid = k.pts.count >= 12; return solid
+        let p = pyramid(g); let k = makeKey(p); first = k; key = k; K = Move(); T = Move(); prev = p[levels - 1]; miss = 0; at0 = 1; skip = []; plain = false; hold = false; solid = k.pts.count >= 12; return solid
     }
     /// scale: 렌즈 배율로 짐작한 처음 장면 대비 크기
     @discardableResult func step(_ g: [Float], scale: Float) -> Bool {
         guard let key, let first else { return false }
+        if hold { let k = scale / at0; if abs(k - 1) > 0.002 { at0 = scale; T = Move(a: k, b: 0, x: (1 - k) * Float(w - 1) / 2, y: (1 - k) * Float(h - 1) / 2).after(T) }; prev = pyramid(g)[levels - 1]; miss = 0; return true }
         let cur = pyramid(g), top = cur[levels - 1], (dx, dy) = nudge(prev, top); prev = top
         var r = align(key, cur, Move(a: T.a, b: T.b, x: T.x + dx, y: T.y + dy))
         if r == nil, dx != 0 || dy != 0 { r = align(key, cur, T) }

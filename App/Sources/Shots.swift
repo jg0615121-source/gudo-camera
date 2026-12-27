@@ -37,7 +37,7 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
         let j = i.transformed(by: CGAffineTransform(translationX: CGFloat(-W / 2), y: CGFloat(-H / 2))).transformed(by: CGAffineTransform(rotationAngle: CGFloat(rad)))
         return j.cropped(to: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)).transformed(by: CGAffineTransform(translationX: CGFloat(w / 2 - x), y: CGFloat(h / 2 - y)))
     }
-    nonisolated static func look(_ s: Shot, _ side: CGFloat) -> UIImage? { let t = Date(); defer { print("그리기", Int(side), s.edit.look.rawValue, String(format: "%.2f초", Date().timeIntervalSince(t))) }; guard let i = open(s, side) else { return nil }; let o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i), fast: side < 500); return ctx.createCGImage(o, from: o.extent.integral, format: .RGBA8, colorSpace: Looks.p3).map { UIImage(cgImage: $0) } }
+    nonisolated static func look(_ s: Shot, _ side: CGFloat) -> UIImage? { let t = Date(); defer { Log.add(String(format: "그리기 %.0f %@ %.2f초", side, s.edit.look.rawValue, Date().timeIntervalSince(t))) }; guard let i = open(s, side) else { return nil }; let o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i), fast: side < 500); return ctx.createCGImage(o, from: o.extent.integral, format: .RGBA8, colorSpace: Looks.p3).map { UIImage(cgImage: $0) } }
     nonisolated static func untouched(_ e: Edit) -> Bool { e.look == .none && e.hand == Hand() && e.ratio == nil && e.rot == 0 && e.zoom == 1 }
     /// 원래 크기로 만든 파일. 손대지 않았으면 찍힌 파일 그대로
     nonisolated static func export(_ s: Shot) -> (Data, String)? {
@@ -58,7 +58,7 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
             guard let (d, ext) = r else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
             PHPhotoLibrary.requestAuthorization(for: .addOnly) { a in
                 guard a == .authorized || a == .limited else { return DispatchQueue.main.async { self.working -= 1; done?(false) } }
-                var made: String?; PHPhotoLibrary.shared().performChanges({ let q = PHAssetCreationRequest.forAsset(), o = PHAssetResourceCreationOptions(); if s.proxy, Shots.untouched(s.edit) { q.addResource(with: .photoProxy, data: d, options: nil) } else { o.uniformTypeIdentifier = ext == "heic" ? UTType.heic.identifier : UTType.jpeg.identifier; q.addResource(with: .photo, data: d, options: o) }; made = q.placeholderForCreatedAsset?.localIdentifier }) { ok, e in if let e { print("저장", e) }
+                var made: String?; PHPhotoLibrary.shared().performChanges({ let q = PHAssetCreationRequest.forAsset(), o = PHAssetResourceCreationOptions(); if s.proxy, Shots.untouched(s.edit) { q.addResource(with: .photoProxy, data: d, options: nil) } else { o.uniformTypeIdentifier = ext == "heic" ? UTType.heic.identifier : UTType.jpeg.identifier; q.addResource(with: .photo, data: d, options: o) }; made = q.placeholderForCreatedAsset?.localIdentifier }) { ok, e in if let e { Log.add("저장 실패 \(e)") }
                     DispatchQueue.main.async { self.working -= 1; if ok, var n = self.list.first(where: { $0.id == s.id }) { n.saved = n.edit == s.edit; if Shots.untouched(s.edit) { n.asset = made }; self.update(n) }; done?(ok) } }
             } } }
     }
