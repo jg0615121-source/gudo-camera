@@ -42,7 +42,13 @@
       const r = window.__roll.list[0]; if (r) { const im = new Image(); im.src = URL.createObjectURL(r.blob ?? await window.__roll.file(r)); await im.decode(); log({ photo: [im.naturalWidth, im.naturalHeight], bytes: (r.blob ?? {}).size, info: r.info && { model: r.info.model, iso: r.info.iso } }); }
       $('last').click(); const t2 = now0(); log({ open: await until(() => document.querySelector('#view canvas') && !$('save').disabled, 25000), ms: Math.round(now0() - t2) }); log({ review: await until(() => document.querySelector('#parts'), 15000), ms: Math.round(now0() - t2) }); await sleep(700); await snap('6review'); log({ note: $('note').textContent });
       document.querySelector('#photo>footer [data-tab=look]').click(); await sleep(300); document.querySelector('#strip [data-id=film]').click(); await sleep(900); await snap('7film'); $('save').click(); await sleep(2500); log({ shared: window.__shared ?? null, page: $('app').dataset.page });
-      $('toCam').click(); await sleep(1500); $('options').click(); await sleep(500); await snap('8options'); $('panelClose').click(); $('tools').click(); await sleep(500); await snap('9tools'); $('panelClose')?.click();
+      window.__shared = null; document.querySelector('#photo>footer [data-tab=card]').click(); await sleep(900); await snap('7card'); // 카드로 저장
+      document.querySelector('#cardShape [data-id="9:16"]').click(); document.querySelector('#cardPaper [data-id=black]').click(); document.querySelector('#cardLines [data-id="1"]').click(); await sleep(2000); await snap('7story'); $('save').click(); await sleep(2500); log({ card: window.__shared });
+      $('toCam').click(); await sleep(1500); $('options').click(); await sleep(500); await snap('8options'); $('panelClose').click(); $('tools').click(); await sleep(500); await snap('9tools');
+      $('panel').querySelector('.go').click(); await sleep(600); await snap('book1'); document.querySelectorAll('.shelf button')[13].click(); await sleep(500); await snap('book2'); $('entryUse').click(); await until(() => S.stage === 'fit' && S.lay, 15000); await sleep(500); await snap('book3'); log({ book: S.lay?.kind }); // 도감에서 골라 띄우기
+      const f = $('finder') ?? document.querySelector('video').parentNode, b = f.getBoundingClientRect(), at = { bubbles: true, pointerId: 7, isPrimary: true, button: 0, clientX: b.left + b.width * .4, clientY: b.top + b.height * .55 }; f.dispatchEvent(new PointerEvent('pointerdown', at)); f.dispatchEvent(new PointerEvent('pointerup', at)); await sleep(500); await snap('tap1'); // 톡 눌러 초점과 해
+      for (let i = 0; i < 2; i++) $('ev').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })); await sleep(400); await snap('tap2'); log({ ev: S.ev });
+      $('filter').click(); await sleep(500); await snap('filter'); document.querySelector('#rows .shut, .row[data-row=looks] .shut')?.click();
     }
     stop = true; await sleep(100); fetch('/finish');
   });
