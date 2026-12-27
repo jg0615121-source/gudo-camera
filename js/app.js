@@ -146,7 +146,7 @@ sun.addEventListener('keydown', e => { const d = { ArrowUp: .3, ArrowRight: .3, 
 const NAMES = Object.keys(LOOKS), look = () => saved.get('look', 'base');
 const lit = m => { const a = shape(), x = m?.face?.box ?? m?.box; return [{ data: shot.d, width: tw, height: th }, { subject: x && [x[0], x[1] * a, x[2], x[3] * a], kind: m?.kind === 'person' ? 'person' : FOOD.includes(m?.kind) ? 'food' : m ? '' : 'view' }]; }; // 지금 화면과 주인공 자리
 function looks(opened) {
-  const box = $('looks').firstElementChild, now = LOOKS[look()] ? look() : 'base', best = opened && S.seen && shot.d ? suit(S.main, auto(...lit(S.main))) : null;
+  const box = $('looks').firstElementChild, now = LOOKS[look()] ? look() : 'base', m = S.main ?? S.seen?.subjects[0], best = opened && S.seen && shot.d ? suit(m, auto(...lit(m))) : null;
   if (!box.children.length) box.append(...NAMES.map(k => el('button', { type: 'button', role: 'radio', textContent: LOOKS[k].name, 'data-id': k, onclick: () => setLook(k) })));
   let at = null; for (const b of box.children) { const on = b.dataset.id === now; b.setAttribute('aria-checked', String(on)); if (opened) b.classList.toggle('best', b.dataset.id === best); if (on) at = b; }
   box.style.transform = `translateX(${$('looks').clientWidth / 2 - at.offsetLeft - at.offsetWidth / 2}px)`; if (live.look !== now) live.set(now);
@@ -221,11 +221,12 @@ async function enter() { // 확대까지 끝났다. 구도 선과 물건 자리�
     const box = movedBox(q.box), [x, y] = middle(box); let near = null, best = lost ? 9 : .3; for (const o of all) if (!used.has(o) && o.kind === q.kind) { const [u, v] = middle(o.box), d = Math.hypot(u - x, v - y); if (d < best) { best = d; near = o; } }
     if (near) { used.add(near); return { ...q, box: near.box, face: near.face }; } return lost || box[2] < .1 || box[0] > .9 || box[3] < .1 || box[1] > 1 / shape() - .1 ? null : { ...q, box, face: q.face && { box: movedBox(q.face.box), at: q.face.at.map(k => moved(...k)) } };
   }).filter(Boolean); if (!list.length && r) list = r.subjects;
-  const inside = b => frac(b).map(v => clamp(v, 0, 1)); const items = list.map(q => ({ name: q.name, kind: q.kind, many: q.many, peak: q.peak, box: inside(q.box), face: q.face && { box: frac(q.face.box), eye: (q.face.at[0][1] + q.face.at[1][1]) / 2 * shape(), turn: facing(q.face) } })), how = { force: opt.kind === 'auto' ? null : opt.kind, zoomed: cam.zoom / S.from, place: S.intent === 'place', top: pose.on && pose.down > 72 }; try { S.lay = C.compose(items, p, how); S.lay.at.ar = shape(); } catch (e) { console.warn(e); S.lay = { kind: 'thirds', at: {}, items: [], text: '눈에 띄는 것을 선이 만나는 자리에 두세요.' }; } // 무슨 일이 있어도 '분석 중'에서 멈추지 않는다
-  for (const [i, q] of S.lay.items.entries()) q.raw = S.cur.solid && !lost ? unmoved(list[i].box, S.cur.tr.T) : null; S.layAt = S.nudgedAt = performance.now(); S.gapWas = 9; tick(); $('legend').classList.toggle('bare', !S.lay.items.length || !opt.box);
+  const inside = b => frac(b).map(v => clamp(v, 0, 1)); const items = list.map(q => ({ name: q.name, kind: q.kind, many: q.many, peak: q.peak, box: inside(q.box), face: q.face && !q.ride && { box: frac(q.face.box), eye: (q.face.at[0][1] + q.face.at[1][1]) / 2 * shape(), turn: facing(q.face) } })), how = { force: opt.kind === 'auto' ? null : opt.kind, zoomed: cam.zoom / S.from, place: S.intent === 'place', top: pose.on && pose.down > 72 }, W = p.r[2] - p.r[0], H = p.r[3] - p.r[1], raw = !items.length && S.cur.solid && !lost && (p.vanish ? [p.r[0] + p.vanish.x * W, p.r[1] + p.vanish.y * H] : p.line != null ? [.5, p.r[1] + p.line * H] : null), at = raw && moved(...raw), plan = at ? { ...p, track: true, vanish: p.vanish && { ...p.vanish, x: at[0], y: at[1] * shape() }, line: p.line == null ? null : p.vanish ? p.line : at[1] * shape() } : p; try { S.lay = C.compose(items, plan, how); S.lay.at.ar = shape(); } catch (e) { console.warn(e); S.lay = { kind: 'thirds', at: {}, items: [], text: '눈에 띄는 것을 선이 만나는 자리에 두세요.' }; } // 무슨 일이 있어도 '분석 중'에서 멈추지 않는다
+  for (const [i, q] of S.lay.items.entries()) q.raw = q.mark ? [raw[0] - .02, raw[1] - .02, raw[0] + .02, raw[1] + .02] : S.cur.solid && !lost ? unmoved(list[i].box, S.cur.tr.T) : null; S.layAt = S.nudgedAt = performance.now(); S.gapWas = 9; tick(); $('legend').classList.toggle('bare', !things(S.lay).length || !opt.box); if (app.dataset.row === 'looks') looks(true);
 }
+const things = l => l.items.filter(q => !q.mark); // 지평선과 소실점을 뺀 진짜 물건들
 function follow(r) { // 물건들이 지금 어디 있는지
-  const all = [...r.subjects, ...r.rest], used = new Set(); for (const q of S.lay.items) {
+  const all = [...r.subjects, ...r.rest], used = new Set(); for (const q of things(S.lay)) {
     const [x, y] = middle(q.now); let near = null, best = .34; for (const o of all) if (!used.has(o) && o.kind === q.kind) { const [u, v] = middle(frac(o.box)), d = Math.hypot(u - x, v - y); if (d < best) { best = d; near = o; } }
     if (near) { used.add(near); q.at = performance.now(); q.now = frac(near.box).map(v => clamp(v, 0, 1)); q.raw = r.T0 && !S.cur.tr.lost ? unmoved(near.box, r.T0) : null; }
   }
@@ -300,11 +301,11 @@ function think(t) {
     } else if (S.stage === 'zoom') { text = S.goal < S.from ? '축소 중' : '확대 중'; if (!S.glide) { arrive(); text = ''; } }
     else if (S.lay) {
       if (gone(t)) { S.goneAt ||= t; if (t - S.goneAt > 700) { begin(); return hint(''); } } else S.goneAt = 0;
-      const l = S.lay, live2 = S.cur.solid && !S.cur.tr.lost; if (!S.asking && !S.hush && t - S.seenAt > (!l.items.length ? 1500 : S.matched && still() ? 1000 : 330)) ask(false).then(r => r && S.stage === 'fit' && S.lay && follow(r));
+      const l = S.lay, live2 = S.cur.solid && !S.cur.tr.lost; if (!S.asking && !S.hush && t - S.seenAt > (!things(l).length ? 1500 : S.matched && still() ? 1000 : 330)) ask(false).then(r => r && S.stage === 'fit' && S.lay && follow(r));
       for (const q of l.items) { if (q.raw && live2) q.now = frac(movedBox(q.raw)); const ok = C.seated(q); if (ok !== q.ok) { q.ok = ok; if (ok) { S.nudgedAt = t; tick(); } } }
       const bad = l.items.filter(q => !q.ok), gap = bad.reduce((a, q) => { const [x, y] = middle(q.now), [u, v] = middle(q.to); return a + Math.hypot(u - x, v - y); }, 0); if (gap < S.gapWas - .03) { S.gapWas = gap; S.nudgedAt = t; }
       if (bad.length && t - S.nudgedAt > 9000) { for (const q of l.items) q.to = q.now; l.text = '이대로도 좋아요. 수평만 맞춰 주세요.'; } // 더 옮기지 않으면 지금 자리를 받아들인다
-      const roll2 = pose.on && pose.down < 60 ? Math.abs(posture().roll) : 0, tilted = !l.items.length && roll2 > 2.5 && roll2 < 20, hit = !bad.length && !tilted; if (hit !== S.matched) { S.matched = hit; S.hitAt = t; }
+      const roll2 = pose.on && pose.down < 60 ? Math.abs(posture().roll) : 0, tilted = !things(l).length && roll2 > 2.5 && roll2 < 20, hit = !bad.length && !tilted; if (hit !== S.matched) { S.matched = hit; S.hitAt = t; }
       S.ready = hit && dim < 500 && still() && !(S.task && S.checks.angle?.issue === 'angle'); name = C.KINDS[l.kind]; tell = l.text; const tip = advice(t);
       if (dim > 700) text = blurry(); else if (S.ready) { text = '좋아요. 지금 찍으세요'; on = true; } else if (hit) text = S.task && S.checks.angle?.issue === 'angle' ? S.checks.angle.tip : '그대로 멈추세요'; else { const [msg, who] = tilted ? ['수평을 맞추세요', -1] : C.steer(l); text = steady(msg, t); l.push = text === msg ? who : l.push ?? -1; } if (hit) l.push = -1;
       if (tip && hit) tell += ` ${tip}.`; if (S.ready && opt.auto && t - S.hitAt > 700 && !S.busy && !S.arming && !S.note && !S.auto) { S.auto = true; shoot(); }
@@ -358,12 +359,15 @@ function brackets() { // 추천 틀의 네 귀퉁이와, 가운데 원에 넣을
   else { const q = Math.min((cx - m) / Math.abs(X - cx || 1e-6), (cy - m) / Math.abs(Y - cy || 1e-6)); pen.save(); pen.translate(cx + (X - cx) * q, cy + (Y - cy) * q); pen.rotate(Math.atan2(Y - cy, X - cx)); stroke(FRAME, 3.5, () => { pen.moveTo(-6, -10); pen.lineTo(5, 0); pen.lineTo(-6, 10); }, 1, true); pen.restore(); }
 }
 function lines(kind, at, alpha = 1) { stroke(LINE, 2, () => { for (const l of C.linesOf(kind, at)) l.forEach(([x, y], i) => i ? pen.lineTo(x * VW, y * VH) : pen.moveTo(x * VW, y * VH)); }, alpha, true); }
+function arrow([u, v], [p, q]) { // 여기 있는 것을 저기로
+  const ax = u * VW, ay = v * VH, ex = p * VW, ey = q * VH, d = Math.hypot(ex - ax, ey - ay); if (d < 30) return; const i = (ex - ax) / d, j = (ey - ay) / d; stroke(WHITE, 2.4, () => { pen.moveTo(ax, ay); pen.lineTo(ex, ey); pen.moveTo(ex - i * 10 - j * 6, ey - j * 10 + i * 6); pen.lineTo(ex, ey); pen.lineTo(ex - i * 10 + j * 6, ey - j * 10 - i * 6); }, .9, true);
+}
 function layout() { // 구도 선과 물건 자리. 화면에 고정돼 있어서 폰이나 물건을 움직여 맞춘다
-  const l = S.lay; if (!l) return; const age = clamp((performance.now() - S.layAt) / 260, 0, 1); pen.globalAlpha = age; if (opt.line) lines(l.kind, l.at); if (!opt.box) return;
-  for (const q of l.items) {
+  const l = S.lay; if (!l) return; const age = clamp((performance.now() - S.layAt) / 260, 0, 1); pen.globalAlpha = age; if (opt.line) lines(l.kind, l.at); for (const q of l.items) if (q.mark && !q.ok) { const [u, v] = middle(q.to), [x, y] = middle(q.now); arrow([q.mark === 'line' ? u : x, y], [u, v]); } if (!opt.box) return;
+  for (const q of things(l)) {
     const b = q.to, w = (b[2] - b[0]) * VW, h = (b[3] - b[1]) * VH, x = b[0] * VW, y = b[1] * VH; pen.save(); if (!q.ok) pen.setLineDash([9, 6]); stroke(ON, 2.4, () => { const r = Math.min(10, w * .2, h * .2); pen.roundRect ? pen.roundRect(x, y, w, h, r) : pen.rect(x, y, w, h); }); pen.restore();
     pen.font = '600 13px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; const tw2 = pen.measureText(q.name).width + 14, small = h < 70 || w < tw2 + 12, bx = clamp(small ? x : x + 6, 4, VW - tw2 - 4), by = clamp(small ? y - 27 : y + 6, 50, VH - 28); pen.fillStyle = ON; pen.beginPath(); pen.roundRect ? pen.roundRect(bx, by, tw2, 22, 6) : pen.rect(bx, by, tw2, 22); pen.fill(); pen.fillStyle = '#000'; pen.textBaseline = 'middle'; pen.fillText(q.name, bx + 7, by + 11.5);
-    if (l.items[l.push] === q) { const [u, v] = middle(q.now), ax = u * VW, ay = v * VH, ex = x + w / 2, ey = y + h / 2, d = Math.hypot(ex - ax, ey - ay); if (d > 30) { const i = (ex - ax) / d, j = (ey - ay) / d; stroke(WHITE, 2.4, () => { pen.moveTo(ax, ay); pen.lineTo(ex, ey); pen.moveTo(ex - i * 10 - j * 6, ey - j * 10 + i * 6); pen.lineTo(ex, ey); pen.lineTo(ex - i * 10 + j * 6, ey - j * 10 - i * 6); }, .9, true); } }
+    if (l.items[l.push] === q) arrow(middle(q.now), middle(b));
   }
 }
 function level() { // 수평. 기울었을 때만 보이고, 맞으면 노랗게 바뀌었다가 사라진다
@@ -400,7 +404,7 @@ function loop(t) {
   if (video.videoWidth && (cam.fresh || !video.requestVideoFrameCallback)) {
     cam.fresh = false; if (cost > 11 && (odd = !odd)) return draw(t); S.got = true; const f = sample(); // 조금 버거운 폰이면 두 장에 한 장만 본다
     if (live.on) { const d = Math.min(2, devicePixelRatio || 1); live.draw(video, view(), Math.round(FW * d), Math.round(FH * d)); }
-    if (S.stage === 'fit' && S.lay?.items.length && S.cur?.solid && !S.sunk) { S.sunk = true; S.cur.tr.ignore(S.lay.items.filter(q => q.raw).map(q => [q.raw[0] * tw - 6, q.raw[1] * tw - 6, q.raw[2] * tw + 6, q.raw[3] * tw + 6])); } if (S.stage !== 'fit') S.sunk = false; // 옮길 수 있는 물건은 추적에서 뺀다
+    if (S.stage === 'fit' && S.lay && things(S.lay).length && S.cur?.solid && !S.sunk) { S.sunk = true; S.cur.tr.ignore(things(S.lay).filter(q => q.raw).map(q => [q.raw[0] * tw - 6, q.raw[1] * tw - 6, q.raw[2] * tw + 6, q.raw[3] * tw + 6])); } if (S.stage !== 'fit') S.sunk = false; // 옮길 수 있는 물건은 추적에서 뺀다
     for (const r of [S.cur, S.next]) if (r?.solid) { r.tr.spin = r.R && pose.on ? twist(r.R, pose.R) : null; r.tr.step(f.g, cam.lens / r.lens); }
     if (S.seen && guiding() && t - (S.at ?? 0) > 160) measure(t);
     if (t - atF > gapF) checkFocus(t);
@@ -422,7 +426,7 @@ async function shoot() {
   if (opt.timer) { c.hidden = false; for (let i = opt.timer * 10; i > 0 && S.arming; i--) { c.textContent = Math.ceil(i / 10); await sleep(100); } c.hidden = true; if (!S.arming) return; }
   if (focus.state === 'seek' && focus.r < .4) { for (let i = 0; i < 10 && focus.state === 'seek' && S.arming; i++) await sleep(50); if (!S.arming) return; } // 정말 흐릴 때만 잠깐(0.5초) 기다렸다 찍는다
   S.arming = false; if (S.busy || app.dataset.page !== 'cam') return; S.busy = true; app.dataset.row = ''; const f = sample(), l = S.stage === 'fit' ? S.lay : null, was = S.main;
-  const at = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: cam.digital, zoom: cam.zoom, pose: posture(), spin: S.spin, front: cam.front, fit: null, guided: !!l && S.matched, lay: l && { kind: l.kind, at: l.at, items: l.items.map(q => ({ name: q.name, box: q.now })) }, mode: S.mode, rule: taskRule() ?? (was ? S.rule : null), main: was ? { kind: was.kind, name: was.name, p: was.p, box: was.box, face: was.face ?? null, many: !!was.many } : null, steps: nativeSteps(cam) };
+  const at = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: cam.digital, zoom: cam.zoom, pose: posture(), spin: S.spin, front: cam.front, fit: null, guided: !!l && S.matched, lay: l && { kind: l.kind, at: l.at, items: things(l).map(q => ({ name: q.name, box: q.now })) }, mode: S.mode, rule: taskRule() ?? (was ? S.rule : null), main: was ? { kind: was.kind, name: was.name, p: was.p, box: was.box, face: was.face ?? null, many: !!was.many } : null, steps: nativeSteps(cam) };
   const hold = $('hold'), d = Math.min(2, devicePixelRatio || 1), k = cam.digital, hp = hold.getContext('2d'); hold.width = Math.round(FW * d); hold.height = Math.round(FH * d);
   if (live.on && !live.dead) live.draw(video, at.view, hold.width, hold.height); hp.translate(hold.width / 2, hold.height / 2); hp.scale(live.on && cam.front ? -k : k, k); hp.translate(-hold.width / 2, -hold.height / 2); live.on ? hp.drawImage($('live'), 0, 0, hold.width, hold.height) : paintView(hp, hold.width, hold.height, 0);
   hold.hidden = false; pen.clearRect(0, 0, FW, FH); hint(''); $('shutter').classList.remove('on'); $('shutter').disabled = true; tick(); const b = $('blink'); b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');

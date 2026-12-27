@@ -134,7 +134,7 @@ async function think(s) {
 }
 function composed(s) { // 어떤 구도로 찍혔나. 가이드로 찍었으면 그 구도, 아니면 사진을 보고 이름 붙인다
   const l = s.rec.at?.lay; if (l) return { kind: l.kind, at: l.at, items: l.items.map(q => q.box) }; const ar = s.pic.width / s.pic.height, k = b => [b[0], b[1] * ar, b[2], b[3] * ar], turn = f => { const [a, b, n] = f.at; return (n[0] - (a[0] + b[0]) / 2) / (Math.hypot(b[0] - a[0], b[1] - a[1]) || 1); };
-  const c = compose(s.look.subjects.map(q => ({ name: q.name, kind: q.kind, many: q.many, peak: q.peak, box: k(q.box), face: q.face && { box: k(q.face.box), eye: (q.face.at[0][1] + q.face.at[1][1]) / 2 * ar, turn: turn(q.face) } })), s.look.plan); return c.items.every(seated) ? { kind: c.kind, at: c.at, items: c.items.map(q => q.now) } : null;
+  const c = compose(s.look.subjects.map(q => ({ name: q.name, kind: q.kind, many: q.many, peak: q.peak, box: k(q.box), face: q.face && !q.ride && { box: k(q.face.box), eye: (q.face.at[0][1] + q.face.at[1][1]) / 2 * ar, turn: turn(q.face) } })), s.look.plan); return c.items.every(seated) ? { kind: c.kind, at: c.at, items: c.items.map(q => q.now) } : null;
 }
 const total = v => { const l = PARTS.filter(([k]) => v[k]?.v != null), sum = l.reduce((a, q) => a + q[2], 0); return Math.round(l.reduce((a, q) => a + v[q[0]].v * q[2], 0) / sum * .8 + Math.min(...l.map(q => v[q[0]].v)) * .2); }; // 평균 8, 가장 약한 것 2
 function comment(s) { // 고칠 점 하나, 없으면 촬영 정보
