@@ -141,13 +141,13 @@ async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈�
   return { subjects: [s], rest: things.filter(t => area(common(t.box, s.box)) < .6 * area(t.box)) };
 }
 function chooseSubjects(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머지는 곁다리. was: 조금 전 주인공 (볼 때마다 주인공이 바뀌지 않게)
-  const all = 1 / ar, bottom = b => b[3] > all - .015;
+  const all = 1 / ar, bottom = b => b[3] > all - .015, sure = new Set(things.filter(t => t.p >= .68).map(t => t.name)); // 옆에 확실한 오렌지가 있으면 애매한 것도 오렌지로 부른다
   for (const t of things) {
     const [a, b, c, d] = t.box, off = Math.hypot((a + c) / 2 - .5, ((b + d) / 2) * ar - .5);
     t.big = area(t.box) / all;
     t.rate = WEIGHT[t.kind] * t.p * Math.sqrt(t.big) * (1.15 - .6 * off);
     if (['변기', '세면대'].includes(t.name)) t.name = '물건'; // 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
-    if (t.p < .68 && VAGUE[t.name]) t.name = t.big > .14 && ['fruit', 'dish'].includes(t.kind) ? '음식' : VAGUE[t.name];
+    if (t.p < .68 && VAGUE[t.name] && !sure.has(t.name)) t.name = t.big > .14 && ['fruit', 'dish'].includes(t.kind) ? '음식' : VAGUE[t.name];
     if (was && t.kind === was.kind && overlap(t.box, was.box) > .35) t.rate *= 1.7;
     t.legs = t.kind === 'person' && !t.face && bottom(t.box) && b * ar > .52; // 찍는 사람 다리
     t.hand = t.kind === 'person' && !t.face && mode !== 'person' && t.big < .1 && (a < .012 || c > .988 || bottom(t.box)); // 끝에 걸친 손이나 팔
