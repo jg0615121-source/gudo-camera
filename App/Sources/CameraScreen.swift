@@ -15,7 +15,7 @@ extension View { func glass(_ s: some Shape = Capsule()) -> some View { modifier
 
 struct CameraScreen: View {
     @StateObject private var s = Studio.shared; @StateObject private var shots = Shots.shared; @Environment(\.scenePhase) private var phase
-    @State private var viewer = false, menu = false, item: PhotosPickerItem?, dragging = 0.0, firstPinch = true
+    @State private var viewer = false; @State private var menu = false; @State private var item: PhotosPickerItem?; @State private var dragging = 0.0; @State private var firstPinch = true
     var body: some View {
         ZStack { Color.black.ignoresSafeArea()
             switch s.state { case .denied: blocked("카메라가 꺼져 있어요", "설정에서 구도 카메라의 카메라를 켜 주세요.", true); case .missing: blocked("카메라를 찾지 못했어요", "다른 카메라 앱을 끄고 다시 열어 주세요.", false)

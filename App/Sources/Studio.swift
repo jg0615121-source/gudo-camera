@@ -12,7 +12,7 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
 /// 카메라 화면의 모든 상태
 @MainActor final class Studio: ObservableObject {
     static let shared = Studio()
-    @Published var state: CameraState = .off, zoom = 1.0, steps: [Double] = [1], hint = "", hintOn = false, title = "", text = "", ready = false, square: Square?, bias = 0.0, locked = false, spin = 0, night = false, nightOff = false, step: Double?, count: Int?, busy = false, blink = false, front = false, note: String?
+    @Published var state: CameraState = .off; @Published var zoom = 1.0; @Published var steps: [Double] = [1]; @Published var hint = ""; @Published var hintOn = false; @Published var title = ""; @Published var text = ""; @Published var ready = false; @Published var square: Square?; @Published var bias = 0.0; @Published var locked = false; @Published var spin = 0; @Published var night = false; @Published var nightOff = false; @Published var step: Double?; @Published var count: Int?; @Published var busy = false; @Published var blink = false; @Published var front = false; @Published var note: String?
     @AppStorage("look") var lookRaw = Style.none.rawValue
     @AppStorage("ratio") var ratioRaw = Ratio.r34.rawValue
     @AppStorage("flash") var flash = 0

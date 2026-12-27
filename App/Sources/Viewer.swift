@@ -4,7 +4,7 @@ import PhotosUI
 /// 찍은 사진 보기와 보정
 struct Viewer: View {
     enum Tab: String, CaseIterable { case look = "색감", tune = "조절", crop = "자르기" }
-    @Environment(\.dismiss) private var dismiss; @StateObject private var shots = Shots.shared; @State private var id = 0, e = Edit(), tab = Tab.look, image: UIImage?, plain: UIImage?, showPlain = false, strip: [Style: UIImage] = [:], knob = 0, saving = false, sure = false, job = 0, share: URL?, scale = 1.0, review = Review.Result()
+    @Environment(\.dismiss) private var dismiss; @StateObject private var shots = Shots.shared; @State private var id = 0; @State private var e = Edit(); @State private var tab = Tab.look; @State private var image: UIImage?; @State private var plain: UIImage?; @State private var showPlain = false; @State private var strip: [Style: UIImage] = [:]; @State private var knob = 0; @State private var saving = false; @State private var sure = false; @State private var job = 0; @State private var share: URL?; @State private var scale = 1.0; @State private var review = Review.Result()
     private var shot: Shot? { shots.list.first { $0.id == id } }
     private static let knobs: [(String, String, WritableKeyPath<Hand, Double>)] = [("밝기", "sun.max", \.expo), ("대비", "circle.lefthalf.filled", \.contrast), ("밝은 곳", "circle.righthalf.pattern.checkered", \.light), ("그늘", "shadow", \.dark), ("색온도", "thermometer.medium", \.warm), ("색 농도", "drop.halffull", \.sat), ("선명하게", "triangle", \.sharp), ("입자", "circle.dotted", \.grain)]
     private static let shapes: [(String, Double?)] = [("원래대로", nil), ("1:1", 1.0), ("4:5", 0.8), ("3:4", 0.75), ("2:3", 2.0 / 3), ("9:16", 9.0 / 16)]
