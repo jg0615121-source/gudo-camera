@@ -6,7 +6,6 @@ limit() { perl -e 'alarm shift; exec @ARGV' "$@"; } # 제한 시간
 git config --global user.name ci; git config --global user.email ci@users.noreply.github.com
 URL="https://x-access-token:$(git config --get http.https://github.com/.extraheader | sed 's/.*basic //' | base64 -d | cut -d: -f2)@github.com/$GITHUB_REPOSITORY"
 (xcrun simctl boot "$DEV"; limit 900 xcrun simctl bootstatus "$DEV" -b >/dev/null 2>&1; say "시뮬레이터 켜짐"; touch /tmp/booted) & 
-which xcodegen >/dev/null || brew install -q xcodegen
 rm -rf /tmp/back && git init -q /tmp/back && (cd /tmp/back && git remote add origin "$URL"); n=0
 give() { (cd /tmp/back && n=$((RANDOM)); git checkout -q --orphan "r$SECONDS$n" 2>/dev/null; git rm -rqf . 2>/dev/null; rm -rf out && cp -R "$OUT" out && find out -size +60M -delete; git add -Af . && git commit -qm "result $1" && git push -qf origin "HEAD:refs/heads/ci-out"); say "보냄 $1"; }
 last=""; end=$((SECONDS + 18600)); idle=$SECONDS
