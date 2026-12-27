@@ -131,7 +131,10 @@ final class Guide {
     }
     func place(_ x: Double, _ y: Double) -> Spot { moved(x, y) }
     /// 시험용: 옮겨야 할 물건이 화면 어디에 있고 얼마나 옮겨야 하는지
-    var moves: [(at: Spot, by: Spot)] { guard stage == .place, let s = seen, let p = s.plan else { return [] }; let c = moved(p.x, p.y), w = p.w * growth, h = w / s.ar; return places.filter { !$0.way.isEmpty }.map { (Spot(x: c.x + ($0.now.cx - 0.5) * w, y: c.y + ($0.now.cy - 0.5) * h), Spot(x: ($0.to.cx - $0.now.cx) * w, y: ($0.to.cy - $0.now.cy) * h)) } }
+    var moves: [(at: Spot, by: Spot)] {
+        guard stage == .place, let s = seen, let p = s.plan else { return [] }; let c = moved(p.x, p.y), w: Double = p.w * growth, h: Double = w / s.ar; var l: [(at: Spot, by: Spot)] = []
+        for q in places where !q.way.isEmpty { l.append((at: Spot(x: c.x + (q.now.cx - 0.5) * w, y: c.y + (q.now.cy - 0.5) * h), by: Spot(x: (q.to.cx - q.now.cx) * w, y: (q.to.cy - q.now.cy) * h))) }; return l
+    }
     /// 손가락으로 누른 화면 좌표 → 바로 세운 그림의 좌표
     func spinPoint(_ p: Spot) -> Spot { let h = 1 / ar; if spin == 90 { return Spot(x: (h - p.y) / h, y: p.x / h) }; if spin == -90 { return Spot(x: p.y / h, y: (1 - p.x) / h) }; return p }
     /// 찍는 순간의 정보

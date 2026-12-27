@@ -199,15 +199,28 @@ final class Brain {
         return Plan(x: r.cx, y: r.cy, w: r.w, box: r, kind: Brain.kindOf(subjects, r, small, ar), gap: gap, rate: Double(base[0]), kept: r.x1 == 0 && r.y1 == 0 && r.w == 1, partial: partial, back: back, fitNow: Brain.fits(subjects, crops[0]), mirror: Brain.mirror(small, crops[0], ar))
     }
     /// 고른 틀을 주인공이 구도 선에 딱 걸리도록 조금 민다
+    private static let lines: [Double] = [1.0 / 3.0, 0.5, 2.0 / 3.0]
+    private static func line(_ v: Double) -> Double { var best = lines[0]; for l in lines where abs(l - v) < abs(best - v) { best = l }; return best }
     private static func snap(_ r: Box, _ kind: Kind, _ s: [Thing], _ all: Double, _ live: Bool) -> Box {
-        guard let t = s.first else { return r }; let b = inCrop(t.box, r); var u = b.cx, v = b.cy, tu = u, tv = v
+        guard let t = s.first else { return r }
+        let b: Box = inCrop(t.box, r); var u: Double = b.cx, v: Double = b.cy, tu: Double = u, tv: Double = v
         switch kind {
         case .center, .symmetry: tu = 0.5; tv = clamp(v, 0.46, 0.54)
-        case .thirds: if let f = t.face, !t.many { let q = inCrop(f.box, r); u = q.cx; v = ((f.at[0].y + f.at[1].y) / 2 - r.y1) / r.h; tv = 0.35; tu = [1 / 3.0, 0.5, 2 / 3.0].min { abs($0 - u) < abs($1 - u) }! } else { tu = u < 0.5 ? 1 / 3.0 : 2 / 3.0; tv = b.h > 0.6 ? v : [1 / 3.0, 0.5, 2 / 3.0].min { abs($0 - v) < abs($1 - v) }! }
-        default: let m = s.map { inCrop($0.box, r) }, n = Double(m.count); u = m.reduce(0) { $0 + $1.cx } / n; v = m.reduce(0) { $0 + $1.cy } / n; tu = 0.5; tv = 0.52 }
-        var dx = u - tu, dy = v - tv; if abs(dx) < 0.03 { dx = 0 }; if abs(dy) < 0.045 { dy = 0 }; if abs(dx) > 0.11 { dx = 0 }; if abs(dy) > 0.1 { dy = 0 }; dx *= r.w; dy *= r.h
+        case .thirds:
+            if let f = t.face, !t.many { let q: Box = inCrop(f.box, r), eye: Double = (f.at[0].y + f.at[1].y) / 2; u = q.cx; v = (eye - r.y1) / r.h; tv = 0.35; tu = line(u) }
+            else { tu = u < 0.5 ? lines[0] : lines[2]; tv = b.h > 0.6 ? v : line(v) }
+        default:
+            var su: Double = 0, sv: Double = 0; for q in s { let c: Box = inCrop(q.box, r); su += c.cx; sv += c.cy }
+            u = su / Double(s.count); v = sv / Double(s.count); tu = 0.5; tv = 0.52
+        }
+        var dx: Double = u - tu, dy: Double = v - tv
+        if abs(dx) < 0.03 || abs(dx) > 0.11 { dx = 0 }
+        if abs(dy) < 0.045 || abs(dy) > 0.1 { dy = 0 }
+        dx *= r.w; dy *= r.h
         if r.w < 0.999 || !live { dx = clamp(dx, -r.x1, 1 - r.x2); dy = clamp(dy, -r.y1, all - r.y2) } // 지금 화면 안에서 고른 틀은 화면 밖으로 나가지 않게
-        let q = Box(r.x1 + dx, r.y1 + dy, r.x2 + dx, r.y2 + dy); for t in s where !t.many { let a = inCrop(t.box, r), c = inCrop(t.box, q); if min(c.x1, 1 - c.x2) < min(0.02, a.x1, 1 - a.x2) || min(c.y1, 1 - c.y2) < min(0.02, a.y1, 1 - a.y2) { return r } } // 주인공을 자르게 되면 그대로 둔다
+        let q = Box(r.x1 + dx, r.y1 + dy, r.x2 + dx, r.y2 + dy)
+        func room(_ b: Box) -> Double { let x: Double = min(b.x1, 1 - b.x2), y: Double = min(b.y1, 1 - b.y2); return min(x, y) }
+        for t in s where !t.many { if room(inCrop(t.box, q)) < min(0.02, room(inCrop(t.box, r))) { return r } } // 주인공을 자르게 되면 그대로 둔다
         return q
     }
     static func kindOf(_ s: [Thing], _ r: Box, _ im: Pixels, _ ar: Double) -> Kind {

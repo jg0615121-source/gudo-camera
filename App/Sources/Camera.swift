@@ -130,14 +130,28 @@ final class DemoCamera: Camera {
     }
     private var asleep = false
     override func stop() { if !asleep { asleep = true; timer?.suspend() } }; override func resume() { if asleep { asleep = false; timer?.resume() } }
-    private func view(_ W: CGFloat, _ H: CGFloat) -> CIImage? { guard var p = photo else { return nil }; let e = p.extent; for q in items { let s = q.w / q.pic.extent.width; p = q.pic.transformed(by: CGAffineTransform(scaleX: s, y: s)).transformed(by: CGAffineTransform(translationX: q.x - q.w / 2, y: e.height - q.y - q.pic.extent.height * s / 2)).composited(over: p) }; let k = W / (e.width * w / z), sx = sin(t * 1.7) * 0.0016, sy = sin(t * 2.3 + 1) * 0.0016
-        var i = p.clampedToExtent().transformed(by: CGAffineTransform(translationX: -(x + sx) * e.width, y: -(1 - y + sy) * e.height)).transformed(by: CGAffineTransform(rotationAngle: roll)).transformed(by: CGAffineTransform(scaleX: k, y: k)).transformed(by: CGAffineTransform(translationX: W / 2, y: H / 2)); if blur > 0.2 { i = i.applyingGaussianBlur(sigma: blur * W / 1080) }; return i.cropped(to: CGRect(x: 0, y: 0, width: W, height: H)) }
-    private func tick() { t += 1 / 30.0
-        if let f = follow?() { vx += (f.0 - vx) * 0.12; vy += (f.1 - vy) * 0.12 } else { vx *= 0.8; vy *= 0.8 }; x += vx * w / z * 0.05; y += vy * w / z * 0.05 * (photo.map { $0.extent.width / $0.extent.height } ?? 1)
-        if let l = arrange?() { for m in l { let W = (photo?.extent.width ?? 1) * w / z, H = photo?.extent.height ?? 1, px = x * (photo?.extent.width ?? 1) + (m.at.x - 0.5) * W, py = y * H + (m.at.y - 0.5 / 0.75) * W // 사람이 물건을 옮긴다
-            if let i = items.indices.min(by: { hypot(items[$0].x - px, items[$0].y - py) < hypot(items[$1].x - px, items[$1].y - py) }) { items[i].x += m.by.x * W * 0.03; items[i].y += m.by.y * W * 0.03 } } }
+    private func scene() -> CIImage? { // 상판 위에 물건을 올린다
+        guard var p = photo else { return nil }; let e = p.extent
+        for q in items { let s = CGFloat(q.w) / q.pic.extent.width, h = q.pic.extent.height * s, at = CGAffineTransform(translationX: CGFloat(q.x - q.w / 2), y: e.height - CGFloat(q.y) - h / 2); p = q.pic.transformed(by: CGAffineTransform(scaleX: s, y: s)).transformed(by: at).composited(over: p) }
+        return p
+    }
+    private func view(_ W: CGFloat, _ H: CGFloat) -> CIImage? {
+        guard let p = scene(), let e = photo?.extent else { return nil }; let k = W / (e.width * CGFloat(w) / z), sx: Double = sin(t * 1.7) * 0.0016, sy: Double = sin(t * 2.3 + 1) * 0.0016, cx = CGFloat(x + sx) * e.width, cy = CGFloat(1 - y + sy) * e.height
+        var i = p.clampedToExtent().transformed(by: CGAffineTransform(translationX: -cx, y: -cy)); i = i.transformed(by: CGAffineTransform(rotationAngle: CGFloat(roll))); i = i.transformed(by: CGAffineTransform(scaleX: k, y: k)); i = i.transformed(by: CGAffineTransform(translationX: W / 2, y: H / 2))
+        if blur > 0.2 { i = i.applyingGaussianBlur(sigma: blur * Double(W) / 1080) }; return i.cropped(to: CGRect(x: 0, y: 0, width: W, height: H))
+    }
+    private func tick() {
+        t += 1 / 30.0; let e = photo?.extent ?? .zero, across: Double = Double(e.width) * w / Double(z), high: Double = Double(e.height)
+        if let f = follow?() { vx += (f.0 - vx) * 0.12; vy += (f.1 - vy) * 0.12 } else { vx *= 0.8; vy *= 0.8 }
+        x += vx * across * 0.05 / Double(e.width); y += vy * across * 0.05 / high
+        for m in arrange?() ?? [] { // 사람이 물건을 옮긴다
+            let px: Double = x * Double(e.width) + (m.at.x - 0.5) * across, py: Double = y * high + (m.at.y - 0.5 / 0.75) * across; var near = -1, best = 1e9
+            for i in items.indices { let d = hypot(items[i].x - px, items[i].y - py); if d < best { best = d; near = i } }
+            if near >= 0 { items[near].x += m.by.x * across * 0.03; items[near].y += m.by.y * across * 0.03 }
+        }
         if abs(target - z) > 0.002 { z += (target - z) * 0.18; onZoom?(z) }
-        var b: CVPixelBuffer?; guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b) == kCVReturnSuccess, let b, let i = view(1080, 1440) else { return }; ctx.render(i, to: b, bounds: CGRect(x: 0, y: 0, width: 1080, height: 1440), colorSpace: Looks.srgb); onFrame?(b) }
+        var b: CVPixelBuffer?; guard let pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &b) == kCVReturnSuccess, let b, let i = view(1080, 1440) else { return }; ctx.render(i, to: b, bounds: CGRect(x: 0, y: 0, width: 1080, height: 1440), colorSpace: Looks.srgb); onFrame?(b)
+    }
     override func zoom(_ v: CGFloat, ramp: Bool) { frames.async { [self] in target = clamp(v, 0.5, 10); if !ramp { z = target; onZoom?(z) } } }
     override func focus(_ at: CGPoint?, user: Bool, lock: Bool = false) { onFocus?(true); frames.asyncAfter(deadline: .now() + 0.35) { [self] in onFocus?(false) } }
     override func bias(_ v: Float) {}; override var near: Double? { 20 }; override func devicePoint(_ p: CGPoint) -> CGPoint { .zero }; override var hasFlash: Bool { true }; override var dim: Bool { ProcessInfo.processInfo.arguments.contains("-dim") }; override func slow(_ fps: Int32?) {}
