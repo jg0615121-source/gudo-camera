@@ -1,0 +1,17 @@
+name: iphone-safari
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: iphone-safari
+  cancel-in-progress: true
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/loop.sh

@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c"></canvas><script type="module">
+import { ai } from '/app/js/ai.js'; import * as C from '/app/js/coach.js';
+ai.wake(); await new Promise(r => { const t = setInterval(() => { if (ai.state === 'ready') { clearInterval(t); r(); } }, 50); });
+window.run = async (list, cols = 8, H = 420) => { // 사진마다 세로 3:4로 잘라 추천을 받고, 왼쪽에 틀, 오른쪽에 결과
+  const W = H * .75, cell = W * 2 + 12, c = document.getElementById('c'); c.width = cols * cell; c.height = Math.ceil(list.length / cols) * (H + 50); const p = c.getContext('2d'); p.fillStyle = '#222'; p.fillRect(0, 0, c.width, c.height); const out = [];
+  for (const [i, u] of list.entries()) {
+    const img = new Image(); img.src = u; await img.decode(); const iw = img.naturalWidth, ih = img.naturalHeight, vw = Math.min(iw, ih * .75), vh = vw / .75, sx = (iw - vw) / 2, sy = (ih - vh) / 2, paint = (q, w, h) => q.drawImage(img, sx, sy, vw, vh, 0, 0, w, h), r = await ai.look(paint, .75, { full: true, live: true });
+    const X = (i % cols) * cell, Y = Math.floor(i / cols) * (H + 50), pl = r.plan, R = pl.r, fw = R[2] - R[0], fh = R[3] - R[1], fr = b => [(b[0] - R[0]) / fw, (b[1] - R[1]) / fh, (b[2] - R[0]) / fw, (b[3] - R[1]) / fh], cl = b => b.map(v => Math.max(0, Math.min(1, v)));
+    const turn = f => { const [a, b, n] = f.at, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return (n[0] - (a[0] + b[0]) / 2) / d; };
+    const l = C.compose(r.subjects.map(q => ({ name: q.name, kind: q.kind, many: q.many, box: cl(fr(q.box)), face: q.face && { box: fr(q.face.box), eye: ((q.face.at[0][1] + q.face.at[1][1]) / 2 - R[1]) / fh, turn: turn(q.face) } })), pl, { zoomed: 1 / fw });
+    p.save(); p.translate(X, Y); p.beginPath(); p.rect(0, 0, W * 2 + 4, H); p.clip(); p.drawImage(img, sx, sy, vw, vh, 0, 0, W, H); p.lineWidth = 2; p.strokeStyle = '#30d158'; p.strokeRect(R[0] * W, R[1] * W, fw * W, fh * W);
+    p.translate(W + 4, 0); p.beginPath(); p.rect(0, 0, W, H); p.clip(); const k = 1 / fw; p.fillStyle = '#555'; p.fillRect(0, 0, W, H); p.drawImage(img, sx, sy, vw, vh, -R[0] * k * W, -R[1] * k * W, W * k, H * k);
+    p.strokeStyle = '#ff9f0a'; p.lineWidth = 2; p.beginPath(); for (const q of C.linesOf(l.kind, l.at)) q.forEach(([x, y], n) => n ? p.lineTo(x * W, y * H) : p.moveTo(x * W, y * H)); p.stroke();
+    p.strokeStyle = '#ffd60a'; for (const q of l.items) { q.ok = C.seated(q); p.setLineDash(q.ok ? [] : [6, 4]); p.strokeRect(q.to[0] * W, q.to[1] * H, (q.to[2] - q.to[0]) * W, (q.to[3] - q.to[1]) * H); p.fillStyle = '#ffd60a'; p.fillText(q.name, q.to[0] * W + 3, q.to[1] * H + 12); } p.setLineDash([]); p.restore();
+    p.fillStyle = '#fff'; p.font = '13px sans-serif'; const bad = l.items.some(q => !q.ok); p.fillText(`${i} ${C.KINDS[l.kind]} ${pl.back ? '(꽉 참)' : ''} ${bad ? '→ ' + C.steer(l)[0] : '맞음'}`, X + 2, Y + H + 15); p.fillText(l.text, X + 2, Y + H + 33); out.push([i, u.split('/').pop(), l.kind, l.items.map(q => q.name).join(','), bad ? C.steer(l)[0] : 'ok', l.text]);
+  }
+  return out;
+};
+document.title = 'ok';
+</script>

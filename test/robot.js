@@ -1,0 +1,49 @@
+// 화면 안에서 스스로 눌러 보고 기록을 남긴다
+(() => {
+  const CFG = window.__CFG, sleep = ms => new Promise(r => setTimeout(r, ms)), $ = id => document.getElementById(id);
+  const now0 = performance.now.bind(performance), raf0 = window.requestAnimationFrame.bind(window); let still = null, skew = 0, queue = []; // 화면을 찍는 동안 시간을 멈춘다
+  performance.now = () => (still ?? now0()) - skew;
+  window.requestAnimationFrame = f => still != null ? (queue.push(f), 0) : raf0(() => still != null ? queue.push(f) : f(performance.now()));
+  const log = o => fetch('/log', { method: 'POST', body: JSON.stringify({ t: Math.round(now0()), ...o }) }).catch(() => {});
+  const snap = async n => { still = now0(); if (window.__w) window.__w.follow = false; await sleep(80); await fetch(`/snap?name=${CFG.tag}-${n}`).catch(() => {}); skew += now0() - still; still = null; if (window.__w) window.__w.follow = true; const q = queue; queue = []; for (const f of q) window.requestAnimationFrame(f); };
+  addEventListener('error', e => log({ err: e.message, at: `${e.filename}:${e.lineno}` })); addEventListener('unhandledrejection', e => log({ rej: String(e.reason?.stack ?? e.reason).slice(0, 500) }));
+  const w = console.warn; console.warn = (...a) => { log({ warn: a.map(x => String(x?.message ?? x) + ' ' + String(x?.stack ?? '').slice(0, 300)).join(' ') }); w(...a); };
+  try { Object.defineProperty(navigator, 'serviceWorker', { value: undefined }); } catch (e) { log({ sw: String(e) }); } // 앞 장면의 화면이 다시 나오지 않게
+  try { localStorage.clear(); indexedDB.deleteDatabase('gudo-roll'); } catch (e) { log({ clear: String(e) }); }
+  log({ ua: navigator.userAgent, secure: isSecureContext, cores: navigator.hardwareConcurrency, gpu: !!navigator.gpu, dpr: devicePixelRatio });
+  const until = async (f, ms = 40000) => { const t = now0(); while (now0() - t < ms) { try { if (f()) return true; } catch {} await sleep(50); } return false; };
+  async function bench() { // 화면 한 장을 읽는 여러 방법의 시간
+    const v = document.querySelector('video'), mk = (w, h, r) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: !!r })]; };
+    const [a, ap] = mk(432, 576), [b, bp] = mk(144, 192, true), [e, ep] = mk(432, 576, true), [f, fp] = mk(144, 192), [g, gp] = mk(256, 1280, true), [h, hp] = mk(256, 1280);
+    const ways = {
+      '큰GPU→작은CPU': () => { ap.drawImage(v, 0, 0, 432, 576); bp.drawImage(a, 0, 0, 144, 192); bp.getImageData(0, 0, 144, 192); },
+      '바로 작은CPU': () => { bp.drawImage(v, 0, 0, 144, 192); bp.getImageData(0, 0, 144, 192); },
+      '큰CPU→작은CPU': () => { ep.drawImage(v, 0, 0, 432, 576); bp.drawImage(e, 0, 0, 144, 192); bp.getImageData(0, 0, 144, 192); },
+      '큰GPU→작은GPU': () => { ap.drawImage(v, 0, 0, 432, 576); fp.drawImage(a, 0, 0, 144, 192); fp.getImageData(0, 0, 144, 192); },
+      '비트맵': async () => { const m = await createImageBitmap(v, { resizeWidth: 144, resizeHeight: 192 }); bp.drawImage(m, 0, 0); m.close(); bp.getImageData(0, 0, 144, 192); },
+      '초점 5곳 CPU': () => { for (let i = 0; i < 5; i++) gp.drawImage(v, 100 + i * 90, 200, 256, 256, 0, i * 256, 256, 256); gp.getImageData(0, 0, 256, 1280); },
+      '초점 1곳 CPU': () => { gp.drawImage(v, 300, 300, 256, 256, 0, 0, 256, 256); gp.getImageData(0, 0, 256, 256); },
+      '초점 5곳 GPU': () => { for (let i = 0; i < 5; i++) hp.drawImage(v, 100 + i * 90, 200, 256, 256, 0, i * 256, 256, 256); hp.getImageData(0, 0, 256, 1280); },
+    };
+    log({ video: [v.videoWidth, v.videoHeight], stop: true }); const S = window.__S; S.busy = true;
+    for (let round = 0; round < 2; round++) for (const [k, fn] of Object.entries(ways)) { const t = []; for (let i = 0; i < 24; i++) { const s = now0(); try { await fn(); } catch (e) { log({ way: k, err: String(e) }); break; } t.push(now0() - s); await sleep(16); } t.sort((a, b) => a - b); if (round) log({ way: k, mid: +t[t.length >> 1]?.toFixed(1), low: +t[2]?.toFixed(1) }); }
+    S.busy = false;
+  }
+  addEventListener('load', async () => {
+    if (!await until(() => window.__S, 20000)) { log({ fail: '앱이 안 켜짐' }); return fetch('/finish'); }
+    log({ size: [innerWidth, innerHeight] }); let last = '', stop = false; const S = window.__S;
+    if (CFG.robot === 'bench') { await until(() => window.__cam.on, 15000); await sleep(1500); await bench(); return fetch('/finish'); }
+    (async () => { while (!stop) { const s = [$('app').dataset.page, S.stage, window.__focus.state, $('hint').hidden ? '' : $('hint').textContent, $('cardText').textContent, S.ready, (S.lay?.items ?? []).map(q => q.name + (q.ok ? '+' : '-')).join(' ')].join('|'); if (s !== last) { last = s; log({ s, zoom: +window.__cam.zoom.toFixed(2), r: +(window.__focus.r ?? 0).toFixed(2), cost: +window.__cost().toFixed(1), slip: +S.slip.toFixed(2), ms: window.__ai.ms, frames: window.__cam.frames }); } await sleep(60); } })();
+    log({ on: await until(() => window.__cam.on, 15000) }); await sleep(1200); await snap('0idle'); $('guide').click(); await until(() => S.stage === 'count', 20000); await sleep(500); await snap('1count');
+    await until(() => S.stage === 'aim' || S.stage === 'fit'); if (S.stage === 'aim') { await sleep(150); await snap('2aim'); } await until(() => S.hit || S.stage === 'fit', 12000); if (S.stage === 'aim') await snap('3hit');
+    await until(() => S.stage === 'fit' && S.lay, 15000); await sleep(400); await snap('4fit'); log({ ready: await until(() => S.ready, 25000) }); await snap('5ready');
+    if (CFG.robot === 'shoot') {
+      const t = now0(); $('shutter').click(); log({ shot: await until(() => window.__roll.list.length > 0 && !S.busy, 20000), ms: Math.round(now0() - t) }); await sleep(900);
+      const r = window.__roll.list[0]; if (r) { const im = new Image(); im.src = URL.createObjectURL(r.blob ?? await window.__roll.file(r)); await im.decode(); log({ photo: [im.naturalWidth, im.naturalHeight], bytes: (r.blob ?? {}).size, info: r.info && { model: r.info.model, iso: r.info.iso } }); }
+      $('last').click(); const t2 = now0(); log({ open: await until(() => document.querySelector('#view canvas') && !$('save').disabled, 25000), ms: Math.round(now0() - t2) }); log({ review: await until(() => document.querySelector('#parts'), 15000), ms: Math.round(now0() - t2) }); await sleep(700); await snap('6review'); log({ note: $('note').textContent });
+      document.querySelector('#photo>footer [data-tab=look]').click(); await sleep(300); document.querySelector('#strip [data-id=film]').click(); await sleep(900); await snap('7film'); $('save').click(); await sleep(2500); log({ shared: window.__shared ?? null, page: $('app').dataset.page });
+      $('toCam').click(); await sleep(1500); $('options').click(); await sleep(500); await snap('8options'); $('panelClose').click(); $('tools').click(); await sleep(500); await snap('9tools'); $('panelClose')?.click();
+    }
+    stop = true; await sleep(100); fetch('/finish');
+  });
+})();
