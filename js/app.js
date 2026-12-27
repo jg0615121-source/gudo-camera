@@ -163,11 +163,11 @@ function spots() { // 초점을 볼 자리: 주인공이 있으면 그 안, 없�
   if (b) { const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2, w = (b[2] - b[0]) * (f ? .2 : .27), h = (b[3] - b[1]) * (f ? .2 : .27); return [[x, y], [x - w, y - h * .5], [x + w, y - h * .5], [x - w * .5, y + h], [x + w * .5, y + h]].map(([u, v]) => [clamp(u, .04, .96), clamp(v, .04, 2 * a - .04)]); }
   const [x, y] = S.pick ? moved(...S.pick) : [.5, a]; return S.pick ? [[x, y], [x - .06, y], [x + .06, y], [x, y - .06], [x, y + .06]] : [[x, y], [x - .17, y], [x + .17, y], [x, y - .17], [x, y + .17]];
 }
-const blurry = () => { const b = S.main?.box; return b && Math.max(b[2] - b[0], (b[3] - b[1]) * shape()) < .28 ? '초점이 안 맞아요. 렌즈를 닦아 보세요' : '초점이 안 맞아요. 조금 떨어지세요'; }; // 멀리 있는데도 흐리면 가까워서가 아니다
+const blurry = () => { const b = S.main?.box; return b && Math.max(b[2] - b[0], (b[3] - b[1]) * shape()) < .28 ? '초점이 안 맞아요. 렌즈를 닦아 보세요' : cam.near >= .08 && cam.near <= .4 ? `초점이 안 맞아요. ${Math.ceil(cam.near * 20) * 5}cm 넘게 떨어지세요` : '초점이 안 맞아요. 조금 떨어지세요'; }; // 멀리 있는데도 흐리면 가까워서가 아니다
 const dull = () => { const m = probe(video, video.videoWidth, video.videoHeight, spots().map(toVideo), !!S.main?.face); return m.kind === 'blur' || m.kind === 'soft' && focus.r > .56; }; // AI가 고른 것이 흐리면(뒤에 있는 물건) 초점이 맞은 곳을 주인공으로 다시 본다
-let gapF = 200, atF = 0;
+let gapF = 200, atF = 0, costF = 10;
 function checkFocus(t) {
-  const k = cam.digital, list = spots(), t0 = performance.now(), m = probe(video, video.videoWidth, video.videoHeight, list.map(toVideo), !!S.main?.face), was = focus.state; atF = t; gapF += (clamp((performance.now() - t0) * 9, 170, 420) - gapF) * .3; if (!m) return;
+  const k = cam.digital, list = spots().slice(0, costF > 45 ? 2 : costF > 22 ? 3 : 5), t0 = performance.now(), m = probe(video, video.videoWidth, video.videoHeight, list.map(toVideo), !!S.main?.face), was = focus.state; atF = t; costF += (performance.now() - t0 - costF) * .3; gapF = clamp(costF * 9, 170, 420); if (!m) return;
   const now = focus.feed(m, t, still() && !S.glide, shot?.mean < 45); S.spot = S.main ? list[0] : list[m.i];
   if (now === 'lock' && was !== 'lock') { const b = S.main?.face?.box ?? S.main?.box, s = b ? clamp(Math.max(b[2] - b[0], b[3] - b[1]) * (S.main.face ? 1.15 : .5), .14, .42) : .2; square(S.spot, s, true); if (S.stage !== 'off') tick(); }
 }

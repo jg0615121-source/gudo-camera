@@ -13,6 +13,7 @@ export class Camera {
     const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: front ? 'user' : 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 }, frameRate: { ideal: 30 } } });
     const t = s.getVideoTracks()[0], can = t.getCapabilities?.() ?? {};
     Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, frames: 0, still: null });
+    this.near = can.focusDistance?.min; // 이보다 가까우면 초점이 안 맞는다 (m)
     this.range = can.zoom?.max > (can.zoom?.min ?? 1) ? [can.zoom.min, Math.min(10, can.zoom.max)] : null;
     if (typeof ImageCapture === 'function') { this.still = new ImageCapture(t); this.can = null; this.still.getPhotoCapabilities?.().then(c => { this.can = c; }, () => {}); }
     t.addEventListener('ended', () => { if (this.stream === s) this.onlost(); });
