@@ -117,7 +117,11 @@ export class Lab {
   }
   upload(image, mip) { // 사진 → 텍스처 (위아래 그대로: v=0이 사진 위쪽)
     const gl = this.gl, t = gl.createTexture(); this.tex(0, t, gl.LINEAR, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    if (this.wide && !('unpackColorSpace' in gl)) { // 사파리는 그림을 넘길 때 일반 색으로 바꿔 버린다. 넓은 색 픽셀을 직접 꺼내 띠로 나눠 넘긴다
+      const w = image.width, h = image.height, p = image.getContext('2d'); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (let y = 0; y < h; y += 504) { const n = Math.min(504, h - y); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(p.getImageData(0, y, w, n, { colorSpace: 'display-p3' }).data.buffer)); }
+    } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
     if (mip) gl.generateMipmap(gl.TEXTURE_2D);
     return t;
   }
