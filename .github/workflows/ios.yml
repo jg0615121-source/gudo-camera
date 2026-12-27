@@ -1,0 +1,16 @@
+name: ios
+on:
+  push:
+    branches: [ios]
+permissions:
+  contents: write
+concurrency:
+  group: ios
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/loop.sh

@@ -1,0 +1,2 @@
+f 10 4 -photo coffee -x 0.46 -y 0.5 -w 0.5 -trust -pose -dim -small -script -stay -ratio 3:4 -look none
+b 8 1.5 -photo table -items cup,1950,2150,980;orange,800,1980,420;orange,1080,2650,460 -x 0.44 -y 0.56 -w 0.86 -trust -pose -ratio 3:4 -look none

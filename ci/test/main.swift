@@ -1,0 +1,20 @@
+// 밤 겹치기 시험: 한 장을 조금씩 옮기고 돌려 잡티를 섞은 뒤 겹쳐서 원래 그림과 얼마나 가까워지는지 본다
+import CoreImage
+import Foundation
+let ctx = CIContext(), clean = CIImage(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))!, W = clean.extent.width, H = clean.extent.height, srgb = CGColorSpace(name: CGColorSpace.sRGB)!
+func raw(_ i: CIImage, _ r: CGRect) -> [UInt8] { var d = [UInt8](repeating: 0, count: Int(r.width * r.height) * 4); ctx.render(i, toBitmap: &d, rowBytes: Int(r.width) * 4, bounds: r, format: .RGBA8, colorSpace: srgb); return d }
+func shot(_ k: Int, _ x: CGFloat, _ y: CGFloat, _ a: CGFloat) -> Data { let t = CGAffineTransform(translationX: W / 2 + x, y: H / 2 + y).rotated(by: a * .pi / 180).translatedBy(x: -W / 2, y: -H / 2), n = CIFilter(name: "CIRandomGenerator")!.outputImage!.transformed(by: CGAffineTransform(translationX: CGFloat(-k * 911), y: CGFloat(-k * 577))).applyingFilter("CIColorMatrix", parameters: ["inputRVector": CIVector(x: 0.32, y: 0, z: 0, w: 0), "inputGVector": CIVector(x: 0, y: 0.32, z: 0, w: 0), "inputBVector": CIVector(x: 0, y: 0, z: 0.32, w: 0), "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 0), "inputBiasVector": CIVector(x: -0.16, y: -0.16, z: -0.16, w: 1)])
+    let i = clean.clampedToExtent().transformed(by: t).cropped(to: clean.extent), d = raw(i, clean.extent), m = raw(n.applyingFilter("CIColorMatrix", parameters: ["inputBiasVector": CIVector(x: 0.5, y: 0.5, z: 0.5, w: 0)]), clean.extent); var o = d; for j in 0..<o.count where j % 4 != 3 { o[j] = UInt8(clamping: Int(d[j]) + (Int(m[j]) - 188) / 2) }
+    let c = CIImage(bitmapData: Data(o), bytesPerRow: Int(W) * 4, size: clean.extent.size, format: .RGBA8, colorSpace: srgb); return ctx.jpegRepresentation(of: c, colorSpace: srgb, options: [CIImageRepresentationOption(rawValue: kCGImageDestinationLossyCompressionQuality as String): 0.95])! }
+func psnr(_ a: CIImage) -> Double { let r = CGRect(x: 300, y: 300, width: W - 600, height: H - 600), p = raw(a, r), q = raw(clean, r); var s = 0.0; for i in 0..<p.count where i % 4 != 3 { let d = Double(p[i]) - Double(q[i]); s += d * d }; return 10 * log10(255 * 255 / (s / Double(p.count * 3 / 4))) }
+import Vision
+let motion: [(CGFloat, CGFloat, CGFloat)] = [(0, 0, 0), (9, -6, 0.2), (-14, 11, -0.35), (22, 17, 0.5), (-7, -25, -0.15), (31, 5, 0.3)]
+// 맞추기: 잡티 있는 그림으로 찾은 변형을 잡티 없는 그림에 적용해 얼마나 겹치는지
+let shots = motion.enumerated().map { shot($0.offset, $0.element.0, $0.element.1, $0.element.2) }, k = min(1, 1600 / max(W, H)), box = CGRect(x: 0, y: 0, width: floor(W * k), height: floor(H * k))
+func small(_ i: CIImage) -> CGImage { ctx.createCGImage(i.transformed(by: CGAffineTransform(scaleX: k, y: k)), from: box, format: .RGBA8, colorSpace: srgb)! }
+for j in 1..<6 { let (x, y, a) = motion[j], t = CGAffineTransform(translationX: W / 2 + x, y: H / 2 + y).rotated(by: a * .pi / 180).translatedBy(x: -W / 2, y: -H / 2), moved = clean.clampedToExtent().transformed(by: t).cropped(to: clean.extent)
+    let r = VNHomographicImageRegistrationRequest(targetedCGImage: small(CIImage(data: shots[j])!), options: [:]); try? VNImageRequestHandler(cgImage: small(CIImage(data: shots[0])!), options: [:]).perform([r]); guard let m = r.results?.first?.warpTransform else { print(j, "실패"); continue }
+    let one = Night.warp(moved, m, k, clean.extent), two = Night.warp(moved, m.inverse, k, clean.extent); print(j, String(format: "그대로 %.1fdB  H %.1fdB  역 %.1fdB", psnr(moved), one.map(psnr) ?? 0, two.map(psnr) ?? 0), m.columns.2, m.columns.0.x, m.columns.1.x) }
+let t = Date(), r = Night.merge(shots, ctx)!; print(String(format: "한 장 %.2fdB → %d장 겹침 %.2fdB, %.1f초", psnr(CIImage(data: shots[0])!), r.used, psnr(r.image), Date().timeIntervalSince(t)))
+let fixed = (0..<6).map { shot($0, 0, 0, 0) }, q = Night.merge(fixed, ctx)!; print(String(format: "안 움직임 %d장 %.2fdB", q.used, psnr(q.image)))
+var sum = CIImage(data: fixed[0])!; for j in 1..<6 { sum = CIImage(data: fixed[j])!.applyingFilter("CIDissolveTransition", parameters: ["inputTargetImage": sum, "inputTime": CGFloat(j) / CGFloat(j + 1)]) }; print(String(format: "그냥 평균 %.2fdB", psnr(sum)))
