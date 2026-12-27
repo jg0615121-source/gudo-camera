@@ -261,6 +261,8 @@ export const seated = q => { const [x, y, k] = off(q), w = q.ok ? 1.25 : 1; retu
 export function steer(l) { // 아직 안 맞은 것들을 지금 할 동작 하나로. [말, 옮길 물건(폰을 움직일 때는 -1)]
   const items = l.items, v = items.map(off), n = v.length, m = [0, 1].map(k => v.reduce((a, q) => a + q[k], 0) / n), k = v.map(q => q[2]).sort((a, b) => a - b)[n >> 1];
   if (k > 1.25) return ['조금 더 다가가세요', -1]; if (k < .78) return ['조금 물러나세요', -1];
-  if (n === 1 || Math.hypot(...m) > .055 || !l.free) return [Math.abs(m[0]) >= Math.abs(m[1]) ? `폰을 ${m[0] > 0 ? '왼쪽' : '오른쪽'}으로 조금` : `폰을 ${m[1] > 0 ? '위' : '아래'}로 조금`, -1];
-  const w = v.reduce((a, q, i) => !items[i].ok && (a < 0 || Math.hypot(q[0], q[1]) > Math.hypot(v[a][0], v[a][1])) ? i : a, -1); if (w < 0) return ['', -1]; const [x, y] = v[w], way = [Math.abs(x) > .045 && (x > 0 ? '오른쪽' : '왼쪽'), Math.abs(y) > .045 && (y > 0 ? '앞' : '뒤')].filter(Boolean).join(' '); return [way ? `${josa(items[w].name, '을/를')} ${toward(way)} 조금` : '', w];
+  const all = Math.hypot(...m), rest = Math.max(...v.map(q => Math.hypot(q[0] - m[0], q[1] - m[1]))); // 다 같이 밀려 있으면 폰을, 따로 어긋나 있으면 물건을 옮긴다
+  if (n === 1 || !l.free || all > (l.push >= 0 ? .09 : .055) || all > .04 && rest < .045) return [Math.abs(m[0]) >= Math.abs(m[1]) ? `폰을 ${m[0] > 0 ? '왼쪽' : '오른쪽'}으로 조금` : `폰을 ${m[1] > 0 ? '위' : '아래'}로 조금`, -1];
+  const far = i => Math.hypot(v[i][0], v[i][1]), k0 = l.push ?? -1; let w = v.reduce((a, q, i) => !items[i].ok && (a < 0 || far(i) > far(a)) ? i : a, -1); if (w < 0) return ['', -1]; if (k0 >= 0 && !items[k0].ok && far(k0) * 1.7 > far(w)) w = k0; // 옮기던 물건을 마저 놓을 때까지 딴 물건 이야기를 하지 않는다
+  const [x, y] = v[w], way = [Math.abs(x) > .045 && (x > 0 ? '오른쪽' : '왼쪽'), Math.abs(y) > .045 && (y > 0 ? '앞' : '뒤')].filter(Boolean).join(' '); return [way ? `${josa(items[w].name, '을/를')} ${toward(way)} 조금` : '', w];
 }

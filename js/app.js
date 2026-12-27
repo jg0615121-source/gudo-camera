@@ -81,7 +81,7 @@ function startLive() {
   const t = S.task, s = t?.list ? t.list.shots[t.at] : t?.lesson; S.mode = s?.mode ?? t?.list?.mode ?? opt.mode; if (s) { S.base = s.zoom ?? 1; S.hand = !!s.zoom; } $('task').hidden = !s;
   if (s) { $('taskName').textContent = t.list ? `${t.at + 1}/${t.list.shots.length}  ${s.name}` : s.name; $('taskTip').textContent = s.tip ?? s.how ?? s.why; $('taskPrev').style.visibility = t.list && t.at ? '' : 'hidden'; }
   S.pick = S.main = null; focus.reset(); drawZooms(); looks(); $('ratio').textContent = ratio; flash();
-  if (s?.find) stage('find'); else if (s) begin(true); else end(); // 과제가 있으면 가이드를 바로 켠다
+  if (s?.find) stage('find'); else if (s) begin(true); else if (guiding() || S.stage === 'load') begin(); else end(); // 과제가 있거나, 카메라가 다 켜지기 전에 가이드를 눌렀으면 이어서 켠다
 }
 cam.small = saved.get('small', '') === '1'; cam.onsmall = () => saved.set('small', '1');
 cam.onlost = () => { if (app.dataset.page === 'cam' && !document.hidden) cam.open(cam.front).then(startLive, () => page('start')); };
