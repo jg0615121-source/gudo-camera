@@ -4,21 +4,13 @@ on:
     branches: [ios]
 permissions:
   contents: write
+concurrency:
+  group: ios
+  cancel-in-progress: false
 jobs:
-  look:
-    strategy:
-      fail-fast: false
-      matrix: { os: [macos-15, macos-latest] }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+  build:
+    runs-on: macos-26
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
-      - name: what is here
-        run: |
-          mkdir -p out
-          { sw_vers; xcodebuild -version; ls /Applications | grep -i xcode; xcrun simctl list runtimes; xcrun simctl list devices available | head -60; system_profiler SPDisplaysDataType | head -30; } > out/info-${{ matrix.os }}.txt 2>&1 || true
-      - name: send back
-        if: always()
-        run: |
-          git config user.name ci && git config user.email ci@users.noreply.github.com
-          git checkout --orphan ci-out && git rm -rq --cached . && git add -f out && git commit -qm "result $GITHUB_RUN_NUMBER" && git push -qf origin ci-out:refs/heads/ci-${{ matrix.os }}
+      - run: bash ci/loop.sh
