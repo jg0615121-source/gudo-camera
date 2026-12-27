@@ -1,5 +1,5 @@
 import Foundation
-import OnnxRuntimeBindings
+import CoreML
 
 struct Plan { // 추천 틀. x, y: 가운데, w: 폭
     var x: Double, y: Double, w: Double, box: Box, kind: Kind, gap: Double, rate: Double, kept: Bool, partial: Bool, back: Bool, fitNow: Double, mirror: Double
@@ -14,22 +14,23 @@ struct Look { var subjects: [Thing], rest: [Thing], faces: [Face], ar: Double, p
 final class Brain {
     static let shared = Brain()
     private let line = DispatchQueue(label: "brain", qos: .userInitiated)
-    private var env: ORTEnv?, detect: ORTSession?, face: ORTSession?, eye: ORTSession?, view: ORTSession?, rank: ORTSession?
+    private var detect: MLModel?, face: MLModel?, eye: MLModel?, rank: MLModel?, view: [String: MLModel] = [:]
     private(set) var ready = false, failed: String?
     private let DET = 640
 
+    private func open(_ n: String) throws -> MLModel {
+        let c = MLModelConfiguration()
+        #if targetEnvironment(simulator)
+        c.computeUnits = .cpuOnly
+        #else
+        c.computeUnits = .cpuAndNeuralEngine // 화면 그리기와 다투지 않게 뉴럴 엔진에서
+        #endif
+        guard let u = Bundle.main.url(forResource: n, withExtension: "mlmodelc", subdirectory: "ML") else { throw NSError(domain: "모델 없음 \(n)", code: 1) }; return try MLModel(contentsOf: u, configuration: c)
+    }
     func load(_ done: @escaping () -> Void = {}) {
         line.async { [self] in
             guard !ready, failed == nil else { return done() }
-            do {
-                let e = try ORTEnv(loggingLevel: .error); env = e
-                func open(_ n: String, _ threads: Int32) throws -> ORTSession {
-                    let o = try ORTSessionOptions(); try o.setIntraOpNumThreads(threads); try o.setGraphOptimizationLevel(.all)
-                    guard let p = Bundle.main.path(forResource: n, ofType: "onnx") else { throw NSError(domain: "모델 없음 \(n)", code: 1) }
-                    return try ORTSession(env: e, modelPath: p, sessionOptions: o)
-                }
-                detect = try open("detect", 4); face = try open("face", 2); eye = try open("salient", 2); view = try open("view", 2); rank = try open("rank", 2); ready = true
-            } catch { failed = "\(error)"; print("AI 실패", error) }
+            do { detect = try open("detect"); face = try open("face"); eye = try open("salient"); rank = try open("rank"); view["352x256"] = try open("view_352x256"); ready = true } catch { failed = "\(error)"; print("AI 실패", error) }
             done()
         }
     }
@@ -46,13 +47,11 @@ final class Brain {
         }
     }
 
-    private func run(_ s: ORTSession?, _ input: [Float], _ shape: [Int], _ outs: [String]? = nil) throws -> [String: ([Float], [Int])] {
-        guard let s else { throw NSError(domain: "세션 없음", code: 2) }
-        let d = input.withUnsafeBytes { NSMutableData(bytes: $0.baseAddress!, length: $0.count) }
-        let v = try ORTValue(tensorData: d, elementType: .float, shape: shape.map { NSNumber(value: $0) }), names = try outs ?? s.outputNames()
-        let r = try s.run(withInputs: [try s.inputNames()[0]: v], outputNames: Set(names), runOptions: nil); var o: [String: ([Float], [Int])] = [:]
-        for n in names { guard let t = r[n] else { continue }; let raw = try t.tensorData() as Data, dims = try t.tensorTypeAndShapeInfo().shape.map(\.intValue); o[n] = (raw.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }, dims) }
-        return o
+    private func run(_ m: MLModel?, _ input: [Float], _ shape: [Int]) throws -> [String: ([Float], [Int])] {
+        guard let m else { throw NSError(domain: "모델 없음", code: 2) }
+        let a = try MLMultiArray(shape: shape.map { NSNumber(value: $0) }, dataType: .float32); a.withUnsafeMutableBytes { p, _ in input.withUnsafeBytes { p.copyMemory(from: $0) } }
+        let r = try m.prediction(from: MLDictionaryFeatureProvider(dictionary: ["x": MLFeatureValue(multiArray: a)])); var o: [String: ([Float], [Int])] = [:]
+        for n in r.featureNames { if let v = r.featureValue(for: n)?.multiArrayValue { o[n] = (MLShapedArray<Float>(converting: v).scalars, v.shape.map(\.intValue)) } }; return o
     }
 
     /* ---------- 물체와 얼굴 ---------- */
@@ -94,7 +93,7 @@ final class Brain {
             let X = min(w - 1.01, (Double(u) + 0.5) * w / Double(N)), Y = min(h - 1.01, (Double(v) + 0.5) * h / Double(N)), a = Int(X), b = Int(Y), f = X - Double(a), g = Y - Double(b), j = (b * DET + a) * 4, r = DET * 4
             for c in 0..<3 { let t = Double(p[j + c]) * (1 - f) + Double(p[j + 4 + c]) * f, q = Double(p[j + r + c]) * (1 - f) + Double(p[j + r + 4 + c]) * f; x[(c * N + v) * N + u] = Float(((t * (1 - g) + q * g) / top - M[c]) / S[c]) }
         } } }
-        let first = try eye!.outputNames()[0], m = try run(eye, x, [1, 3, N, N], [first])[first]!.0; var seen = [Bool](repeating: false, count: N * N), out: [(box: Box, size: Double, rate: Double)] = [], stack: [Int] = []
+        let m = try run(eye, x, [1, 3, N, N])["mask"]!.0; var seen = [Bool](repeating: false, count: N * N), out: [(box: Box, size: Double, rate: Double)] = [], stack: [Int] = []
         for s in 0..<N * N where !seen[s] && m[s] >= 0.5 {
             var n = 0, sum = 0.0, x1 = N, y1 = N, x2 = 0, y2 = 0; stack = [s]; seen[s] = true
             while let i = stack.popLast() { let u = i % N, v = i / N; n += 1; sum += Double(m[i]); x1 = min(x1, u); x2 = max(x2, u); y1 = min(y1, v); y2 = max(y2, v)
@@ -145,7 +144,7 @@ final class Brain {
     private func rateCrops(_ im: Pixels, _ ar: Double, _ crops: [Box]) throws -> [Float] {
         let w = im.w, h = im.h, n = w * h, M: [Float] = [0.485, 0.456, 0.406], S: [Float] = [0.229, 0.224, 0.225]; var x = [Float](repeating: 0, count: 3 * n)
         im.d.withUnsafeBufferPointer { p in for i in 0..<n { for c in 0..<3 { x[c * n + i] = (Float(p[i * 4 + c]) / 256 - M[c]) / S[c] } } }
-        let (feat, dims) = try run(view, x, [1, 3, h, w])["feat"]!, fh = dims[2], fw = dims[3], N = 10, C = 8, sx = Double(w) / 16, sy = Double(h) * ar / 16
+        let key = "\(h)x\(w)"; if view[key] == nil { view[key] = try open("view_" + key) }; let (feat, dims) = try run(view[key], x, [1, 3, h, w])["feat"]!, fh = dims[2], fw = dims[3], N = 10, C = 8, sx = Double(w) / 16, sy = Double(h) * ar / 16
         var out = [Float](repeating: 0, count: crops.count * 2 * C * 81), raw = [Float](repeating: 0, count: 2 * C * N * N)
         for (n, r) in crops.enumerated() { // 틀 안쪽과 바깥쪽 특징을 10×10으로 뽑아 9×9로 평균
             for i in raw.indices { raw[i] = 0 }

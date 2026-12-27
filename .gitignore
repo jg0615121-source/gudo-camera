@@ -1,3 +1,4 @@
+App/ML/
+App/GudoCam.xcodeproj/
 App/Info.plist
-App/*.xcodeproj
-.DS_Store
+vendor/
