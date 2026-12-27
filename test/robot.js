@@ -34,7 +34,7 @@
     log({ size: [innerWidth, innerHeight] }); let last = '', stop = false; const S = window.__S;
     if (CFG.robot === 'bench') { await until(() => window.__cam.on, 15000); await sleep(1500); await bench(); return fetch('/finish'); }
     (async () => { while (!stop) { const s = [$('app').dataset.page, S.stage, window.__focus.state, $('hint').hidden ? '' : $('hint').textContent, $('cardText').textContent, S.ready, (S.lay?.items ?? []).map(q => q.name + (q.ok ? '+' : '-')).join(' ')].join('|'); if (s !== last) { last = s; log({ s, zoom: +window.__cam.zoom.toFixed(2), r: +(window.__focus.r ?? 0).toFixed(2), cost: +window.__cost().toFixed(1), slip: +S.slip.toFixed(2), ms: window.__ai.ms, frames: window.__cam.frames }); } await sleep(60); } })();
-    log({ on: await until(() => window.__cam.on, 15000) }); await sleep(1200); await snap('0idle'); $('guide').click(); await until(() => S.stage === 'count', 20000); await sleep(500); await snap('1count');
+    log({ on: await until(() => window.__cam.on, 15000) }); if (S.stage === 'off') $('guide').click(); await until(() => S.stage === 'look' && S.asked, 30000); await snap('1look'); // 가이드는 켜져 있으면 알아서 돈다
     await until(() => S.stage === 'aim' || S.stage === 'fit'); if (S.stage === 'aim') { await sleep(150); await snap('2aim'); } await until(() => S.hit || S.stage === 'fit', 12000); if (S.stage === 'aim') await snap('3hit');
     await until(() => S.stage === 'fit' && S.lay, 15000); await sleep(400); await snap('4fit'); log({ ready: await until(() => S.ready, 25000) }); await snap('5ready');
     if (CFG.robot === 'shoot') {

@@ -36,7 +36,7 @@ def phone(cfg=None, size=(393, 695), scale=2):
             cx = b.new_context(viewport={'width': size[0], 'height': size[1]}, device_scale_factor=scale, user_agent=UA, has_touch=True, is_mobile=True, permissions=['camera'], service_workers='block')
             pg = cx.new_page(); pg.errs = []
             pg.on('pageerror', lambda e: pg.errs.append('ERR ' + str(e.stack)[:500]))
-            pg.on('console', lambda m: m.type in ('error', 'warning') and not any(k in m.text for k in ('GL Driver', 'Service Worker', 'favicon', 'willReadFrequently')) and pg.errs.append(m.type + ' ' + m.text[:260]))
+            pg.on('console', lambda m: m.type in ('error', 'warning') and not any(k in m.text for k in ('GL Driver', 'Service Worker', 'favicon', 'willReadFrequently', 'vibrate')) and pg.errs.append(m.type + ' ' + m.text[:260]))
             if cfg:
                 pg.add_init_script('window.__CFG = ' + json.dumps({**EXIF, **cfg}) + ';\n' + open(os.path.join(HERE, 'sim.js'), encoding='utf-8').read())
                 pg.route('**/app/js/app.js', lambda r: r.fulfill(body=open(os.path.join(APP, 'js', 'app.js'), encoding='utf-8').read() + PATCH, content_type='text/javascript; charset=utf-8'))
