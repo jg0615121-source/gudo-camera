@@ -1,0 +1,1 @@
+a 14 2 -photo coffee -x 0.42 -y 0.5 -w 0.8 -trust -pose -script
