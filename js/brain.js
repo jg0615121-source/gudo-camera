@@ -311,13 +311,15 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
       r = [dx, dy, 1 + dx, all + dy];
     } else { // 두 번째 물건이 잘려 있으면 그것까지 들어오게
       const other = subjects.slice(1).find(q => q.box[0] < e !== q.box[2] > 1 - e), dx = !other ? 0 : other.box[0] < e ? -.13 : .13;
-      if (dx && main.box[0] > dx + .04 && main.box[2] < 1 + dx - .04) r = [dx, 0, 1 + dx, all];
+      const tall = subjects.slice(1).find(q => q.box[1] < e !== q.box[3] > all - e), dy = !tall ? 0 : (tall.box[1] < e ? -.13 : .13) / ar;
+      const X = dx && main.box[0] > dx + .04 && main.box[2] < 1 + dx - .04 ? dx : 0, Y = dy && main.box[1] > dy + .04 && main.box[3] < all + dy - .04 ? dy : 0;
+      if (X || Y) r = [X, Y, 1 + X, all + Y];
     }
   }
   const W = r[2] - r[0];
   for (const s of subjects) s.cut = s.box[0] < e && r[0] < -e || s.box[2] > 1 - e && r[2] > 1 + e || s.box[1] < e && r[1] < -e || s.box[3] > all - e && r[3] > all + e;
   return {
-    x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
+    x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
     kind: kindOf(subjects, r, small, w, h, ar), fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),
   };
 }

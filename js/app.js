@@ -200,13 +200,13 @@ function think(t) {
   if (S.coach.step && !S.matched && !S.glide) { S.badAt ||= t; if (t - S.badAt > 1200) return stage('coach'); } else S.badAt = 0;
   const p = S.seen.plan, g = target(), ar = p.ar ?? S.seen.ar, k = cam.digital, off = Math.hypot(g.x - .5, g.y - .5 / ar) * k, solid = S.cur.solid, name = S.main?.name ?? '주인공';
   if (S.stage === 'aim') {
-    if (p.kept || g.w > .97 && off < .03) return stage('fit');
+    if (p.kept || !p.partial && g.w > .97 && off < .03) return stage('fit');
     if (!solid) return tell('구도', '초록 틀 안이 찍힐 자리예요.', '그쪽으로 옮긴 뒤 아래 단추를 누르세요.');
     if (S.lostAt) S.hold = 0;
     else if (off < .045) {
       if (g.w * k > 1.05) { S.hold = 0; return tell('구도', '조금만 뒤로 물러나 주세요.', '주인공 둘레가 조금 비어야 답답하지 않아요.'); }
-      S.hold ||= t; tell('구도', '좋아요, 그대로…', '', true); if (t - S.hold > 280) settle();
-    } else { S.hold = 0; tell('구도', Math.abs(g.x - .5) * k > .5 || Math.abs(g.y - .5 / ar) * k > .5 / ar ? '화살표 쪽으로 카메라를 돌려주세요.' : '초록 점을 가운데 동그라미에 맞추세요.', C.josa(name, '이/가') + ' 제자리에 오게 하는 점이에요.'); }
+      S.hold ||= t; tell('구도', '좋아요, 그대로…', '', true); if (t - S.hold > 280) p.partial ? waitScene() : settle(); // 잘린 주인공을 들여놓은 뒤에는 새 화면에서 구도를 다시 잡는다
+    } else { S.hold = 0; tell('구도', Math.abs(g.x - .5) * k > .5 || Math.abs(g.y - .5 / ar) * k > .5 / ar ? '화살표 쪽으로 카메라를 돌려주세요.' : '초록 점을 가운데 동그라미에 맞추세요.', C.josa(name, '이/가') + (p.partial ? ' 다 들어오게 옮기는 점이에요.' : ' 제자리에 오게 하는 점이에요.')); }
     return;
   }
   const size = g.w * k, hit = !S.lostAt && !S.glide && (!solid || off < (S.matched ? .065 : .045) && Math.abs(size - 1) < (S.matched ? .11 : .075));
@@ -242,7 +242,7 @@ function buttons() {
   g.classList.toggle('on', on); g.classList.toggle('busy', ['load', 'wait', 'ask'].includes(S.stage)); $('guideText').textContent = on ? '가이드 끄기' : '가이드';
   if (S.stage === 'coach' && S.coach.step) { if (S.coach.step === 'light') acts.push(['빛 찾기', startFind]); acts.push(['이대로 찍기', () => { S.coach.skip(); if (!S.coach.step) waitScene(); buttons(); }]); }
   if (S.stage === 'find') acts.push(['여기서 찍기', () => { S.coach.skipped.add('light'); waitScene(); }, 'go']);
-  if (S.stage === 'aim') { const z = reach(cam.zoom / S.seen.plan.w); acts.push([z / cam.zoom > 1.03 ? `${Math.round(z * 10) / 10}×로 당기기` : '구도 보기', settle, 'go']); }
+  if (S.stage === 'aim' && !S.seen.plan.partial) { const z = reach(cam.zoom / S.seen.plan.w); acts.push([z / cam.zoom > 1.03 ? `${Math.round(z * 10) / 10}×로 당기기` : '구도 보기', settle, 'go']); }
   $('acts').replaceChildren(...acts.map(([t, f, c]) => el('button', { type: 'button', textContent: t, className: c ?? '', onclick: f })));
   $('shutter').classList.toggle('ok', S.matched); $('checks').hidden = ['idle', 'load'].includes(S.stage) || !S.seen; drawChecks();
 }

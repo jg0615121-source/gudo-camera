@@ -112,8 +112,15 @@ const fit = () => finder.style.setProperty('--ar', R.shot.crop.ar);
 function make() { // 원래 크기 파일
   const s = R.shot; if (exporting) return exporting;
   return exporting = (async () => {
-    const [w, h] = size(s.crop, s.W); lab.develop([w, h], options(), matrix(s.crop, s.AR));
-    const blob = await new Promise(r => lab.canvas.toBlob(r, 'image/jpeg', .95)); if (R.shot === s) draw();
+    let blob = null, w, h;
+    for (const max of [4096, 3072, 2048]) { // 메모리가 모자란 폰이면 한 단계씩 줄여서라도 저장한다
+      [w, h] = size(s.crop, s.W, max); lab.develop([w, h], options(), matrix(s.crop, s.AR));
+      if (lab.gl.isContextLost()) break;
+      if (lab.gl.drawingBufferWidth === w) blob = await new Promise(r => lab.canvas.toBlob(r, 'image/jpeg', .95));
+      if (blob?.size > 6000 || R.shot !== s) break;
+    }
+    if (R.shot === s) draw();
+    if (!blob) { if (s.orig && !lab.gl.isContextLost()) throw new Error('blob'); blob = s.orig; } // 그래도 안 되면 찍은 원본을 준다
     if (!blob) throw new Error('blob');
     const n = new Date(s.id), t = v => String(v).padStart(2, '0');
     return new File([await putExif(blob, s.info, w, h)], `gudo_${n.getFullYear()}${t(n.getMonth() + 1)}${t(n.getDate())}_${t(n.getHours())}${t(n.getMinutes())}${t(n.getSeconds())}.jpg`, { type: 'image/jpeg', lastModified: s.id });
@@ -134,7 +141,7 @@ async function think(s) {
   s.look = look;
   retone(s);
   const beauty = ai.luts || ai.state === 'ready' ? await Promise.race([ai.beauty(pic), new Promise(r => setTimeout(r, 4000, null))]).catch(() => null) : null; if (R.shot !== s) return;
-  const q = s.score = review({ img: pic, look: s.look, beauty, pose: at?.pose ?? null, zoom: at?.zoom ?? 1, info: s.info, front: at?.front, mode: at?.mode ?? 'auto', steps: at?.steps ?? [1, 2], rule: at?.rule });
+  const q = s.score = review({ img: pic, look: s.look, beauty, pose: at?.pose ?? null, zoom: at?.zoom ?? 1, info: s.info, front: at?.front, mode: at?.mode ?? 'auto', steps: at?.steps ?? [1, 2], rule: at?.rule, guided: !!s.best });
   if (s.album && q.tilt != null && q.tiltBy === 'v' && Math.abs(q.tilt) > .5 && Math.abs(q.tilt) <= 6) { s.rot = q.tilt; s.crop = place(s, s.full); fit(); redraw(); } // 앨범 사진은 사진 속 선으로 수평을 맞춘다
   const p = s.look.plan; s.idea = p.kept ? null : { x: s.view.x + p.x * s.view.w, y: s.view.y + p.y * s.view.w, w: p.w * s.view.w, ar: s.view.ar };
   if (s.task) {

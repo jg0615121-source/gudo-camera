@@ -42,7 +42,7 @@ export function lean(d, w, h) {
 const NAMES = { comp: '구도', light: '빛', back: '배경', sharp: '선명도', angle: '각도', mood: '느낌' }, PART = { comp: .27, light: .23, sharp: .17, back: .12, angle: .08, mood: .13 };
 export { NAMES };
 // img: 사진(캔버스), look: AI가 본 것(추천 구도 포함), beauty: 느낌 점수, pose: 찍을 때 폰 기울기, info: 촬영 정보
-export function review({ img, look, beauty, pose = null, zoom = 1, info = null, front = false, mode = 'auto', steps = [1], rule: given }) {
+export function review({ img, look, beauty, pose = null, zoom = 1, info = null, front = false, mode = 'auto', steps = [1], rule: given, guided = false }) {
   const W = img.width, H = img.height, ar = W / H, { subjects, rest, faces, plan } = look, main = subjects[0], face = main?.face, rule = given ?? ruleOf(mode, main, front);
   const w = Math.round(Math.sqrt(49152 * ar) / 3) * 3, h = Math.round(w / ar / 3) * 3, [half, hp] = sheet(w * 2, h * 2), [, p] = sheet(w, h, true);
   hp.drawImage(img, 0, 0, w * 2, h * 2); p.drawImage(half, 0, 0, w, h);
@@ -65,8 +65,8 @@ export function review({ img, look, beauty, pose = null, zoom = 1, info = null, 
   else if (['view', 'room', 'car', 'full', 'many', 'person'].includes(rule)) { const [g, gp] = sheet(Math.round(320 * Math.sqrt(ar)), Math.round(320 / Math.sqrt(ar)), true); gp.drawImage(img, 0, 0, g.width, g.height); const t = lean(gp.getImageData(0, 0, g.width, g.height).data, g.width, g.height); if (t) { out.tilt = t.deg; out.by = t.sure >= 3 ? t.by : ''; const a = Math.abs(t.deg); out.angle = { v: Math.round(clamp(97 - a * 9, 10, 97)), issue: a > 2 ? 'level' : null, msg: a > 2 ? `${a.toFixed(1)}° 기울었어요. 바닥이나 벽 선을 격자와 나란하게 맞추세요.` : '수평이 맞아요.' }; } }
 
   // 구도: 사람들이 고른 '잘 찍은 틀'과의 차이 + 주인공 자리
-  const r = plan.r, far = rangeCheck({ main, rule, zoom, steps, front, ar }), need = 1 / plan.w, dx = plan.x - .5, dy = (plan.y - .5 / ar) * ar;
-  const c = plan.cut, side = main && !['dish', 'cake', 'fruit'].includes(main.kind) && !main.many && (c.l !== c.r ? c.l ? '왼쪽' : '오른쪽' : c.t && !c.b ? '위쪽' : null); // 한쪽만 잘린 주인공
+  const r = plan.r, far = guided ? { issue: null } : rangeCheck({ main, rule, zoom, steps, front, ar }), need = 1 / plan.w, dx = plan.x - .5, dy = (plan.y - .5 / ar) * ar;
+  const c = plan.cut, side = main && !guided && !['dish', 'cake', 'fruit'].includes(main.kind) && !main.many && (c.l !== c.r ? c.l ? '왼쪽' : '오른쪽' : c.t && !c.b ? '위쪽' : null); // 한쪽만 잘린 주인공
   const v = Math.round(clamp(60 - (side ? 16 : 0) + 15 * clamp((plan.rate - .8) / .5, -1.6, 1.5) - 36 * clamp((plan.gap - .1) / 1.1, 0, 1) + (main ? 26 * (plan.fitNow - .4) : 0) - (far.issue ? 14 : 0), 4, 98));
   let msg = '구도가 좋아요.', issue = null;
   if (far.issue) { msg = far.msg; issue = far.issue; }
