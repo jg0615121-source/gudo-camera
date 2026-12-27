@@ -3,7 +3,7 @@ import sys, numpy as np, onnx, coremltools as ct
 from onnx import helper, numpy_helper
 from coremltools.converters.mil import Builder as mb
 from coremltools.converters.mil.mil import types, get_new_symbol, Function, Program
-SRC='/home/claude/ios/repo/App/Resources/Models/'
+SRC='/home/claude/coreml/onnx/'
 
 def build(name, shape, outs=None, rename=None):
     g=onnx.load(SRC+name+'.onnx').graph; const={t.name:numpy_helper.to_array(t) for t in g.initializer}; inp=g.input[0].name

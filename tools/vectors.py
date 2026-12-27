@@ -1,6 +1,6 @@
 # 맥에서 Core ML 결과가 원래 모델과 같은지 볼 시험값
 import numpy as np, onnxruntime as ort, json
-S='/home/claude/ios/repo/App/Resources/Models/'
+S='/home/claude/coreml/onnx/'
 def img(h,w):
     y,x=np.mgrid[0:h,0:w].astype(np.float64); return np.stack([0.45+0.25*np.sin(0.05*x*(c+1)+0.3)*np.cos(0.033*y+c)+0.2*((np.floor(x/40)+np.floor(y/56))%2) for c in range(3)])[None].astype(np.float32)
 T={}
