@@ -1,0 +1,2 @@
+Version: 2.49.1
+https://github.com/jg0615121-source/gudo-camera/releases/tag/iphone

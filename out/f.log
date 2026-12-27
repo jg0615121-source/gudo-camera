@@ -1,0 +1,7 @@
+켬 arm64 iOS 26.5 앱 1.0
+카메라 다시 AVCaptureSessionRuntimeErrorNotification Optional(Error Domain=AVFoundationErrorDomain Code=-11800 "작업을 완료할 수 없습니다." UserInfo={NSLocalizedFailureReason=알 수 없는 오류 발생(-12782), NSLocalizedDescription=작업을 완료할 수 없습니다., NSUnderlyingError=0x10a8beaf0 {Error Domain=NSOSStatusErrorDomain Code=-12782 "(null)"}})
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+AI 준비 1.2초
+AI 한 번 402ms
+준비 true 129
+com.gudocam.app: 56957
