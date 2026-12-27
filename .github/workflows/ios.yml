@@ -1,0 +1,21 @@
+name: ios
+on:
+  push:
+    branches: [ios]
+permissions:
+  contents: write
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: what is here
+        run: |
+          mkdir -p out
+          { sw_vers; xcodebuild -version; ls /Applications | grep -i xcode; xcrun simctl list runtimes; xcrun simctl list devices available | head -60; system_profiler SPDisplaysDataType | head -30; } > out/info.txt 2>&1 || true
+      - name: send back
+        if: always()
+        run: |
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git checkout --orphan ci-out && git rm -rq --cached . && git add -f out && git commit -qm "result $GITHUB_RUN_NUMBER" && git push -qf origin ci-out
