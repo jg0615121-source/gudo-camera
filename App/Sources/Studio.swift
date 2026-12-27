@@ -50,10 +50,11 @@ struct Square: Equatable { var at: Spot, size: Double, born: Date, user: Bool }
     }
     nonisolated(unsafe) private var liveCube: CIFilter?
     func start() {
+        UIApplication.shared.isIdleTimerDisabled = true
         cam.start(front: front) { [weak self] s in guard let self else { return }; self.state = s; self.steps = self.cam.steps.map(Double.init); let st = self.steps, n = self.cam.near, fr = self.front, g = self.guide; self.frames.async { g.steps = st; g.near = n; g.front = fr; g.base = 1 } }
         if motion.isDeviceMotionAvailable { motion.deviceMotionUpdateInterval = 1 / 30; let q = OperationQueue(); q.underlyingQueue = frames; let g = guide; motion.startDeviceMotionUpdates(to: q) { m, _ in guard let m else { return }; let v = m.gravity, r = 180 / Double.pi, spin = hypot(m.rotationRate.x, hypot(m.rotationRate.y, m.rotationRate.z)), old = g.pose?.shake ?? 0; let a = m.attitude.rotationMatrix; var R = simd_double3x3(rows: [SIMD3(a.m11, a.m12, a.m13), SIMD3(a.m21, a.m22, a.m23), SIMD3(a.m31, a.m32, a.m33)]); if simd_length(-R.transpose.columns.2 - SIMD3(v.x, v.y, v.z)) > 0.3 { R = R.transpose } // 셋째 줄이 중력과 맞는 쪽으로
             g.pose = Pose(down: asin(clamp(g.front ? v.z : -v.z, -1, 1)) * r, roll: atan2(v.x, -v.y) * r, shake: old + (spin - old) * 0.3, R: R) } }
-        else if demo.contains("-pose") { let g = guide; frames.async { g.pose = Pose(down: 40, roll: 0.5, shake: 0.02) } }
+        else if demo.contains("-pose") { let g = guide, turn = demo.firstIndex(of: "-turn").flatMap { Double(demo[$0 + 1]) } ?? 0; frames.async { g.pose = Pose(down: 40, roll: turn + 0.5, shake: 0.02) } }
     }
     private func show(_ o: Guide.Out) {
         overlay.out = o; if spin != o.spin { spin = o.spin }; let h = note ?? o.hint, on = note == nil && o.on; if hint != h { hint = h }; if hintOn != on { hintOn = on }; if ready != o.ready { ready = o.ready; autoAt = Date(); if !ready { autoDone = false } }; if title != o.title { title = o.title }; if text != o.text { text = o.text }

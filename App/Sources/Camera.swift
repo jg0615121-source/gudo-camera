@@ -14,7 +14,10 @@ class Camera: NSObject {
     fileprivate(set) var front = false, mult: CGFloat = 1, steps: [CGFloat] = [1], range: ClosedRange<CGFloat> = 1...5
     var onFrame: ((CVPixelBuffer) -> Void)?, onFocus: ((Bool) -> Void)?, onZoom: ((CGFloat) -> Void)?
     var isDemo: Bool { false }
-    override init() { super.init(); preview.session = session; preview.videoGravity = .resizeAspectFill }
+    override init() { super.init(); preview.session = session; preview.videoGravity = .resizeAspectFill
+        for n in [AVCaptureSession.runtimeErrorNotification, AVCaptureSession.interruptionEndedNotification] { alarms.append(NotificationCenter.default.addObserver(forName: n, object: session, queue: nil) { [weak self] _ in self?.wake() }) } } // 전화나 오류로 멈추면 다시 켠다
+    private var alarms: [NSObjectProtocol] = [], wanted = false
+    private func wake() { queue.asyncAfter(deadline: .now() + 0.3) { [self] in if wanted, device != nil, !session.isRunning { session.startRunning() } } }
 
     func start(front: Bool, done: @escaping (CameraState) -> Void) {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -39,15 +42,15 @@ class Camera: NSObject {
             session.commitConfiguration()
             if let best = d.activeFormat.supportedMaxPhotoDimensions.filter({ Int($0.width) * Int($0.height) <= 26_000_000 }).max(by: { $0.width * $0.height < $1.width * $1.height }) { photoOut.maxPhotoDimensions = best } // 2400만 화소가 되는 폰은 2400만으로
             lenses(d); tune(d) { $0.isSubjectAreaChangeMonitoringEnabled = true; if $0.isLowLightBoostSupported { $0.automaticallyEnablesLowLightBoostWhenAvailable = true } }; set(1); watch(d)
-            if !session.isRunning { session.startRunning() }
+            wanted = true; if !session.isRunning { session.startRunning() }
             DispatchQueue.main.async { [self] in rotation = AVCaptureDevice.RotationCoordinator(device: d, previewLayer: preview); if let c = preview.connection, c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; done(.running) }
         }
     }
     /// 원본으로 찍을 때만 켠다. 2400만 화소는 애플이 이 길로만 내준다. 색감을 입힐 때는 완성된 사진이 바로 있어야 해서 끈다
     var original = true { didSet { if original != oldValue { queue.async { [self] in guard photoOut.isAutoDeferredPhotoDeliverySupported, photoOut.isAutoDeferredPhotoDeliveryEnabled != original else { return }; session.beginConfiguration(); defer24(); session.commitConfiguration() } } } }
     private func defer24() { if photoOut.isAutoDeferredPhotoDeliverySupported { photoOut.isAutoDeferredPhotoDeliveryEnabled = original } }
-    func stop() { queue.async { [self] in if session.isRunning { session.stopRunning() } } }
-    func resume() { queue.async { [self] in if device != nil, !session.isRunning { session.startRunning() } } }
+    func stop() { queue.async { [self] in wanted = false; if session.isRunning { session.stopRunning() } } }
+    func resume() { queue.async { [self] in wanted = true; if device != nil, !session.isRunning { session.startRunning() } } }
 
     private func lenses(_ d: AVCaptureDevice) { // 화면에 보일 배율: 렌즈가 바뀌는 곳과, 센서 가운데를 그대로 쓰는 2×
         let ultra = d.isVirtualDevice && d.constituentDevices.contains { $0.deviceType == .builtInUltraWideCamera }
@@ -121,7 +124,7 @@ final class DemoCamera: Camera {
     struct Item { var pic: CIImage, x: Double, y: Double, w: Double }; private var items: [Item] = [] // 상판 위의 물건들
     override var isDemo: Bool { true }
     override init() { super.init(); let a = ProcessInfo.processInfo.arguments; func v(_ k: String, _ d: Double) -> Double { a.firstIndex(of: "-" + k).flatMap { a.count > $0 + 1 ? Double(a[$0 + 1]) : nil } ?? d }
-        x = v("x", 0.5); y = v("y", 0.5); w = v("w", 0.72); blur = v("blur", 0); let n = a.firstIndex(of: "-photo").map { a[$0 + 1] } ?? "coffee"; if let u = Bundle.main.url(forResource: n, withExtension: "jpg") { photo = CIImage(contentsOf: u) }
+        x = v("x", 0.5); y = v("y", 0.5); w = v("w", 0.72); roll = v("turn", 0) * .pi / 180; blur = v("blur", 0); let n = a.firstIndex(of: "-photo").map { a[$0 + 1] } ?? "coffee"; if let u = Bundle.main.url(forResource: n, withExtension: "jpg") { photo = CIImage(contentsOf: u) }
         if n == "table", let k = a.firstIndex(of: "-items") { for q in a[k + 1].split(separator: ";") { let p = q.split(separator: ","); if let u = Bundle.main.url(forResource: String(p[0]), withExtension: "png"), let i = CIImage(contentsOf: u) { items.append(Item(pic: i, x: Double(p[1])!, y: Double(p[2])!, w: Double(p[3])!)) } } } }
     override func start(front: Bool, done: @escaping (CameraState) -> Void) {
         self.front = front; mult = 0.5; steps = front ? [1] : [0.5, 1, 2, 5]; range = 0.5...10; guard photo != nil else { return done(.missing) }

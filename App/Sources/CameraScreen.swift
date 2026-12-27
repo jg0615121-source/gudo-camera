@@ -19,7 +19,7 @@ struct CameraScreen: View {
     var body: some View {
         ZStack { Color.black.ignoresSafeArea()
             switch s.state { case .denied: blocked("카메라가 꺼져 있어요", "설정에서 구도 카메라의 카메라를 켜 주세요.", true); case .missing: blocked("카메라를 찾지 못했어요", "다른 카메라 앱을 끄고 다시 열어 주세요.", false)
-            default: VStack(spacing: 0) { top; finder; Spacer(minLength: 0); dial; bottom } } }
+            default: if s.ratio == .r916 { ZStack(alignment: .bottom) { VStack(spacing: 0) { top; finder }; VStack(spacing: 0) { dial; bottom }.background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()) } } else { VStack(spacing: 0) { top; finder; Spacer(minLength: 0); dial; bottom } } } }
         .statusBarHidden(true).preferredColorScheme(.dark).onAppear { s.start() }
         .onChange(of: phase) { _, p in if p == .active { s.cam.resume() } else if p == .background { s.cam.stop() } }
         .fullScreenCover(isPresented: $viewer, onDismiss: { s.cam.resume() }) { Viewer() }.sheet(isPresented: $menu) { Settings().presentationDetents([.medium, .large]) }
@@ -36,10 +36,10 @@ struct CameraScreen: View {
     private func icon(_ n: String, _ on: Bool, _ f: @escaping () -> Void) -> some View { Button(action: f) { Image(systemName: n).font(.system(size: 19, weight: .medium)).foregroundStyle(on ? gold : Color.white).rotationEffect(.degrees(Double(-s.spin))).animation(.easeInOut(duration: 0.25), value: s.spin).frame(width: 48, height: 48).contentShape(Rectangle()) } }
 
     private var finder: some View { GeometryReader { g in
-        let r = s.ratio.value, w = min(g.size.width, g.size.height * r), h = w / r, cw = max(w, h * 0.75)
+        let r = s.ratio.value, tall: CGFloat = s.ratio == .r916 ? 150 : 0, w = min(g.size.width, g.size.height * r), h = w / r, cw = max(w, h * 0.75)
         ZStack { PreviewHolder(studio: s).frame(width: cw, height: cw / 0.75); if s.grid { Thirds().stroke(.white.opacity(0.4), lineWidth: 0.7) }; GuideLayer(overlay: s.overlay, square: s.square, studio: s)
             if let c = s.count { Text("\(c)").font(.system(size: 120, weight: .thin)).shadow(radius: 12).id(c).transition(.scale(scale: 1.3).combined(with: .opacity)) }
-            says(w, h); VStack { Spacer(); zooms }.padding(.vertical, 12)
+            says(w, h); VStack { Spacer(); zooms }.padding(.vertical, 12).padding(.bottom, tall)
             Color.black.opacity(s.blink ? 1 : 0).allowsHitTesting(false) }
         .frame(width: w, height: h).clipped().contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { s.tap($0.location) }).simultaneousGesture(LongPressGesture(minimumDuration: 0.55).sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .local)).onEnded { v in if case .second(true, let d) = v, let d { s.hold(d.location) } })
@@ -49,7 +49,7 @@ struct CameraScreen: View {
     private func says(_ w: CGFloat, _ h: CGFloat) -> some View { let flat = s.spin != 0 // 안내 글. 폰을 눕히면 같이 눕는다
         return VStack(spacing: 10) { if !s.hint.isEmpty { Text(s.hint).font(.system(size: 15, weight: .medium)).foregroundStyle(s.hintOn ? Color.black : Color.white).padding(.horizontal, 13).padding(.vertical, 7).background(s.hintOn ? gold : Color.black.opacity(0.45), in: Capsule()).transition(.opacity.combined(with: .scale(scale: 0.94))) }; Spacer()
             if !s.text.isEmpty, s.note == nil { VStack(alignment: .leading, spacing: 3) { Text(s.title).font(.system(size: 13, weight: .semibold)).foregroundStyle(gold); Text(s.text).font(.system(size: 15)).lineSpacing(2).fixedSize(horizontal: false, vertical: true) }.frame(maxWidth: 420, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 11).background(Color.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).transition(.opacity.combined(with: .move(edge: .bottom))) } }
-            .padding(12).padding(.bottom, flat ? 0 : 56).frame(width: flat ? h : w, height: flat ? w : h).rotationEffect(.degrees(Double(-s.spin))).frame(width: w, height: h).allowsHitTesting(false).animation(.easeOut(duration: 0.18), value: s.hint).animation(.easeOut(duration: 0.25), value: s.text) }
+            .padding(12).padding(.bottom, flat ? 0 : 56 + (s.ratio == .r916 ? 150 : 0)).frame(width: flat ? h : w, height: flat ? w : h).rotationEffect(.degrees(Double(-s.spin))).frame(width: w, height: h).allowsHitTesting(false).animation(.easeOut(duration: 0.18), value: s.hint).animation(.easeOut(duration: 0.25), value: s.text) }
     private var zooms: some View { HStack(spacing: 2) { let near = s.steps.min { abs(log($0 / max(0.1, s.zoom))) < abs(log($1 / max(0.1, s.zoom))) }
         ForEach(s.steps, id: \.self) { z in let on = z == near, v = on ? (s.zoom * 10).rounded() / 10 : z, t = v.formatted(.number.precision(.fractionLength(0...1))).replacingOccurrences(of: "0.", with: "."); Button { s.pick(z) } label: { Text(on ? t + "×" : t).font(.system(size: on ? 14 : 12, weight: .semibold)).monospacedDigit().foregroundStyle(on ? gold : Color.white).rotationEffect(.degrees(Double(-s.spin))).frame(width: 40, height: 40).background(.black.opacity(on ? 0.35 : 0), in: Circle()) } } }.padding(3).glass().opacity(s.steps.count > 1 ? 1 : 0) }
 

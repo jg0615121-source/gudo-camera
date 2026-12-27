@@ -16,7 +16,7 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
     private func keep() { if let d = try? JSONEncoder().encode(list) { try? d.write(to: Shots.dir.appendingPathComponent("list.json")) } }
 
     func add(_ c: Captured, edit: Edit, main: Thing?, blurred: Bool, save: Bool) {
-        var s = Shot(id: Int(Date().timeIntervalSince1970 * 1000), ext: c.ext, edit: edit, box: main?.face?.box ?? main?.box, kind: main?.kind ?? "", iso: c.iso, time: c.time, w: Int(c.size.width), h: Int(c.size.height)); s.blurred = blurred; s.proxy = c.proxy; try? c.data.write(to: Shots.file(s)); list.insert(s, at: 0); keep(); if list.count > 200 { for old in list.suffix(from: 200) { try? FileManager.default.removeItem(at: Shots.file(old)) }; list = Array(list.prefix(200)); keep() }
+        var s = Shot(id: Int(Date().timeIntervalSince1970 * 1000), ext: c.ext, edit: edit, box: main?.face?.box ?? main?.box, kind: main?.kind ?? "", iso: c.iso, time: c.time, w: Int(c.size.width), h: Int(c.size.height)); s.blurred = blurred; s.proxy = c.proxy; try? c.data.write(to: Shots.file(s)); list.insert(s, at: 0); keep(); if list.count > 60 { for old in list.suffix(from: 60) { try? FileManager.default.removeItem(at: Shots.file(old)); try? FileManager.default.removeItem(at: Shots.dir.appendingPathComponent("\(old.id).thumb")); thumbs[old.id] = nil }; list = Array(list.prefix(60)); keep() } // 앱에는 최근 60장만. 나머지는 사진 앱에 있다
         if save { self.save(s) } else { refreshThumb(s) }
     }
     func update(_ s: Shot) { if let i = list.firstIndex(where: { $0.id == s.id }) { list[i] = s; keep() } }
@@ -37,7 +37,7 @@ struct Shot: Codable, Identifiable, Equatable { var id: Int, ext: String, edit: 
         let j = i.transformed(by: CGAffineTransform(translationX: CGFloat(-W / 2), y: CGFloat(-H / 2))).transformed(by: CGAffineTransform(rotationAngle: CGFloat(rad)))
         return j.cropped(to: CGRect(x: x - w / 2, y: y - h / 2, width: w, height: h)).transformed(by: CGAffineTransform(translationX: CGFloat(w / 2 - x), y: CGFloat(h / 2 - y)))
     }
-    nonisolated static func look(_ s: Shot, _ side: CGFloat) -> UIImage? { guard let i = open(s, side) else { return nil }; let o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i), fast: side < 500); return ctx.createCGImage(o, from: o.extent.integral, format: .RGBA8, colorSpace: Looks.p3).map { UIImage(cgImage: $0) } }
+    nonisolated static func look(_ s: Shot, _ side: CGFloat) -> UIImage? { let t = Date(); defer { print("그리기", Int(side), s.edit.look.rawValue, String(format: "%.2f초", Date().timeIntervalSince(t))) }; guard let i = open(s, side) else { return nil }; let o = Looks.dress(crop(i, s.edit), s.edit, s.edit.look == .none ? Tone() : tone(s, i), fast: side < 500); return ctx.createCGImage(o, from: o.extent.integral, format: .RGBA8, colorSpace: Looks.p3).map { UIImage(cgImage: $0) } }
     nonisolated static func untouched(_ e: Edit) -> Bool { e.look == .none && e.hand == Hand() && e.ratio == nil && e.rot == 0 && e.zoom == 1 }
     /// 원래 크기로 만든 파일. 손대지 않았으면 찍힌 파일 그대로
     nonisolated static func export(_ s: Shot) -> (Data, String)? {

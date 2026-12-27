@@ -18,7 +18,7 @@ final class Guide {
     private(set) var stage: Stage = .off, main: Thing?, seen: Look?, light: Coach.Light?
     private let ctx = CIContext(options: [.cacheIntermediates: false])
     private var tw = 144, th = 192, last: [Float] = [], tr: Tracker?, next: Tracker?, zoom0 = 1.0, zoomN = 1.0, turn = 0, asking = false, calm = 0, moveAmt = 9.0, spin = 0
-    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0, pose0: Pose?, poseN: Pose?
+    private var t = 0.0, waitAt = 0.0, holdAt = 0.0, lostAt = 0.0, seenAt = 0.0, sharpAt = 0.0, lightAt = 0.0, blurAt = 0.0, placeAt = 0.0, goodAt = 0.0, focusAtT = 0.0, still = 0, grade: Sharp.Grade = .soft, badN = 0, pick: Spot?, places: [Coach.Place] = [], kind: Kind = .thirds, words = "", matched = false, wasReady = false, lockShown = false, tips: [String: (since: Double, last: Double, ms: Double)] = [:], zoomed = 1.0, sharpN = 0, pulled = false, movedAt = 0.0, helped = false, nudgedAt = 0.0, pose0: Pose?, poseN: Pose?, poseL: Pose?
 
     func boot() { stage = enabled ? .load : .off; Brain.shared.load() }
     private func halt() { turn += 1; stage = .off; tr = nil; seen = nil; main = nil; places = []; matched = false }
@@ -98,7 +98,8 @@ final class Guide {
     }
     private func guide(_ pb: CVPixelBuffer, _ g: [Float], _ sharp: Bool, _ o: inout Out) {
         guard let s = seen, let p = s.plan else { return wait(true) }
-        if tr?.lost == true { if lostAt == 0 { lostAt = t }; if t - lostAt > 0.45 { return restart() } } else { lostAt = 0 }
+        if tr?.lost == true { if poseL == nil { poseL = pose } } else { poseL = nil } // 무늬가 없어 놓쳐도 폰이 그대로면 그대로 믿는다
+        if tr?.lost == true, !(pose.flatMap { p in poseL.map { $0.apart(p) < 0.05 } } ?? false) { if lostAt == 0 { lostAt = t }; if t - lostAt > 0.45 { return restart() } } else { lostAt = 0 }
         let c = moved(p.x, p.y), w = p.w * growth, off = hypot(c.x - 0.5, c.y - 0.5 / s.ar), m = tr?.move ?? .none; let tilt = atan2(Double(m.b), Double(m.a))
         if sharp, lostAt == 0 { o.frame = (c.x, c.y, w, tilt); o.kind = stage == .place ? kind : p.kind }
         if stage == .aim {
@@ -125,7 +126,7 @@ final class Guide {
         guard let s = seen, let p = s.plan else { return }; for i in places.indices { places[i].way = ""; places[i].move = 0; places[i].to = places[i].now }; kind = p.kind; words = Coach.words(s.subjects, p, kind, places, zoomed: zoomed); placeAt = t
     }
     private func refresh(_ r: Look) { // 물건을 옮기는 동안 지금 자리를 따라간다. 목표 자리는 그대로 둔다
-        guard let s = seen, let p = s.plan, let m = tr?.move, tr?.lost == false else { return }; let W = Double(tw), a = Double(m.a), b = Double(m.b), d = a * a + b * b, shrink = 1 / d.squareRoot()
+        guard let s = seen, let p = s.plan, let m = tr?.move, lostAt == 0 else { return }; let W = Double(tw), a = Double(m.a), b = Double(m.b), d = a * a + b * b, shrink = 1 / d.squareRoot()
         func inv(_ q: Box) -> Box { let X: Double = q.cx * W - 0.5 - Double(m.x), Y: Double = q.cy * W - 0.5 - Double(m.y), x: Double = ((a * X + b * Y) / d + 0.5) / W, y: Double = ((a * Y - b * X) / d + 0.5) / W, hw: Double = q.w * shrink / 2, hh: Double = q.h * shrink / 2; return Box(x - hw, y - hh, x + hw, y + hh) }
         let all = (r.subjects + r.rest).map { q -> Thing in var q = q; q.box = inv(q.box); return q }; var used = Set<Int>(), changed = false
         for i in places.indices { let want = s.subjects[i].kind, at = places[i].now; var j = -1, best = 9.0 // 방금 있던 자리에서 가장 가까운 같은 종류

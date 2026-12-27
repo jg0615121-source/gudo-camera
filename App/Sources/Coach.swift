@@ -4,6 +4,8 @@ import simd
 struct Pose: Equatable { var down: Double, roll: Double, shake: Double, R = matrix_identity_double3x3 // R: 폰이 놓인 방향
     /// 이 자세에서 to 자세로 가는 동안 화면이 돈 각(라디안, 시계 방향 +)
     func twist(_ to: Pose) -> Float { let r = R.transpose * to.R; return Float(atan2(r[0][1] - r[1][0], r[0][0] + r[1][1])) }
+    /// 두 자세 사이의 각(라디안)
+    func apart(_ to: Pose) -> Double { let r = R.transpose * to.R; return acos(clamp((r[0][0] + r[1][1] + r[2][2] - 1) / 2, -1, 1)) }
 } // down 0 똑바로, 90 바로 위에서 내려다봄. roll 양수 = 오른쪽으로 기움
 
 /// 사진가가 찍기 전에 보는 것(빛, 거리, 각도)을 재고, 물건을 어디에 두면 좋은지 정한다

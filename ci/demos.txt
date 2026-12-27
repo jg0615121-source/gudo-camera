@@ -1,3 +1,4 @@
-c 5 1.2 -photo table -items cup,1950,2150,980;orange,800,1980,420;orange,1080,2650,460 -x 0.36 -y 0.50 -w 0.86 -trust -pose -nofollow
-b 14 1.5 -photo table -items cup,1950,2150,980;orange,800,1980,420;orange,1080,2650,460 -x 0.44 -y 0.56 -w 0.86 -trust -pose
-a 9 1.5 -photo coffee -x 0.46 -y 0.5 -w 0.5 -trust -pose -script
+d 6 1.5 -photo table -items cup,1950,2150,980;orange,800,1980,420;orange,1080,2650,460 -x 0.44 -y 0.56 -w 0.95 -trust -pose -turn 90 -ratio 3:4
+e 6 1.5 -photo person -x 0.42 -y 0.5 -w 0.62 -trust -pose -ratio 9:16 -look film
+f 8 1.5 -photo coffee -x 0.46 -y 0.5 -w 0.5 -trust -pose -dim -script -ratio 3:4 -look none
+b 10 1.5 -photo table -items cup,1950,2150,980;orange,800,1980,420;orange,1080,2650,460 -x 0.44 -y 0.56 -w 0.86 -trust -pose
