@@ -3,7 +3,7 @@ import { saved } from './store.js';
 import { $, el } from './ui.js';
 const bool = (k, d) => saved.get(k, d) === '1';
 export const RATIOS = { '3:4': 3 / 4, '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16 };
-export const opt = { flash: saved.get('flash', 'off'), timer: 0, grid: bool('grid', '1'), level: bool('level', '1'), kind: 'auto', mode: 'auto', line: bool('line', '1'), box: bool('box', '1'), tell: bool('tell', '1'), auto: bool('auto', '0'), voice: bool('voice', '0'), night: bool('night', '1'), keep: bool('keep', '0'), mirror: bool('mirror', '1') };
+export const opt = { guide: bool('guide', '1'), flash: saved.get('flash', 'off'), timer: 0, grid: bool('grid', '1'), level: bool('level', '1'), kind: 'auto', mode: 'auto', line: bool('line', '1'), box: bool('box', '1'), tell: bool('tell', '1'), auto: bool('auto', '0'), voice: bool('voice', '0'), night: bool('night', '1'), keep: bool('keep', '0'), mirror: bool('mirror', '1') };
 const ONCE = new Set(['timer', 'kind', 'mode']); // 이 셋은 앱을 새로 열면 처음으로 돌아간다. 지난번에 고른 구도가 말없이 남아 있지 않게
 export const set = (k, v) => { opt[k] = v; if (!ONCE.has(k)) saved.set(k, typeof v === 'boolean' ? v ? '1' : '0' : String(v)); };
 
