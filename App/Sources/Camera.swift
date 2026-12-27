@@ -14,6 +14,7 @@ class Camera: NSObject {
     fileprivate(set) var front = false, mult: CGFloat = 1, steps: [CGFloat] = [1], range: ClosedRange<CGFloat> = 1...5
     var onFrame: ((CVPixelBuffer) -> Void)?, onFocus: ((Bool) -> Void)?, onZoom: ((CGFloat) -> Void)?
     var isDemo: Bool { false }
+    override init() { super.init(); preview.session = session; preview.videoGravity = .resizeAspectFill }
 
     func start(front: Bool, done: @escaping (CameraState) -> Void) {
         switch AVCaptureDevice.authorizationStatus(for: .video) {
@@ -33,12 +34,13 @@ class Camera: NSObject {
             if !session.outputs.contains(photoOut), session.canAddOutput(photoOut) { session.addOutput(photoOut) }
             if !session.outputs.contains(videoOut), session.canAddOutput(videoOut) { videoOut.alwaysDiscardsLateVideoFrames = true; videoOut.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]; videoOut.setSampleBufferDelegate(self, queue: frames); session.addOutput(videoOut) }
             photoOut.maxPhotoQualityPrioritization = .quality; defer24()
-            let dims = d.activeFormat.supportedMaxPhotoDimensions.filter { Int($0.width) * Int($0.height) <= 26_000_000 }; if let best = dims.max(by: { $0.width * $0.height < $1.width * $1.height }) { photoOut.maxPhotoDimensions = best } // 2400만 화소가 되는 폰은 2400만으로
             if photoOut.isResponsiveCaptureSupported { photoOut.isResponsiveCaptureEnabled = true }
             if let c = videoOut.connection(with: .video) { if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = front } }
-            session.commitConfiguration(); lenses(d); tune(d) { $0.isSubjectAreaChangeMonitoringEnabled = true; if $0.isLowLightBoostSupported { $0.automaticallyEnablesLowLightBoostWhenAvailable = true } }; set(1); watch(d)
+            session.commitConfiguration()
+            if let best = d.activeFormat.supportedMaxPhotoDimensions.filter({ Int($0.width) * Int($0.height) <= 26_000_000 }).max(by: { $0.width * $0.height < $1.width * $1.height }) { photoOut.maxPhotoDimensions = best } // 2400만 화소가 되는 폰은 2400만으로
+            lenses(d); tune(d) { $0.isSubjectAreaChangeMonitoringEnabled = true; if $0.isLowLightBoostSupported { $0.automaticallyEnablesLowLightBoostWhenAvailable = true } }; set(1); watch(d)
             if !session.isRunning { session.startRunning() }
-            DispatchQueue.main.async { [self] in preview.session = session; preview.videoGravity = .resizeAspectFill; rotation = AVCaptureDevice.RotationCoordinator(device: d, previewLayer: preview); if let c = preview.connection, c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; done(.running) }
+            DispatchQueue.main.async { [self] in rotation = AVCaptureDevice.RotationCoordinator(device: d, previewLayer: preview); if let c = preview.connection, c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }; done(.running) }
         }
     }
     /// 원본으로 찍을 때만 켠다. 2400만 화소는 애플이 이 길로만 내준다. 색감을 입힐 때는 완성된 사진이 바로 있어야 해서 끈다

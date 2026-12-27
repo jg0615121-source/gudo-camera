@@ -21,7 +21,7 @@ struct CameraScreen: View {
             switch s.state { case .denied: blocked("카메라가 꺼져 있어요", "설정에서 구도 카메라의 카메라를 켜 주세요.", true); case .missing: blocked("카메라를 찾지 못했어요", "다른 카메라 앱을 끄고 다시 열어 주세요.", false)
             default: VStack(spacing: 0) { top; finder; Spacer(minLength: 0); dial; bottom } } }
         .statusBarHidden(true).preferredColorScheme(.dark).onAppear { s.start() }
-        .onChange(of: phase) { _, p in p == .active ? s.cam.resume() : p == .background ? s.cam.stop() : () }
+        .onChange(of: phase) { _, p in if p == .active { s.cam.resume() } else if p == .background { s.cam.stop() } }
         .fullScreenCover(isPresented: $viewer, onDismiss: { s.cam.resume() }) { Viewer() }.sheet(isPresented: $menu) { Settings().presentationDetents([.medium, .large]) }
         .onChange(of: item) { _, i in guard let i else { return }; Task { if let d = try? await i.loadTransferable(type: Data.self) { shots.add(Captured(data: d, ext: UIImage(data: d) == nil ? "heic" : "jpg", meta: [:], iso: 0, time: 0, size: .zero), edit: Edit(look: .base), main: nil, blurred: false, save: false); viewer = true }; item = nil } }
         .modifier(HardwareShutter { s.shutter() }).task { await script() }
