@@ -112,6 +112,7 @@ async function show(rec, again) {
   think(s).catch(e => console.warn(e));
 }
 const changedQuiet = s => { clearTimeout(wait); wait = setTimeout(() => { if (P.s === s) make(s).catch(() => {}); }, 500); };
+const seenAt = rec => rec.at?.video ? Math.min(2048, Math.max(1200, Math.max(...rec.at.video) / (rec.at.digital || 1))) : 2048; // 찍기 전 화면에서 이 틀이 몇 픽셀이었는지
 async function see(s) { // AI로 사진을 다시 본다
   if (ai.state === 'load') await new Promise(r => { const t = setInterval(() => { if (ai.state !== 'load') { clearInterval(t); r(); } }, 200); });
   if (ai.state !== 'ready') return false;
@@ -121,7 +122,7 @@ async function see(s) { // AI로 사진을 다시 본다
   }
   const top = look.subjects[0]; if (was && top && top.kind !== 'person' && was.name !== '주인공' && share01(top.box, was.box) > .45) Object.assign(top, { name: was.name, kind: was.kind }); // 찍을 때 부르던 이름을 그대로 쓴다
   if (!pic.width) return false; s.look = look; s.main = look.subjects[0] ?? null;
-  s.score = review({ img: pic, look, pose: at?.pose ?? null, zoom: at?.zoom ?? 1, info: rec.info, front: at?.front, mode: at?.mode ?? 'auto', steps: at?.steps ?? [1, 2], rule: at?.rule, guided: !!(at?.fit || at?.guided) }); return true;
+  s.score = review({ img: pic, look, pose: at?.pose ?? null, zoom: at?.zoom ?? 1, info: rec.info, front: at?.front, mode: at?.mode ?? 'auto', steps: at?.steps ?? [1, 2], rule: at?.rule, guided: !!(at?.fit || at?.guided), long: seenAt(rec) }); return true;
 }
 async function think(s) {
   if (!await see(s) || P.s !== s) return; const q = s.score, e = s.edit; tone(s);
@@ -239,7 +240,7 @@ export const photo = {
   },
   async check(rec) { // 찍자마자: 작은 그림을 만들고 흐린지 본다
     const s = await spread(rec), { pic, main } = s, [t, tp] = sheet(240, 240), n = Math.min(pic.width, pic.height); if (rec.at?.front && opt.mirror) { tp.translate(240, 0); tp.scale(-1, 1); } tp.drawImage(pic, (pic.width - n) / 2, (pic.height - n) / 2, n, n, 0, 0, 240, 240); lift(tp, rec.edit?.ev);
-    const f = focusOf(pic, main, rec.info); rec.soft = f?.issue ?? null; rec.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); if (rec.url) { URL.revokeObjectURL(rec.url); rec.url = null; } roll.put(rec); return { s, f };
+    const f = focusOf(pic, main, rec.info, seenAt(rec)); rec.soft = f?.issue ?? null; rec.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); if (rec.url) { URL.revokeObjectURL(rec.url); rec.url = null; } roll.put(rec); return { s, f };
   },
   async judge(s, task) { // 연습·촬영 목록을 통과했는지
     if (!await see(s)) return null; const q = s.score, at = s.rec.at, v = judge(task, { main: s.main, subjects: s.look.subjects, m: q.m, pose: at.pose, zoom: at.zoom, front: at.front, plan: s.look.plan, v: q.v, info: s.rec.info, ar: s.pic.width / s.pic.height, tilt: q.tilt });

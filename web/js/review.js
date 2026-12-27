@@ -41,13 +41,13 @@ export function lean(d, w, h) {
 
 const PART = { sharp: 1.3, light: 1.15, comp: 1, range: .9, back: .8, angle: .8 }; // 먼저 말할 순서
 // img: 사진(캔버스), look: AI가 본 것(추천 구도 포함), pose: 찍을 때 폰 기울기, info: 촬영 정보. notes: 고칠 점(중요한 것부터)
-export function review({ img, look, pose = null, zoom = 1, info = null, front = false, mode = 'auto', steps = [1], rule: given, guided = false }) {
+export function review({ img, look, pose = null, zoom = 1, info = null, front = false, mode = 'auto', steps = [1], rule: given, guided = false, long = 2048 }) {
   const W = img.width, H = img.height, ar = W / H, { subjects, rest, plan } = look, main = subjects[0], face = main?.face, rule = given ?? ruleOf(mode, main, front);
   const w = Math.round(Math.sqrt(49152 * ar) / 3) * 3, h = Math.round(w / ar / 3) * 3, [half, hp] = sheet(w * 2, h * 2), [, p] = sheet(w, h, true);
   hp.drawImage(img, 0, 0, w * 2, h * 2); p.drawImage(half, 0, 0, w, h);
   const d = p.getImageData(0, 0, w, h).data, m = measure(d, w, h, main?.box, face, company(subjects, rest)), v = {}; let tilt = null, by = '';
   v.light = lightCheck(m, main); v.back = backCheck(m, { main, rest, rule, stick: face ? pole(d, w, h, face) : 0, ar, pose });
-  const s = focusOf(img, main, info); if (s) v.sharp = s;
+  const s = focusOf(img, main, info, long); if (s) v.sharp = s;
   // 각도: 찍을 때 센서 값이 있으면 그것으로, 없으면 사진 속 선으로 수평만
   if (pose) { const a = angleCheck(pose, rule); if (a) v.angle = a; }
   else if (['view', 'room', 'car', 'full', 'many', 'person'].includes(rule)) { const [g, gp] = sheet(Math.round(320 * Math.sqrt(ar)), Math.round(320 / Math.sqrt(ar)), true); gp.drawImage(img, 0, 0, g.width, g.height); const t = lean(gp.getImageData(0, 0, g.width, g.height).data, g.width, g.height); if (t) { tilt = t.deg; by = t.sure >= 3 ? t.by : ''; v.angle = { v: Math.round(clamp(97 - Math.abs(tilt) * 9, 10, 97)), issue: null, msg: '' }; } }
@@ -62,8 +62,8 @@ export function review({ img, look, pose = null, zoom = 1, info = null, front = 
   const notes = Object.keys(PART).filter(k => v[k]?.issue && !['flat', 'level'].includes(v[k].issue)).sort((a, b) => (v[a].v - 60) * PART[a] - (v[b].v - 60) * PART[b]).map(k => v[k].msg);
   return { v, notes, rule, tilt, by, name: main?.name ?? null, m };
 }
-export function focusOf(img, main, info) { // 주인공(얼굴이 있으면 얼굴)이 또렷한지. 긴 변 2048 크기에서 본다
-  const W = img.width, H = img.height, ar = W / H, face = main?.face, k = Math.min(1, 2048 / Math.max(W, H)), b = face?.box ?? main?.box ?? [.2, .2 / ar, .8, .8 / ar], pad = face ? .25 * (b[2] - b[0]) : 0;
+export function focusOf(img, main, info, long = 2048) { // 주인공(얼굴이 있으면 얼굴)이 또렷한지. 찍기 전 화면과 같은 크기(긴 변 long)에서 봐야 '찍으세요' 해 놓고 흐리다고 하지 않는다
+  const W = img.width, H = img.height, ar = W / H, face = main?.face, k = Math.min(1, long / Math.max(W, H)), b = face?.box ?? main?.box ?? [.2, .2 / ar, .8, .8 / ar], pad = face ? .25 * (b[2] - b[0]) : 0;
   const x1 = clamp(b[0] - pad, 0, 1) * W, y1 = clamp(b[1] - pad, 0, 1 / ar) * W, bw = Math.min(clamp(b[2] + pad, 0, 1) * W - x1, 900 / k), bh = Math.min(clamp(b[3] + pad, 0, 1 / ar) * W - y1, 900 / k); if (bw * k < 16 || bh * k < 16) return null;
   const [cc, cp] = sheet(Math.round(bw * k), Math.round(bh * k), true); cp.drawImage(img, x1, y1, bw, bh, 0, 0, cc.width, cc.height);
   const s = crisp(cp.getImageData(0, 0, cc.width, cc.height).data, cc.width, cc.height); if (!s) return null;
