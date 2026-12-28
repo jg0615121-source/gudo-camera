@@ -31,12 +31,12 @@ export class Camera {
     Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, still: null });
     this.near = can.focusDistance?.min; // 이보다 가까우면 초점이 안 맞는다 (m)
     this.range = can.zoom?.max > (can.zoom?.min ?? 1) ? [can.zoom.min, Math.min(10, can.zoom.max)] : null;
+    if (typeof ImageCapture === 'function') { this.still = new ImageCapture(t); this.can = null; this.still.getPhotoCapabilities?.().then(c => { this.can = c; }, () => {}); }
     t.addEventListener('ended', () => { if (this.stream === s && this.came) this.onlost(); });
     v.srcObject = s; v.play().catch(() => {});
     const tick = () => { if (this.stream !== s) return; this.came = this.fresh = true; if (!this.frames++) setTimeout(() => { if (this.stream === s && !document.hidden && this.frames < 45) this.lighten(); }, 2500); v.requestVideoFrameCallback(tick); };
     if (calls) v.requestVideoFrameCallback(tick);
     for (let end = performance.now() + ms, mute = 0; !this.came && performance.now() < end && !late();) { await wait(16); if (!calls && v.videoWidth && v.currentTime > 0) this.came = true; if (!t.muted) mute = 0; else if (!mute) end = Math.min(end, mute = performance.now() + 500); } // 켜지자마자 소리 없이 꺼진(mute) 것이면 덜 기다린다
-    if (this.came && typeof ImageCapture === 'function') { this.still = new ImageCapture(t); this.can = null; this.still.getPhotoCapabilities?.().then(c => { this.can = c; }, () => {}); }
     return this.came;
   }
   lighten() { // 큰 화면이 버거운 폰이면 미리보기만 낮춘다. 사진은 그대로 크게 찍힌다

@@ -17,5 +17,14 @@ for f in $OUT/*.png; do sips -s format jpeg -s formatOptions 85 -Z 1400 "$f" --o
 
 kill $S $W; for f in $OUT/*.jpg; do sips -Z 1400 "$f" > /dev/null 2>&1; done; cp /tmp/cam.txt $OUT/cam.txt
 
-xcrun simctl spawn "$DEV" log show --last 4m --style compact --predicate 'subsystem BEGINSWITH "com.apple.WebKit" OR process CONTAINS "WebKit" OR process == "Web" OR process == "webapp" OR sender CONTAINS "ReportCrash"' > /tmp/sys.txt 2>&1; wc -l /tmp/sys.txt
-grep -iE "captur|muted|mute|usermedia|mediastream|interrupt|didClose|terminat|crash|exited|resign|foreground|background|visib|activity|suspend|camera|permission" /tmp/sys.txt | cut -c1-420 | tail -4000 > $OUT/sys.txt; ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -10 > $OUT/crash.txt; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do head -c 6000 "$f" >> $OUT/crash.txt; done
+python3 - <<'PY'
+import glob, json, os
+o = open(os.environ['OUT'] + '/crash.txt', 'w')
+for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/**/*.ips'), recursive=True)):
+    try: h, b = open(f, encoding='utf-8', errors='replace').read().split('\n', 1); d = json.loads(b)
+    except Exception as e: print(f, e, file=o); continue
+    print('==', os.path.basename(f), d.get('captureTime'), d.get('exception'), d.get('asi'), file=o)
+    if 'Safari' not in f and 'WebKit' not in f: continue
+    im = d.get('usedImages', []); t = d['threads'][d.get('faultingThread', 0)]; print('  ', t.get('name'), t.get('queue'), file=o)
+    for q in t.get('frames', [])[:40]: print('   ', im[q['imageIndex']].get('name'), q.get('symbol'), q.get('symbolLocation'), q.get('imageOffset'), file=o)
+PY

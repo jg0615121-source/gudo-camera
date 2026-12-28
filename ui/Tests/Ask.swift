@@ -64,9 +64,9 @@ final class Ask: XCTestCase {
         if off("구도 카메라") { on("구도 카메라", "묻기"); sleep(3); shot("묻기나중") }
         note("끝")
     }
-    func testLog() throws { // 켜지자마자 카메라가 끊기는 까닭을 기록에서 찾는다
+    func testLog() throws { // 앱을 닫을 때 카메라를 꺼 두면 다음에 켤 때 안 끊기는지
         continueAfterFailure = true; camera(yes, "허용으로")
-        for i in 1...3 { web.terminate(); sleep(UInt32(i * i)); guard reach("새시험B") else { continue }; note("켬 \(i)"); tag("새시험B").tap(); sleep(12) }
+        for x in ["새시험C", "새시험B", "새시험C"] { for i in 1...6 { web.terminate(); sleep(1); guard reach(x) else { continue }; note("켬 \(x)\(i)"); tag(x).tap(); sleep(9) } }
         note("끝")
     }
     func testAll() throws {
