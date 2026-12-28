@@ -12,7 +12,10 @@ if [ ! -d /tmp/a ]; then git fetch -q --depth 1 origin main && git worktree add 
 ( while sleep .2; do for f in $OUT/*.want; do [ -e "$f" ] || continue; xcrun simctl io "$DEV" screenshot --type=jpeg "${f%.want}.jpg" > /dev/null 2>&1; rm -f "$f"; done; done ) & W=$!
 cd ui && xcodegen generate -q || exit 3
 limit 900 xcodebuild build-for-testing -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $OUT/build.txt 2>&1 || { grep -E "error|BUILD" $OUT/build.txt | head -20; exit 4; }; rm -f $OUT/build.txt
-limit 2000 xcodebuild test-without-building -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd -only-testing:Tests/Ask/testLive > $OUT/test.txt 2>&1; echo "test $?"; grep -E "error|Test Case|failed|passed" $OUT/test.txt | head -20; tail -c 20000 $OUT/test.txt > /tmp/t && mv /tmp/t $OUT/test.txt
+limit 2000 xcodebuild test-without-building -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd -only-testing:Tests/Ask/testLog > $OUT/test.txt 2>&1; echo "test $?"; grep -E "error|Test Case|failed|passed" $OUT/test.txt | head -20; tail -c 20000 $OUT/test.txt > /tmp/t && mv /tmp/t $OUT/test.txt
 for f in $OUT/*.png; do sips -s format jpeg -s formatOptions 85 -Z 1400 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 && rm "$f"; done; ls $OUT
 
 kill $S $W; for f in $OUT/*.jpg; do sips -Z 1400 "$f" > /dev/null 2>&1; done; cp /tmp/cam.txt $OUT/cam.txt
+
+xcrun simctl spawn "$DEV" log show --last 4m --style compact --predicate 'subsystem BEGINSWITH "com.apple.WebKit" OR process CONTAINS "WebKit" OR process == "Web" OR process == "webapp" OR sender CONTAINS "ReportCrash"' > /tmp/sys.txt 2>&1; wc -l /tmp/sys.txt
+grep -iE "captur|muted|mute|usermedia|mediastream|interrupt|didClose|terminat|crash|exited|resign|foreground|background|visib|activity|suspend|camera|permission" /tmp/sys.txt | cut -c1-420 | tail -4000 > $OUT/sys.txt; ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -10 > $OUT/crash.txt; for f in $(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -3); do head -c 6000 "$f" >> $OUT/crash.txt; done

@@ -64,6 +64,11 @@ final class Ask: XCTestCase {
         if off("구도 카메라") { on("구도 카메라", "묻기"); sleep(3); shot("묻기나중") }
         note("끝")
     }
+    func testLog() throws { // 켜지자마자 카메라가 끊기는 까닭을 기록에서 찾는다
+        continueAfterFailure = true; camera(yes, "허용으로")
+        for i in 1...3 { web.terminate(); sleep(UInt32(i * i)); guard reach("새시험B") else { continue }; note("켬 \(i)"); tag("새시험B").tap(); sleep(12) }
+        note("끝")
+    }
     func testAll() throws {
         continueAfterFailure = true; camera(yes, "허용으로"); openIcon("갈아타기"); sleep(20) // 새 버전으로 갈아탈 시간
         for i in 1...3 { openIcon("새 버전 \(i)"); web.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.86)).tap(); sleep(1); note("구도 단추 뒤: \(alert(2) ?? "안 뜸")"); web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap(); sleep(3); note("셔터 뒤: \(alert(2) ?? "안 뜸")"); shot("셔터뒤\(i)") }
