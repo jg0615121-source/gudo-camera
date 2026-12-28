@@ -1,5 +1,5 @@
 #!/bin/bash
-set -u; sw_vers -productVersion; xcodebuild -version | head -1; xcrun simctl list runtimes | grep iOS
+set -u; sw_vers -productVersion; memory_pressure 2>/dev/null | tail -1
 if [ ! -f /tmp/added ]; then mkdir -p /tmp/cc && cd /tmp/cc && rm -f * && R=https://raw.githubusercontent.com; curl -sL -o a.jpg $R/EliSchwartz/imagenet-sample-images/master/n02123045_tabby.JPEG; curl -sL -o b.jpg $R/EliSchwartz/imagenet-sample-images/master/n07920052_espresso.JPEG; ls -la; xcrun simctl addmedia "$DEV" a.jpg && xcrun simctl addmedia "$DEV" b.jpg && touch /tmp/added; cd - >/dev/null; fi
 cd ui && xcodegen generate -q || exit 3
 limit 900 xcodebuild build-for-testing -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $OUT/build.txt 2>&1 || { grep -E "error|BUILD" $OUT/build.txt | head -20; exit 4; }
