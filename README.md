@@ -31,4 +31,4 @@ pip install playwright && playwright install chromium
 
 ## 장면
 
-`test/scene/`의 컵과 고양이 사진은 scikit-image에 들어 있는 공개 사진(CC0)이고, 오렌지, 탁자, 길은 직접 그렸다. 다른 사람의 사진은 올리지 않는다.
+`test/scene/`의 컵과 고양이 사진은 scikit-image에 들어 있는 공개 사진(CC0)이고, 오렌지, 탁자, 길, 사람(`doll.jpg`)은 직접 그렸다. 다른 사람의 사진은 올리지 않는다.
