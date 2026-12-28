@@ -72,7 +72,7 @@ const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 4.5 || S
 /* ---------- 켜고 끄기 ---------- */
 async function openCamera(front = false) {
   if (opt.tilt && navigator.userActivation?.isActive) pose.ask(); $('open').disabled = true; S.boot = '카메라 켜는 중'; const slow = setTimeout(() => { S.boot = '화면을 누르면 카메라를 다시 켜요'; }, 12000);
-  try { if (!cam.on) { await cam.open(front); setZoom(1); } saved.set('cam', '1'); startLive(); }
+  try { if (!cam.on) { await cam.open(front); setZoom(S.hand ? S.base : 1); } saved.set('cam', '1'); startLive(); }
   catch (e) {
     console.warn(e); page('start'); const boxed = e?.name === 'none' || !installed && iphone && !/Safari\//.test(navigator.userAgent); $('copy').hidden = !boxed;
     $('startSay').textContent = boxed ? '이 창에서는 카메라를 쓸 수 없어요. 주소를 복사해서 사파리에 붙여 넣어 주세요.' : e?.name === 'NotAllowedError' ? (iphone ? '카메라가 막혀 있어요. 설정 앱 → 앱 → Safari → 카메라를 허용으로 바꿔 주세요.' : '카메라가 막혀 있어요. 주소창 옆 설정에서 카메라를 허용해 주세요.')
@@ -90,8 +90,9 @@ function startLive() {
 cam.small = saved.get('small', '') === '1'; cam.onsmall = () => saved.set('small', '1');
 const again = () => { if (app.dataset.page === 'cam' && !document.hidden) { cam.stop(); openCamera(cam.front); } }; cam.onlost = again;
 let beat = 0, idle = 0, tries = 0; setInterval(() => { // 켜진 뒤에 화면이 멈추면(전화, 다른 앱, 켜지자마자 끊긴 카메라) 다시 켠다
-  const on = app.dataset.page === 'cam' && !document.hidden && !S.busy && cam.on && !cam.opening && video.requestVideoFrameCallback; if (!on || cam.frames !== beat) { if (on && cam.frames > 60) tries = 0; beat = cam.frames; idle = 0; }
-  else if (++idle > (cam.track.muted ? 2 : 5) && tries < 4) { idle = 0; tries++; again(); }
+  const on = app.dataset.page === 'cam' && !document.hidden && !S.busy && cam.on && !cam.opening && video.requestVideoFrameCallback, asking = S.note?.go === again;
+  if (!on || cam.frames !== beat) { if (on && cam.frames > 60) tries = 0; if (asking) S.note = null; beat = cam.frames; idle = 0; }
+  else if (++idle > (cam.track.muted ? 2 : 5)) { if (!S.asks) { if (tries < 4) { idle = 0; tries++; again(); } } else if (!asking) { say('화면이 멈췄어요. 누르면 다시 켜요 ›', false, 1e9); S.note.go = again; } } // 다시 켜면 아이폰이 또 물을 수 있어서, 묻는 아이폰에서는 눌렀을 때만 켠다
 }, 500);
 document.addEventListener('visibilitychange', () => { // 다른 앱에 갔다 오면 멈춘 카메라를 다시 켠다
   if (document.hidden || app.dataset.page !== 'cam' || S.busy) return;
@@ -586,7 +587,7 @@ async function newest() { // 새 버전은 카메라를 켜기 전에 갈아탄�
 }
 async function asked() { // 켤 때마다 카메라를 묻는 아이폰이면 두 번째부터 세 번까지 방법을 권한다. 누르면 설정 바꾸는 법이 나온다
   const s = iphone && await Promise.race([navigator.permissions?.query({ name: 'camera' }).then(p => p.state, () => ''), new Promise(r => setTimeout(r, 600))]); // 답이 늦어도 카메라는 켜야 한다
-  if (s !== 'prompt') return () => {};
+  S.asks = s === 'prompt'; if (!S.asks) return () => {};
   const n = +saved.get('asks', '0') + 1, told = +saved.get('askTold', '0'); saved.set('asks', String(n)); return () => { if (n < 2 || told > 2) return; saved.set('askTold', String(told + 1)); say('켤 때마다 묻지 않게 하기 ›', false, 8000); S.note.go = () => { drawAsks(); rise($('panel')); }; };
 }
 roll.load().then(thumb); marks(); kinds(); stage('off'); ai.wake(); // 가이드를 누르기 전에 미리 받아 둔다
