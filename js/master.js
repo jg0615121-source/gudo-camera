@@ -33,7 +33,7 @@ function measure({ data, w, h, base, L }, { faces = [], main = null, kind = '' }
 }
 
 const lin = Float32Array.from({ length: 256 }, (_, i) => (i /= 255) <= .04045 ? i / 12.92 : ((i + .055) / 1.055) ** 2.4), U = [.55, -.835], V = [.835, .55]; // U: 따뜻함(전구 쪽), V: 자홍(초록의 반대)
-function lamp({ data, w, h }, { info, kind }, night, blown) { // 조명 색. 무채색으로 보이는 밝은 것들이 모인 자리를 찾는다
+function lamp({ data, w, h }, { info, kind }, night, { blown, b10 }) { // 조명 색. 무채색으로 보이는 밝은 것들이 모인 자리를 찾는다
   const N = 72, R = 1.8, H = new Float32Array(N * N), px = []; let all = 0, leaf = 0;
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const j = (y * w + x) * 4, r = data[j], g = data[j + 1], b = data[j + 2], v = (r * .2126 + g * .7152 + b * .0722) / 255; if (Math.max(r, g, b) > 250 || v < .1 || !g) continue; if (g > r * 1.12 && g > b * 1.15) leaf++; const a = Math.log2((lin[r] + .002) / (lin[g] + .002)), c = Math.log2((lin[b] + .002) / (lin[g] + .002)); if (Math.abs(a) >= R || Math.abs(c) >= R) continue; const k = v * v; px.push(a, c, k, v); H[((c + R) / 2 / R * N | 0) * N + ((a + R) / 2 / R * N | 0)] += k; all += k; }
   if (!all) return null; const warm = (a, c) => a * U[0] + c * U[1], pink = (a, c) => a * V[0] + c * V[1];
@@ -41,7 +41,7 @@ function lamp({ data, w, h }, { info, kind }, night, blown) { // 조명 색. 무
   let [a, c] = at0, mass = 0; for (let k = 0; k < 4; k++) { let s = 0, A = 0, C = 0; for (let i = 0; i < px.length; i += 4) { const d = (px[i] - a) ** 2 + (px[i + 1] - c) ** 2; if (d < .03) { s += px[i + 2]; A += px[i] * px[i + 2]; C += px[i + 1] * px[i + 2]; } } if (!s) break; a = A / s; c = C / s; mass = s / all; }
   const vs = sorted(px.filter((_, i) => i % 4 === 3)), top = at(vs, .93), ts = []; for (let i = 0; i < px.length; i += 4) ts.push(warm(px[i], px[i + 1])); const cold = at(sorted(ts), .08), hot = at(sorted(ts), .92), much = px.length / 4 / (w * h / 4); let s = 0, A = 0, C = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] >= top) { s++; A += px[i]; C += px[i + 1]; } // 가장 밝은 것들의 색
   const t = warm(a, c), n = pink(a, c), t1 = warm(A / s, C / s), n1 = pink(A / s, C / s), sure = ramp(mass, .03, .14) * (1 - ramp(Math.hypot(t - t1, n - n1), .3, .8)) * ramp(much, .03, .12) * ramp(hot - cold, .2, .45) * (1 - ramp(blown, .12, .3)) * (info?.ev > 9.5 && t > 0 ? .35 : 1), tt = Math.min(t, cold + .95); // 세피아처럼 한 가지 색뿐이거나 바탕이 새하야면 건드리지 않는다. 밖에서 찍었으면 노을빛일 수 있다. 차가운 색이 함께 있으면 조명이 아니라 물건이 노란 것
-  const dt = tt > .12 ? (tt - .12) * (night ? .4 : .64) : t < -.1 ? (t + .1) * (kind === 'person' || kind === 'food' ? .35 : .06) : 0, dn = Math.abs(n) > .03 ? (n - Math.sign(n) * .03) * (n < 0 && leaf > px.length / 4 * .05 ? .2 : .8) : 0; // 파란 하늘과 풀빛은 조명 탓이 아니다
+  const dt = tt > .12 ? (tt - .12) * (night ? .4 : .64) : t < -.1 ? (t + .1) * (kind === 'person' || kind === 'food' ? .35 : .06 + .6 * ramp(b10, .38, .5) * ramp(mass, .45, .7)) : 0, dn = Math.abs(n) > .03 ? (n - Math.sign(n) * .03) * (n < 0 && leaf > px.length / 4 * .05 ? .2 : .8) : 0; // 파란 하늘과 풀빛은 조명 탓이 아니다. 종이나 눈밭처럼 온통 밝고 한 가지 색이면 조명 탓이다
   return { t, n, t1, n1, mass, sure, dt: clamp(dt, -.25, .6) * sure, dn: clamp(dn, -.13, .13) * sure, sunset: t1 > .8 && sure < .25 };
 }
 const gains = q => { const a = -(q.dt * U[0] + q.dn * V[0]), c = -(q.dt * U[1] + q.dn * V[1]), r = 2 ** a, b = 2 ** c, k = 1 / (.2126 * r + .7152 + .0722 * b); return [r * k, k, b * k]; };
@@ -82,7 +82,7 @@ export function skin({ w, h }, m, see) { // 얼굴 살색의 가운데 값. see:
 }
 
 export async function plan(G, how, ask) { // G: ground가 재어 둔 것. how: { kind, main, faces, info, merged }. ask: 전문가 모델에게 묻는 함수
-  const m = measure(G, how), o = local(m), l = lamp(G, how, o.night, m.blown), t = { ...o, stats: m, lamp: l, wb: l && gains(l), ...how.force }; t.around = follow(G, around(m, t));
+  const m = measure(G, how), o = local(m), l = lamp(G, how, o.night, m), t = { ...o, stats: m, lamp: l, wb: l && gains(l), ...how.force }; t.around = follow(G, around(m, t));
   const put = (...a) => ask ? ask(...a).catch(e => { console.warn(e); return null; }) : null, wide = Math.max(0, ...m.faces.map(f => f.box[2] - f.box[0])), kin = m.faces.length ? (how.kind === 'person' ? .75 : .4) * ramp(wide, .02, .07) * (1 - o.flash) : 0; t.pro = await put(preview(G, t)); t.who = kin ? await put(preview(G, t, 256, Math.round(256 * G.w / G.h)), true) : null; // 얼굴이 있으면 인물 보정가에게도 묻는다
   const rich = ramp(m.col, .46, .66), S = STYLE[how.kind] ?? STYLE.etc; // 이미 진한 사진은 더 진하게 하지 않는다. 대비는 그늘을 연 만큼 돌려준다. hush: 흑백에 가까운 사진에는 색을 입히지 않는다
   return { ...t, kin, expo: how.kind === 'food' ? .12 * (1 - ramp(m.p90, .75, .92)) : 0, contrast: S.contrast + .1 + .16 * t.dark + .3 * t.light - .08 * rich - .12 * ramp(.24 - m.p50, 0, .14), black: clamp((m.p1 - .015) * .45, 0, .05) * (t.lone ? 0 : 1), sat: S.sat - .1 * rich, clarity: S.clarity, sharp: how.merged ? .3 : .1, trust: 1 - .35 * rich, hush: ramp(m.col, .03, .12), sink: (m.faces.length ? .6 * ramp(t.me, .5, .78) : .85) * (1 - .8 * ramp(m.p50, .55, .76)), rise: (t.lone ? .25 : t.night ? .6 : 1) * (l?.sunset ? .45 : 1) * (1 - .6 * ramp(m.p90, .72, .9)), // 달, 밤, 노을, 이미 밝은 곳이 있는 사진은 덜 밝힌다

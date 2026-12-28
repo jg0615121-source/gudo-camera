@@ -69,13 +69,13 @@ export function taughtIn(T, N, r, g, b, o) { // 구운 표(N×N×N×4)에서 색
   const M = N - 1, X = clamp(r, 0, 1) * M, Y = clamp(g, 0, 1) * M, Z = clamp(b, 0, 1) * M, x = Math.min(M - 1, X | 0), y = Math.min(M - 1, Y | 0), z = Math.min(M - 1, Z | 0), u = X - x, v = Y - y, w = Z - z, i = ((z * N + y) * N + x) * 4, dy = N * 4, dz = N * N * 4;
   for (let c = 0; c < 3; c++) { const q = i + c, e = k => (T[k] * (1 - u) + T[k + 4] * u) * (1 - v) + (T[k + dy] * (1 - u) + T[k + dy + 4] * u) * v; o[c] = e(q) * (1 - w) + e(q + dz) * w; }
 }
-const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, glow = L => soft(L, .4, .8) * (L > .8 ? 1 - ((L - .8) / .2) ** 2 : 1);
 // 표 굽기. t: {pro: 전문가 모델의 표, expo, black, white, contrast, warm, tint, sat} 사진별 기본값 + 손으로 만진 값. wide: 넓은 색(P3) 사진
 export function bake(look, t = {}, wide = false, N = 33) {
   const k = LOOKS[look], out = new Float32Array(N ** 3 * 4), lin = Float32Array.from({ length: N }, (_, i) => dec(i / (N - 1))), o = [0, 0, 0], q = [0, 0, 0];
   if (look === 'none' && !t.pro && !Object.values(t).some(v => typeof v === 'number' && v && v !== 1)) { for (let i = 0, p = 0; i < N ** 3; i++, p += 4) { out[p] = i % N / (N - 1); out[p + 1] = (i / N | 0) % N / (N - 1); out[p + 2] = (i / N / N | 0) / (N - 1); } return out; }
-  const { expo = 0, black = 0, white = 1, contrast = 0, warm = 0, tint = 0, sat = 0 } = t, C = spline(k.curve ?? [[0, 0], [1, 1]]), S = spline([[0, 0], [.3, .3 - .06 * contrast], [.57, .57], [.82, .82 + .045 * contrast], [1, 1]]);
-  const g = 2 ** (expo / 3), n = 4, lift = L => L * g / (1 + L ** n * (g ** n - 1)) ** (1 / n), tone = L => { const v = lift(L); return read(C, read(S, Math.max(0, v - black * Math.max(0, 1 - v) ** 3) / white)); };
+  const { expo = 0, black = 0, white = 1, contrast = 0, warm = 0, tint = 0, sat = 0, shine = 0 } = t, C = spline(k.curve ?? [[0, 0], [1, 1]]), S = spline([[0, 0], [.3, .3 - .06 * contrast], [.57, .57], [.82, .82 + .045 * contrast], [1, 1]]);
+  const g = 2 ** (expo / 3), n = 4, lift = L => L * g / (1 + L ** n * (g ** n - 1)) ** (1 / n), tone = L => { const v = lift(L), y = read(C, read(S, Math.max(0, v - black * Math.max(0, 1 - v) ** 3) / white)); return shine ? y + shine * glow(y) : y; }; // shine: 흰 곳을 희게. 끝은 그대로라 날아가지 않는다
   let wr = 1 + .16 * warm + .04 * tint, wg = 1 - .05 * tint, wb = 1 - .2 * warm + .04 * tint; const wy = .2126 * wr + .7152 * wg + .0722 * wb; wr /= wy; wg /= wy; wb /= wy;
   const low = k.low ?? [0, 0], high = k.high ?? [0, 0], dense = k.dense ?? 0, fits = (L, a, b) => { toRgb(L, a, b, q, wide); return q[0] >= -1e-4 && q[1] >= -1e-4 && q[2] >= -1e-4 && q[0] <= 1.0001 && q[1] <= 1.0001 && q[2] <= 1.0001; };
   for (let z = 0, p = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++, p += 4) {
@@ -84,7 +84,9 @@ export function bake(look, t = {}, wide = false, N = 33) {
     if (t.wb) { r *= t.wb[0]; G *= t.wb[1]; b *= t.wb[2]; } // 조명 색 걷어 내기
     if (t.pro) { // 이 사진에서만 다르게 하라고 한 몫. 넓은 색(sRGB 바깥)은 그대로 지킨다
       const R = clamp(enc(r), 0, 1), g2 = clamp(enc(G), 0, 1), B = clamp(enc(b), 0, 1), v = .2126 * R + .7152 * g2 + .0722 * B; taught(t.pro, R, g2, B, q); const w = (t.trust ?? 1) * (1 - (t.anchor ?? 0) * soft(v, .8, 1)), up = q[0] * .2126 + q[1] * .7152 + q[2] * .0722, k = up > 0 ? t.rise ?? 1 : t.sink ?? 1; for (let c = 0; c < 3; c++) q[c] = up + (q[c] - up) * (t.hush ?? 1);
+      toLab(r, G, b, o); const c0 = Math.hypot(o[1], o[2]), h0 = Math.atan2(o[2], o[1]);
       r += dec(clamp(R + (q[0] - up + up * k) * w, 0, 1)) - dec(R); G += dec(clamp(g2 + (q[1] - up + up * k) * w, 0, 1)) - dec(g2); b += dec(clamp(B + (q[2] - up + up * k) * w, 0, 1)) - dec(B); r = Math.max(0, r); G = Math.max(0, G); b = Math.max(0, b);
+      if (c0 > .04) { toLab(r, G, b, o); const c1 = Math.hypot(o[1], o[2]), d = ((Math.atan2(o[2], o[1]) - h0) / rad + 540) % 360 - 180, a = h0 + (d + (8 * Math.tanh(d / 8) - d) * soft(c0, .04, .09)) * rad; toRgb(o[0], c1 * Math.cos(a), c1 * Math.sin(a), q, false); r = Math.max(0, q[0]); G = Math.max(0, q[1]); b = Math.max(0, q[2]); } // 진한 색의 색상은 8도 넘게 돌리지 않는다. 사과는 사과 색으로
     }
     if (t.who) { // 인물 보정가 셋이 고친 사진에서 배운 몫: 얼굴을 밝고 맑게
       const R = clamp(enc(r), 0, 1), g2 = clamp(enc(G), 0, 1), B = clamp(enc(b), 0, 1); taught(t.who, R, g2, B, q); r = Math.max(0, r + dec(clamp(R + q[0] * t.kin, 0, 1)) - dec(R)); G = Math.max(0, G + dec(clamp(g2 + q[1] * t.kin, 0, 1)) - dec(g2)); b = Math.max(0, b + dec(clamp(B + q[2] * t.kin, 0, 1)) - dec(B));
@@ -111,11 +113,15 @@ export function finish(G, t) { // 자동 보정까지 마친 작은 사진의 �
   const px = preview(G, t, 0), T = bake('base', t, false, 33), o = [0, 0, 0]; for (let i = 0; i < px.length; i += 3) { taughtIn(T, 33, px[i], px[i + 1], px[i + 2], o); px.set(o, i); } return px;
 }
 export async function master(G, how, ask) { // 사진 한 장의 보정값을 모두 정한다
-  const t = await plan(G, how, ask), m = t.stats; if (!m.faces.length) return t;
-  const N = 17, px = preview(G, t, 0), o = [0, 0, 0], see = () => { const T = bake('base', t, false, N); return skin(G, m, i => { taughtIn(T, N, px[3 * i], px[3 * i + 1], px[3 * i + 2], o); toLab(dec(o[0]), dec(o[1]), dec(o[2]), o); return [...o]; }); }; // 얼굴이 어떤 색이 되는지 미리 본다
+  const t = await plan(G, how, ask), m = t.stats, N = 17, px = preview(G, t, 0), o = [0, 0, 0]; if (!m.faces.length) return bright();
+  const see = () => { const T = bake('base', t, false, N); return skin(G, m, i => { taughtIn(T, N, px[3 * i], px[3 * i + 1], px[3 * i + 2], o); toLab(dec(o[0]), dec(o[1]), dec(o[2]), o); return [...o]; }); }; // 얼굴이 어떤 색이 되는지 미리 본다
   let f = see(); if (f && t.kin && f.L > .755) { const all = t.kin, a = f.L; t.kin = 0; f = see(); if (f.L < .755) { t.kin = all * (.755 - f.L) / (a - f.L); f = see(); } } t.face = f; // 이미 밝은 얼굴이 하얗게 뜨지 않을 만큼만
   if (f) { const dh = f.h < 36 ? Math.min(9, (40 - f.h) * .5) : f.h > 56 ? (52 - f.h) * .6 : 0, much = f.C > .088 ? (.088 + (f.C - .088) * .4) / f.C : 1; if (dh || much < 1) t.skin = { h: f.h, dh, much }; } // 살색이 너무 붉거나 노랗거나 진하면 살색만 되돌린다
-  return t;
+  return bright();
+  function bright() { // 흰 곳이 원래보다 어두워졌거나 흰 곳이 없는 사진은 밝은 쪽을 조금 끌어올린다
+    if (t.shine != null) return t; const T = bake('base', t, false, N), was = [], now = [], tops = a => a.sort((x, y) => x - y)[a.length * .98 | 0]; for (let i = 0, n = px.length / 3; i < n; i += 5) { toLab(dec(G.data[4 * i] / 255), dec(G.data[4 * i + 1] / 255), dec(G.data[4 * i + 2] / 255), o); was.push(o[0]); taughtIn(T, N, px[3 * i], px[3 * i + 1], px[3 * i + 2], o); toLab(dec(o[0]), dec(o[1]), dec(o[2]), o); now.push(o[0]); }
+    const a = tops(was), b = tops(now); t.shine = clamp((Math.min(a + .4 * Math.max(0, .945 - a), .968) - b) / Math.max(.4, glow(b)), 0, .07) * (t.lone || t.night ? .3 : t.lamp?.sunset ? .4 : 1) * (t.face ? 1 - soft(t.face.L, .62, .74) : 1); return t;
+  }
 }
 // 사진마다 다른 기본값. data: 줄인 사진 RGBA, subject: 주인공 상자(0~1, 폭·높이 각각), kind: person|food|view|''
 export function auto({ data, width: w, height: h }, { subject = null, kind = '', merged = false } = {}) {
