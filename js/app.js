@@ -279,9 +279,9 @@ function follow(r) { // 물건들이 지금 어디 있는지
   }
 }
 const read = new Map(); // 읽을 시간이 지난 설명은 구도 이름만 남기고 접는다. 물건 자리를 가리지 않게
-function card(title = '', text = '') {
+function card(title = '', text = '', short = false) { // short: 이름만 남긴다. 위쪽 지시와 같은 말이거나 포즈가 다 맞았을 때
   const c = $('card'), a = $('cardName'), b = $('cardText'), key = title + text, now = performance.now(); if (a.textContent !== title) a.textContent = title; if (b.textContent !== text) b.textContent = text; a.hidden = !title; c.classList.toggle('on', !!text); if (!text) return;
-  if (!read.has(key)) read.set(key, now); c.classList.toggle('mini', !!title && now - read.get(key) > 2500 + text.length * 70);
+  if (!read.has(key)) read.set(key, now); c.classList.toggle('mini', !!title && (short || now - read.get(key) > 2500 + text.length * 70));
 }
 $('card').addEventListener('click', () => { const k = $('cardName').textContent + $('cardText').textContent; read.set(k, $('card').classList.contains('mini') ? performance.now() : -1e9); });
 
@@ -363,7 +363,7 @@ function think(t) {
       if (tip && hit && !close) tell += ` ${tip}.`; if (S.ready && opt.auto && t - S.hitAt > 700 && !S.busy && !S.arming && !S.note && !S.auto) { S.auto = l.act && S.posedAt ? 'pose' : true; shoot(); }
     }
   }
-  sides(t); card(name, S.note || S.arming || !opt.tell ? '' : tell); const busy = S.stage === 'look' && S.asked || S.stage === 'fit' && !S.lay; $('busy').classList.toggle('on', busy);
+  sides(t); card(name, S.note || S.arming || !opt.tell ? '' : tell, !!S.act && (S.ready || tell === text + '.')); const busy = S.stage === 'look' && S.asked || S.stage === 'fit' && !S.lay; $('busy').classList.toggle('on', busy);
   if (S.note) { if (t < S.note.until) { text = S.note.msg; on = S.note.on; } else S.note = null; }
   $('shutter').classList.toggle('on', S.ready); if (!S.arming) hint(text, on);
 }
