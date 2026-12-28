@@ -1,5 +1,5 @@
 # 시험용 주소. 8131은 지금 올라가 있는 것(/tmp/a), 8132는 고친 것(/tmp/b). 카메라가 켜지는 과정을 적어 보낸다
-import http.server, os, re, sys, threading, time
+import http.server, os, re, ssl, sys, threading, time
 T0 = time.time(); LOG = open('/tmp/cam.txt', 'a', buffering=1, encoding='utf-8')
 JS = r'''<script>(() => {
 const run = Math.random().toString(36).slice(2, 6), t0 = performance.now(), say = (...a) => { const l = `${run} ${performance.now() - t0 | 0} ${a.join(' ')}`; fetch('/log', { method: 'POST', body: l, keepalive: true }).catch(() => {}); };
@@ -20,12 +20,13 @@ def make(root, tag):
         def give(self, b, t): self.send_response(200); self.send_header('content-type', t); self.send_header('content-length', str(len(b))); self.send_header('cache-control', 'no-store'); self.end_headers(); self.wfile.write(b)
         def do_GET(self):
             p = self.path.split('?')[0]
-            if p in ('/', '/index.html'): return self.give(open(root + '/index.html', encoding='utf-8').read().replace('<head>', '<head>' + JS, 1).replace('구도 카메라', '시험' + tag).encode(), 'text/html; charset=utf-8')
-            if p == '/manifest.webmanifest': return self.give(open(root + p, encoding='utf-8').read().replace('구도 카메라', '시험' + tag).encode(), 'application/manifest+json')
+            if p in ('/', '/index.html'): return self.give(open(root + '/index.html', encoding='utf-8').read().replace('<head>', '<head>' + JS, 1).replace('구도 카메라', '새시험' + tag).encode(), 'text/html; charset=utf-8')
+            if p == '/manifest.webmanifest': return self.give(open(root + p, encoding='utf-8').read().replace('구도 카메라', '새시험' + tag).encode(), 'application/manifest+json')
             super().do_GET()
         def do_POST(self):
             b = self.rfile.read(int(self.headers.get('content-length', 0))); LOG.write(f"{time.time() % 100000:.1f} {tag} {b.decode('utf-8', 'replace')}\n"); self.give(b'ok', 'text/plain')
         def log_message(self, *a): pass
     return H
-for port, root, tag in ((8131, '/tmp/a', 'A'), (8132, '/tmp/b', 'B')): threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', port), make(root, tag)).serve_forever, daemon=True).start()
+for port, root, tag in ((8131, '/tmp/a', 'A'), (8132, '/tmp/b', 'B')): # https로 연다. http는 설정이 허용이어도 아이폰이 묻는다
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), make(root, tag)); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain('/tmp/cert/site.pem', '/tmp/cert/site.key'); srv.socket = c.wrap_socket(srv.socket, server_side=True); threading.Thread(target=srv.serve_forever, daemon=True).start()
 while True: time.sleep(60)

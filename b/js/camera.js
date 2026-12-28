@@ -23,10 +23,10 @@ export class Camera {
     this.stop(); throw err ?? { name: 'dark' };
   }
   async take(front, late, ms) {
-    this.stop(); let over = false;
+    this.stop();
     const ask = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: front ? 'user' : 'environment' }, ...(this.small ? { width: { ideal: 1920 }, height: { ideal: 1440 } } : { width: { ideal: 4032 }, height: { ideal: 3024 } }), frameRate: { ideal: 30 } } });
-    ask.then(s => { if (over || late()) s.getTracks().forEach(t => t.stop()); }, () => {}); // 늦게 온 것은 끈다
-    const s = await (await allowed() === 'granted' ? soon(ask, 6000).catch(e => { over = true; throw e; }) : ask); if (late()) return false; // 허용 창이 떠 있으면 얼마든지 기다린다
+    ask.then(s => { if (late()) s.getTracks().forEach(t => t.stop()); }, () => {}); // 늦게 온 것은 끈다
+    const s = await ask; if (late()) return false; // 허용 창이 떠 있는지 알 길이 없어서(떠 있어도 'granted'라고 할 때가 있다) 얼마든지 기다린다
     const t = s.getVideoTracks()[0], can = t.getCapabilities?.() ?? {}, v = this.video, calls = !!v.requestVideoFrameCallback;
     Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, still: null });
     this.near = can.focusDistance?.min; // 이보다 가까우면 초점이 안 맞는다 (m)
