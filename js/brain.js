@@ -24,9 +24,9 @@ const ALIVE = new Set(['person', 'pet']), TABLETOP = new Set(['cake', 'dish', 'f
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
 
 /* ---------- 받기 ---------- */
-const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3]];
+const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3], ['models/portrait.onnx', .4]];
 const base = new URL('..', import.meta.url).href;
-let detect, view, rank, face, eye, hand;
+let detect, view, rank, face, eye, hand, glow;
 async function bring(parts, tell) {
   const total = parts.reduce((a, p) => a + p[1], 0), got = parts.map(() => 0), say = () => tell && postMessage({ progress: got.reduce((a, b) => a + b, 0) / total });
   const box = await caches.open('gudo-ai-1').catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
@@ -55,7 +55,7 @@ async function load() {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
-  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]); hand = await open(f[6]);
+  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]); hand = await open(f[6]); glow = await open(f[7]);
 }
 
 /* ---------- 물체·얼굴 ---------- */
@@ -452,8 +452,8 @@ const JOBS = {
     const found = await findThings(q.det, q.ar), faces = found.faces, things = tidy(found.things), chosen = await findMain(q, things, chooseSubjects(things, q.ar, q.mode, q.pick, q.was)), p = q.small ? await plan(q, chosen) : null;
     return { ...chosen, faces, ar: q.ar, plan: p };
   },
-  async grade(q) { // 사진(256×256) → 전문 보정가라면 색을 어떻게 옮길지 적은 표(33³)
-    const n = 65536, x = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = q.px[i * 4 + c] / 255; return (await hand.run({ image: new ort.Tensor('float32', x, [1, 3, 256, 256]) })).lut.data;
+  async grade(q) { // 줄인 사진(높이 256) → 전문 보정가라면 색을 어떻게 옮길지 적은 표(33³). who: 인물 보정가에게 묻는다
+    const w = q.px.length / 1024, n = 256 * w, x = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = q.px[i * 4 + c] / 255; return (await (q.who ? glow : hand).run({ image: new ort.Tensor('float32', x, [1, 3, 256, w]) })).lut.data;
   },
 };
 const why = e => String(e?.message ?? e);

@@ -2,7 +2,7 @@
 import { ai, sheet } from './ai.js';
 import { decode, readExif, putExif } from './camera.js';
 import { Lab } from './lab.js';
-import { LOOKS, SMALL, bake, auto, ground, lift, master, suit } from './color.js';
+import { LOOKS, SMALL, adopt, bake, auto, finish, ground, lift, master, order, suit } from './color.js';
 import { makeTracker } from './tracker.js';
 import { matrix, fitIn, upright, focal, size } from './frame.js';
 import { review, focusOf, shutter } from './review.js';
@@ -12,11 +12,12 @@ import { rank, weekly } from './grade.js';
 import { roll } from './roll.js';
 import { saved, passed } from './store.js';
 import { judge } from './lessons.js';
+import { teach } from './teach.js';
 import { opt, learnPhone } from './setup.js';
 import { $, clamp, el, icon, page, words, sure, tick, iphone } from './ui.js';
 
 const KNOBS = [['expo', '밝기'], ['contrast', '대비'], ['light', '밝은 곳'], ['dark', '그늘'], ['warm', '색온도'], ['sat', '색 농도'], ['sharp', '선명하게'], ['grain', '입자']];
-const FOOD = ['cake', 'dish', 'fruit', 'cup', 'glass'], STRIP = Object.keys(LOOKS);
+const FOOD = ['cake', 'dish', 'fruit', 'cup', 'glass'];
 const P = { s: null, tab: 'review', knob: 'expo', turn: 0, part: '', card: { shape: SHAPES[saved.get('cardShape')] ? saved.get('cardShape') : '4:5', paper: PAPERS[saved.get('cardPaper')] ? saved.get('cardPaper') : 'white', lines: saved.get('cardLines', '0') === '1' }, file: null };
 let lab = null, making = null, quick = 0, wait = 0;
 const view = $('view'), engine = () => { if (!lab || lab.gl.isContextLost()) lab = new Lab(); return lab; };
@@ -158,11 +159,16 @@ function comment(s) { // 고칠 점 하나, 없으면 촬영 정보
 }
 function strip() { // 이 사진에 입혀 본 작은 그림들
   const s = P.s, box = $('strip'), n = Math.round(58 * Math.min(3, devicePixelRatio || 1)), side = Math.min(s.crop.w, s.crop.w / s.crop.ar), c = { ...s.crop, w: side, ar: 1 };
-  if (!box.children.length) box.append(...STRIP.map(k => el('button', { type: 'button', role: 'radio', 'data-id': k, onclick: () => pickLook(k) }, el('canvas', { width: n, height: n }), LOOKS[k].name)));
-  STRIP.forEach((k, i) => { lab.develop([n, n], { ...dress(s, k, { power: 100, knobs: s.edit.knobs, ev: s.edit.ev }, 17), grain: 0 }, matrix(c, s.AR)); box.children[i].firstChild.getContext('2d').drawImage(lab.canvas, 0, 0, n, n); });
+  if (!box.children.length) { box.append(...order().map(k => el('button', { type: 'button', role: 'radio', 'data-id': k, onclick: () => pickLook(k) }, el('canvas', { width: n, height: n }), LOOKS[k].name))); box.firstChild.after(el('button', { type: 'button', id: 'toLearn', onclick: learn }, el('span', {}, icon('plus')), '배우기')); }
+  for (const b of box.children) if (b.dataset.id) { lab.develop([n, n], { ...dress(s, b.dataset.id, { power: 100, knobs: s.edit.knobs, ev: s.edit.ev }, 17), grain: 0 }, matrix(c, s.AR)); b.firstChild.getContext('2d').drawImage(lab.canvas, 0, 0, n, n); }
   draw(); marks();
 }
-function marks() { for (const b of $('strip').children) { b.setAttribute('aria-checked', String(b.dataset.id === P.s?.edit.look)); b.classList.toggle('best', b.dataset.id === P.s?.best1); } }
+function learn() { // 다른 앱에서 보정한 같은 사진을 보고 그 색감을 필터로 만든다
+  const s = P.s; if (!s) return; teach(async () => { for (let i = 0; i < 40 && !s.tone.pro && ai.state !== 'dead'; i++) await new Promise(r => setTimeout(r, 100)); const G = s.ground; return { data: G.data, w: G.w, h: G.h, px: finish(G, s.tone) }; }, () => s.edit.look, id => {
+    adopt(); $('strip').replaceChildren(); if (!LOOKS[s.edit.look]) s.edit.look = 'base'; if (!LOOKS[saved.get('look', 'base')]) saved.set('look', 'base'); photo.taught(); if (P.s !== s) return; if (id) pickLook(id); else { redraw(); power(); sign(); } strip(); if (id) $('strip').querySelector(`[data-id=${id}]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  });
+}
+function marks() { for (const b of $('strip').children) if (b.dataset.id) { b.setAttribute('aria-checked', String(b.dataset.id === P.s?.edit.look)); b.classList.toggle('best', b.dataset.id === P.s?.best1); } }
 function pickLook(k) { const s = P.s; if (!s) return; s.edit.look = k; s.edit.power = 100; saved.set('look', k); photo.looked(k); tick(); marks(); power(); sign(); redraw(); }
 function power() { const s = P.s, none = s.edit.look === 'none'; $('power').parentNode.style.visibility = none ? 'hidden' : ''; $('power').value = s.edit.power; $('powerValue').textContent = s.edit.power; }
 function top() {

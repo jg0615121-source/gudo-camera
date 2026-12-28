@@ -50,10 +50,11 @@ function local(m) { // 그늘과 밝은 곳, 얼굴과 주인공. 단위는 스�
   const night = m.p50 < .2 && m.p90 < .62, size = f => (f.box[2] - f.box[0]) * (f.box[3] - f.box[1]), me = m.faces.length ? m.faces.reduce((a, f) => a + f.v * size(f), 0) / m.faces.reduce((a, f) => a + size(f), 0) : m.main?.v ?? null;
   let dark = .28 + .5 * ramp(m.dark, .1, .45) * ramp(m.p90, .4, .75) + .3 * ramp(.3 - m.p50, 0, .16); // 밝은 곳과 어두운 곳이 함께 있거나 전체가 어두우면 눈으로 본 것처럼 그늘을 연다
   if (me != null) dark += .75 * ramp(.45 - me, 0, .18) * ramp(m.p90, .4, .75); // 주인공이 그늘에 있다
-  dark = Math.min(dark, 1.15); if (me != null && me < .1 && m.p90 > .45 && !m.faces.length) dark = .2; // 노을 앞 실루엣은 그대로 둔다
+  dark = Math.min(dark * (1 - .22 * ramp(.42 - m.p50, 0, .16)), 1); if (me != null && me < .1 && m.p90 > .45 && !m.faces.length) dark = .2; // 노을 앞 실루엣은 그대로 둔다
+  const flash = m.faces.length ? .65 * ramp(me, .34, .46) * ramp(m.dark, .35, .58) : 0; dark *= 1 - flash; // 플래시를 터뜨린 밤 사진: 얼굴은 이미 밝고 둘레만 어둡다. 둘레를 열면 뿌옇게 뜬다
   const lone = m.dark > .75 && (me == null || me > .42); if (night) dark = Math.min(dark, .4); if (lone) dark = Math.min(dark, .12); // lone: 달처럼 까만 바탕에 밝은 것 하나
-  const light = (.1 + .22 * ramp(m.high, .06, .35)) * (m.p90 < .6 ? .4 : 1); // 흐린 하늘이나 흰 벽을 잿빛으로 만들지 않을 만큼만
-  return { dark, light, night, me, lone };
+  const light = (.08 + .2 * ramp(m.high, .06, .35)) * (m.p90 < .6 ? .4 : 1) * (1 - .55 * ramp(m.p50, .6, .78)); // 흐린 하늘이나 흰 벽을 잿빛으로 만들지 않을 만큼만
+  return { dark, light, night, me, lone, flash };
 }
 
 function around(m, t) { // 얼굴은 살짝 밝게, 가장자리는 살짝 어둡게. 손으로 부분 보정을 하는 것과 같다
@@ -64,14 +65,14 @@ function around(m, t) { // 얼굴은 살짝 밝게, 가장자리는 살짝 어�
   return map;
 }
 
-export function preview({ data, w, h, base, V }, t, N = 256) { // 부분 명암을 입힌 작은 사진(N×N). 화면에 그리는 식(lab.js)과 같다. N이 0이면 줄이지 않고 색 셋씩 준다
-  const spot = t.around, wb = (N && t.wb || [1, 1, 1]).map(v => v ** (1 / 2.2)), out = new Uint8ClampedArray(N * N * 4), px = new Float32Array(w * h * 3);
+export function preview({ data, w, h, base, V }, t, N = 256, M = N) { // 부분 명암을 입힌 작은 사진(높이 N, 폭 M). 화면에 그리는 식(lab.js)과 같다. N이 0이면 줄이지 않고 색 셋씩 준다
+  const spot = t.around, wb = (N && t.wb || [1, 1, 1]).map(v => v ** (1 / 2.2)), out = new Uint8ClampedArray(N * M * 4), px = new Float32Array(w * h * 3);
   for (let i = 0; i < w * h; i++) {
     const b = base[i], ev = (spot ? spot.d[2 * i] * V[i] + spot.d[2 * i + 1] : 0) + t.dark * ramp(b, 0, .09) * (1 - ramp(b, .14, .62)) - t.light * ramp(b, .55, .92) * (1 - ramp(b, .93, 1)), k = clamp(2 ** (ev / 2.2), .3, 3.2), m0 = Math.max(data[4 * i], data[4 * i + 1], data[4 * i + 2]) / 255, m1 = m0 * k, room = 1.001 - m0, q = (m1 > m0 ? k * (m0 + room * (1 - Math.exp(-(m1 - m0) / room))) / m1 : k) / 255;
     for (let c = 0; c < 3; c++) px[3 * i + c] = data[4 * i + c] * q * wb[c];
   }
   if (!N) return px;
-  for (let y = 0, o = 0; y < N; y++) for (let x = 0; x < N; x++, o += 4) { const fx = clamp((x + .5) * w / N - .5, 0, w - 1), fy = clamp((y + .5) * h / N - .5, 0, h - 1), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), u = fx - x0, v = fy - y0; for (let c = 0; c < 3; c++) { const q = (X, Y) => px[3 * (Y * w + X) + c]; out[o + c] = 255 * ((q(x0, y0) * (1 - u) + q(x1, y0) * u) * (1 - v) + (q(x0, y1) * (1 - u) + q(x1, y1) * u) * v); } out[o + 3] = 255; }
+  for (let y = 0, o = 0; y < N; y++) for (let x = 0; x < M; x++, o += 4) { const fx = clamp((x + .5) * w / M - .5, 0, w - 1), fy = clamp((y + .5) * h / N - .5, 0, h - 1), x0 = fx | 0, y0 = fy | 0, x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1), u = fx - x0, v = fy - y0; for (let c = 0; c < 3; c++) { const q = (X, Y) => px[3 * (Y * w + X) + c]; out[o + c] = 255 * ((q(x0, y0) * (1 - u) + q(x1, y0) * u) * (1 - v) + (q(x0, y1) * (1 - u) + q(x1, y1) * u) * v); } out[o + 3] = 255; }
   return out;
 }
 
@@ -82,8 +83,8 @@ export function skin({ w, h }, m, see) { // 얼굴 살색의 가운데 값. see:
 
 export async function plan(G, how, ask) { // G: ground가 재어 둔 것. how: { kind, main, faces, info, merged }. ask: 전문가 모델에게 묻는 함수
   const m = measure(G, how), o = local(m), l = lamp(G, how, o.night, m.blown), t = { ...o, stats: m, lamp: l, wb: l && gains(l), ...how.force }; t.around = follow(G, around(m, t));
-  t.pro = ask ? await ask(preview(G, t)).catch(e => { console.warn(e); return null; }) : null;
-  const rich = ramp(m.col, .46, .66), S = STYLE[how.kind] ?? STYLE.etc; // 이미 진한 사진은 더 진하게 하지 않는다
-  return { ...t, expo: how.kind === 'food' ? .12 * (1 - ramp(m.p90, .75, .92)) : 0, contrast: S.contrast - .08 * rich - .12 * ramp(.24 - m.p50, 0, .14), sat: S.sat - .1 * rich, clarity: S.clarity, sharp: how.merged ? .3 : .1, trust: 1 - .35 * rich, sink: (m.faces.length ? .6 * ramp(t.me, .5, .78) : 1) * (1 - .5 * ramp(m.p50, .6, .8)), rise: (t.lone ? .25 : t.night ? .6 : 1) * (l?.sunset ? .45 : 1) * (1 - .6 * ramp(m.p90, .72, .9)), // 달, 밤, 노을, 이미 밝은 곳이 있는 사진은 덜 밝힌다
+  const put = (...a) => ask ? ask(...a).catch(e => { console.warn(e); return null; }) : null, wide = Math.max(0, ...m.faces.map(f => f.box[2] - f.box[0])), kin = m.faces.length ? (how.kind === 'person' ? .75 : .4) * ramp(wide, .02, .07) * (1 - o.flash) : 0; t.pro = await put(preview(G, t)); t.who = kin ? await put(preview(G, t, 256, Math.round(256 * G.w / G.h)), true) : null; // 얼굴이 있으면 인물 보정가에게도 묻는다
+  const rich = ramp(m.col, .46, .66), S = STYLE[how.kind] ?? STYLE.etc; // 이미 진한 사진은 더 진하게 하지 않는다. 대비는 그늘을 연 만큼 돌려준다. hush: 흑백에 가까운 사진에는 색을 입히지 않는다
+  return { ...t, kin, expo: how.kind === 'food' ? .12 * (1 - ramp(m.p90, .75, .92)) : 0, contrast: S.contrast + .1 + .16 * t.dark + .3 * t.light - .08 * rich - .12 * ramp(.24 - m.p50, 0, .14), black: clamp((m.p1 - .015) * .45, 0, .05) * (t.lone ? 0 : 1), sat: S.sat - .1 * rich, clarity: S.clarity, sharp: how.merged ? .3 : .1, trust: 1 - .35 * rich, hush: ramp(m.col, .03, .12), sink: (m.faces.length ? .6 * ramp(t.me, .5, .78) : .85) * (1 - .8 * ramp(m.p50, .55, .76)), rise: (t.lone ? .25 : t.night ? .6 : 1) * (l?.sunset ? .45 : 1) * (1 - .6 * ramp(m.p90, .72, .9)), // 달, 밤, 노을, 이미 밝은 곳이 있는 사진은 덜 밝힌다
     anchor: ramp(m.blown, .001, .02), ...how.force };
 }

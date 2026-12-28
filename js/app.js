@@ -4,7 +4,7 @@ import { Camera, readExif } from './camera.js';
 import { makeTracker } from './tracker.js';
 import { Focus, probe } from './focus.js';
 import { Live } from './live.js';
-import { LOOKS, auto, lift, shine, suit, wish } from './color.js';
+import { LOOKS, auto, lift, order, shine, suit, wish } from './color.js';
 import * as C from './coach.js';
 import { pose, twist, apart } from './pose.js';
 import { saved } from './store.js';
@@ -143,18 +143,18 @@ for (const n of ['pointerup', 'pointercancel']) sun.addEventListener(n, () => { 
 sun.addEventListener('keydown', e => { const d = { ArrowUp: .3, ArrowRight: .3, ArrowDown: -.3, ArrowLeft: -.3 }[e.key]; if (d) { e.preventDefault(); setEv(S.ev + d); } });
 
 /* ---------- 색감 ---------- */
-const NAMES = Object.keys(LOOKS), look = () => saved.get('look', 'base');
+const look = () => LOOKS[saved.get('look', 'base')] ? saved.get('look', 'base') : 'base';
 const lit = m => { const a = shape(), x = m?.face?.box ?? m?.box; return [{ data: shot.d, width: tw, height: th }, { subject: x && [x[0], x[1] * a, x[2], x[3] * a], kind: m?.kind === 'person' ? 'person' : FOOD.includes(m?.kind) ? 'food' : m ? '' : 'view' }]; }; // 지금 화면과 주인공 자리
 function looks(opened) {
-  const box = $('looks').firstElementChild, now = LOOKS[look()] ? look() : 'base', m = S.main ?? S.seen?.subjects[0], best = opened && S.seen && shot.d ? suit(m, auto(...lit(m))) : null;
-  if (!box.children.length) box.append(...NAMES.map(k => el('button', { type: 'button', role: 'radio', textContent: LOOKS[k].name, 'data-id': k, onclick: () => setLook(k) })));
+  const box = $('looks').firstElementChild, now = look(), m = S.main ?? S.seen?.subjects[0], best = opened && S.seen && shot.d ? suit(m, auto(...lit(m))) : null;
+  if (!box.children.length) box.append(...order().map(k => el('button', { type: 'button', role: 'radio', textContent: LOOKS[k].name, 'data-id': k, onclick: () => setLook(k) })));
   let at = null; for (const b of box.children) { const on = b.dataset.id === now; b.setAttribute('aria-checked', String(on)); if (opened) b.classList.toggle('best', b.dataset.id === best); if (on) at = b; }
   box.style.transform = `translateX(${$('looks').clientWidth / 2 - at.offsetLeft - at.offsetWidth / 2}px)`; if (live.look !== now) live.set(now);
 }
 function setLook(k) { if (k === look()) return; saved.set('look', k); tick(); looks(); }
-const turnLook = d => { const i = NAMES.indexOf(look()) + d; if (NAMES[i]) setLook(NAMES[i]); };
+const turnLook = d => { const l = order(), i = l.indexOf(look()) + d; if (l[i]) setLook(l[i]); };
 let from = null; $('looks').addEventListener('pointerdown', e => { from = e.clientX; }); addEventListener('pointerup', e => { if (from != null && Math.abs(e.clientX - from) > 28) turnLook(e.clientX < from ? 1 : -1); from = null; });
-photo.looked = () => {}; addEventListener('resize', () => { if (app.dataset.page === 'cam') looks(); });
+photo.looked = () => {}; photo.taught = () => $('looks').firstElementChild.replaceChildren(); addEventListener('resize', () => { if (app.dataset.page === 'cam') looks(); });
 /* ---------- 구도 고르기 ---------- */
 const NS = 'http://www.w3.org/2000/svg', sketch = id => 'M0 0h24v32H0z' + (id === 'auto' ? 'M8 12V9.5h2.5M16 12V9.5h-2.5M8 20v2.5h2.5M16 20v2.5h-2.5' : C.linesOf(id, id.startsWith('triangle') ? { y: .2 } : {}).map(l => l.map(([x, y], i) => `${i ? 'L' : 'M'}${(x * 24).toFixed(1)} ${(y * 32).toFixed(1)}`).join('')).join(''));
 function kinds() { // 직접 고른 구도. '자동'이면 가이드가 장면에 맞춰 정한다. 고른 것을 한 번 더 누르면 뒤집힌다
