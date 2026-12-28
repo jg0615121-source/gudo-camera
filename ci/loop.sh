@@ -16,7 +16,7 @@ while [ $SECONDS -lt $end ] && [ $((SECONDS - idle)) -lt 1500 ]; do
   now=$(git ls-remote "$URL" refs/heads/ask | cut -c1-40)
   if [ -n "$now" ] && [ "$now" != "$last" ]; then
     last=$now; git fetch -q --depth 1 "$URL" ask && git checkout -qf FETCH_HEAD; [ -f ci/stop ] && break
-    rm -rf $OUT && mkdir -p $OUT; t=$SECONDS; say "시작 ${now:0:7}"; limit 1500 bash ci/run.sh > $OUT/all.txt 2>&1; echo "${now:0:7} 코드 $? $((SECONDS - t))초" > $OUT/done.txt; give "${now:0:7}"; idle=$SECONDS
+    rm -rf $OUT && mkdir -p $OUT; t=$SECONDS; say "시작 ${now:0:7}"; limit 2700 bash ci/run.sh > $OUT/all.txt 2>&1; echo "${now:0:7} 코드 $? $((SECONDS - t))초" > $OUT/done.txt; give "${now:0:7}"; idle=$SECONDS
   fi
   sleep 3
 done

@@ -27,6 +27,6 @@ def make(root, tag):
             b = self.rfile.read(int(self.headers.get('content-length', 0))); LOG.write(f"{time.time() % 100000:.1f} {tag} {b.decode('utf-8', 'replace')}\n"); self.give(b'ok', 'text/plain')
         def log_message(self, *a): pass
     return H
-for port, root, tag in ((8131, '/tmp/a', 'A'), (8132, '/tmp/b', 'B')): # https로 연다. http는 설정이 허용이어도 아이폰이 묻는다
+for port, root, tag in ((8131, '/tmp/a', 'A'), (8132, '/tmp/b', 'B'), (8133, '/tmp/c', 'C')): # https로 연다. http는 설정이 허용이어도 아이폰이 묻는다
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), make(root, tag)); c = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); c.load_cert_chain('/tmp/cert/site.pem', '/tmp/cert/site.key'); srv.socket = c.wrap_socket(srv.socket, server_side=True); threading.Thread(target=srv.serve_forever, daemon=True).start()
 while True: time.sleep(60)

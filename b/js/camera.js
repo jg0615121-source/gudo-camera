@@ -12,13 +12,13 @@ export class Camera {
     if (this.opening && this.side === front) return this.opening;
     const p = this.opening = this.start(this.side = front), done = () => { if (this.opening === p) this.opening = null; }; p.then(done, done); return p;
   }
-  async start(front) { // 아이폰은 켜지자마자 부르면 켜졌다고 해 놓고 화면을 안 보낼 때가 있다. 첫 장이 올 때까지 몇 번 다시 켠다
+  async start(front) { // 아이폰은 켜졌다고 해 놓고 곧바로 화면을 끊을 때가 있다. 홈 화면 아이콘에서 묻지 않고 켜지면 자주 그런다. 첫 장이 올 때까지 다시 켠다
     if (!navigator.mediaDevices?.getUserMedia) throw { name: 'none' };
     const me = this.turn = (this.turn ?? 0) + 1, late = () => me !== this.turn; let err;
     for (let n = 0; n < 4; n++) {
       if (n) await wait(300); if (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); if (late()) return this.opening;
       err = null; try { if (await this.take(front, late, 1500 + n * 600)) return; } catch (e) { err = e; } if (late()) return this.opening;
-      if (err && (['NotFoundError', 'OverconstrainedError'].includes(err.name) || err.name === 'NotAllowedError' && await allowed() !== 'granted')) break; // 허용해 둔 아이폰이 막혔다고 하면 아직 덜 켜진 것이라 다시 해 본다
+      if (err && !document.hidden && (['NotFoundError', 'OverconstrainedError'].includes(err.name) || err.name === 'NotAllowedError' && await allowed() !== 'granted')) break; // 허용해 둔 아이폰이 막혔다고 하면 아직 덜 켜진 것이라 다시 해 본다
     }
     this.stop(); throw err ?? { name: 'dark' };
   }
@@ -36,7 +36,7 @@ export class Camera {
     v.srcObject = s; v.play().catch(() => {});
     const tick = () => { if (this.stream !== s) return; this.came = this.fresh = true; if (!this.frames++) setTimeout(() => { if (this.stream === s && !document.hidden && this.frames < 45) this.lighten(); }, 2500); v.requestVideoFrameCallback(tick); };
     if (calls) v.requestVideoFrameCallback(tick);
-    for (const end = performance.now() + ms; !this.came && performance.now() < end && !late();) { await wait(16); if (!calls && v.videoWidth && v.currentTime > 0) this.came = true; }
+    for (let end = performance.now() + ms, mute = 0; !this.came && performance.now() < end && !late();) { await wait(16); if (!calls && v.videoWidth && v.currentTime > 0) this.came = true; if (!t.muted) mute = 0; else if (!mute) end = Math.min(end, mute = performance.now() + 500); } // 켜지자마자 소리 없이 꺼진(mute) 것이면 덜 기다린다
     return this.came;
   }
   lighten() { // 큰 화면이 버거운 폰이면 미리보기만 낮춘다. 사진은 그대로 크게 찍힌다

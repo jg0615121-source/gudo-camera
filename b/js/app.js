@@ -89,9 +89,10 @@ function startLive() {
 }
 cam.small = saved.get('small', '') === '1'; cam.onsmall = () => saved.set('small', '1');
 const again = () => { if (app.dataset.page === 'cam' && !document.hidden) { cam.stop(); openCamera(cam.front); } }; cam.onlost = again;
-let beat = 0, idle = 0, tries = 0; setInterval(() => { // 전화를 받거나 다른 앱에 다녀온 뒤 화면이 멈춰 있으면 다시 켠다
-  const on = app.dataset.page === 'cam' && !document.hidden && !S.busy && cam.on && video.requestVideoFrameCallback; if (!on || cam.frames !== beat) { if (on) tries = 0; beat = cam.frames; idle = 0; } else if (++idle > 2 && tries < 3) { idle = 0; tries++; again(); }
-}, 1000);
+let beat = 0, idle = 0, tries = 0; setInterval(() => { // 켜진 뒤에 화면이 멈추면(전화, 다른 앱, 켜지자마자 끊긴 카메라) 다시 켠다
+  const on = app.dataset.page === 'cam' && !document.hidden && !S.busy && cam.on && !cam.opening && video.requestVideoFrameCallback; if (!on || cam.frames !== beat) { if (on && cam.frames > 60) tries = 0; beat = cam.frames; idle = 0; }
+  else if (++idle > (cam.track.muted ? 2 : 5) && tries < 4) { idle = 0; tries++; again(); }
+}, 500);
 document.addEventListener('visibilitychange', () => { // 다른 앱에 갔다 오면 멈춘 카메라를 다시 켠다
   if (document.hidden || app.dataset.page !== 'cam' || S.busy) return;
   if (cam.on) video.play().catch(() => {}); else if (!cam.opening) again();
@@ -469,7 +470,7 @@ function ring() { // 빛 찾기: 방향마다 잰 빛
   stroke(WHITE, 2, () => { pen.moveTo(cx, cy - R - 14); pen.lineTo(cx, cy - R + 14); });
 }
 function loop(t) {
-  requestAnimationFrame(loop); if (app.dataset.page !== 'cam' || S.busy) return; if (cam.on) S.offAt = 0; else { S.offAt ||= t; pen.clearRect(0, 0, FW, FH); return hint(t - S.offAt > 900 ? S.boot : ''); } // 화면이 까만 동안에는 무엇을 하는 중인지 알린다
+  requestAnimationFrame(loop); if (app.dataset.page !== 'cam' || S.busy) return; if (cam.on && !cam.opening) S.offAt = 0; else { S.offAt ||= t; pen.clearRect(0, 0, FW, FH); return hint(t - S.offAt > 900 ? S.boot : ''); } // 화면이 까만 동안에는 무엇을 하는 중인지 알린다
   watchSpin(); if (S.glide) { const k = clamp((t - S.glide.at) / S.glide.ms, 0, 1); setZoom(S.glide.from * (S.glide.to / S.glide.from) ** (1 - (1 - k) ** 3)); if (k === 1) S.glide = null; }
   S.got = false;
   if (video.videoWidth && (cam.fresh || !video.requestVideoFrameCallback)) {

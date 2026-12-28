@@ -6,12 +6,12 @@ if [ ! -f /tmp/ko ]; then # 한국어로 바꾸고 가짜 카메라를 켠다
   xcrun simctl shutdown "$DEV"; sleep 3; xcrun simctl boot "$DEV"; limit 600 xcrun simctl bootstatus "$DEV" -b > /dev/null 2>&1; touch /tmp/ko; fi
 if [ ! -d /tmp/cert ]; then mkdir /tmp/cert; ( cd /tmp/cert
   openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout ca.key -out ca.pem -subj "/CN=gudo test CA" -addext "basicConstraints=critical,CA:TRUE" -addext "keyUsage=critical,keyCertSign,cRLSign" 2>/dev/null
-  openssl req -newkey rsa:2048 -nodes -keyout site.key -out site.csr -subj "/CN=a.gudo.test" 2>/dev/null; printf 'subjectAltName=DNS:a.gudo.test,DNS:b.gudo.test\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' > ext
-  openssl x509 -req -in site.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -extfile ext -out site.pem 2>/dev/null ); xcrun simctl keychain "$DEV" add-root-cert /tmp/cert/ca.pem; echo "127.0.0.1 a.gudo.test b.gudo.test" | sudo tee -a /etc/hosts; fi
-if [ ! -d /tmp/a ]; then git fetch -q --depth 1 origin main && git worktree add -q /tmp/a FETCH_HEAD; fi; rm -rf /tmp/b; cp -R /tmp/a /tmp/b; rm -rf /tmp/b/.git; cp -R b/. /tmp/b/; : > /tmp/cam.txt; python3 ci/serve.py & S=$!; sleep 1; curl -s --cacert /tmp/cert/ca.pem -o /dev/null -w 'https %{http_code}\n' https://b.gudo.test:8132/
+  openssl req -newkey rsa:2048 -nodes -keyout site.key -out site.csr -subj "/CN=a.gudo.test" 2>/dev/null; printf 'subjectAltName=DNS:a.gudo.test,DNS:b.gudo.test,DNS:c.gudo.test\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' > ext
+  openssl x509 -req -in site.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -extfile ext -out site.pem 2>/dev/null ); xcrun simctl keychain "$DEV" add-root-cert /tmp/cert/ca.pem; echo "127.0.0.1 a.gudo.test b.gudo.test c.gudo.test" | sudo tee -a /etc/hosts; fi
+if [ ! -d /tmp/a ]; then git fetch -q --depth 1 origin main && git worktree add -q /tmp/a FETCH_HEAD; fi; rm -rf /tmp/b; cp -R /tmp/a /tmp/b; rm -rf /tmp/b/.git; cp -R b/. /tmp/b/; rm -rf /tmp/c; cp -R /tmp/b /tmp/c; cp -R c/. /tmp/c/; : > /tmp/cam.txt; python3 ci/serve.py & S=$!; sleep 1; curl -s --cacert /tmp/cert/ca.pem -o /dev/null -w 'https %{http_code}\n' https://b.gudo.test:8132/
 cd ui && xcodegen generate -q || exit 3
 limit 900 xcodebuild build-for-testing -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $OUT/build.txt 2>&1 || { grep -E "error|BUILD" $OUT/build.txt | head -20; exit 4; }; rm -f $OUT/build.txt
-limit 1400 xcodebuild test-without-building -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd -only-testing:Tests/Ask/testCam > $OUT/test.txt 2>&1; echo "test $?"; grep -E "error|Test Case|failed|passed" $OUT/test.txt | head -20; tail -c 20000 $OUT/test.txt > /tmp/t && mv /tmp/t $OUT/test.txt
+limit 2000 xcodebuild test-without-building -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd -only-testing:Tests/Ask/testLive > $OUT/test.txt 2>&1; echo "test $?"; grep -E "error|Test Case|failed|passed" $OUT/test.txt | head -20; tail -c 20000 $OUT/test.txt > /tmp/t && mv /tmp/t $OUT/test.txt
 for f in $OUT/*.png; do sips -s format jpeg -s formatOptions 85 -Z 1400 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 && rm "$f"; done; ls $OUT
 
 kill $S; cp /tmp/cam.txt $OUT/cam.txt

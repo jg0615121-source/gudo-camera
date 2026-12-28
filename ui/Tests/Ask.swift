@@ -33,11 +33,11 @@ final class Ask: XCTestCase {
     func camera(_ to: [String], _ s: String) { // 설정 → 앱 → Safari → 카메라
         set.terminate(); set.launch(); sleep(3); go(set, ["앱", "Apps"], wait: 3, swipe: 8); sleep(2); go(set, ["Safari"], wait: 3, swipe: 12); sleep(2); go(set, ["카메라", "Camera"], wait: 3, swipe: 10); sleep(2); go(set, to); sleep(1); shot(s); set.terminate()
     }
-    func tag(_ x: String) -> XCUIElement { home.icons["새시험" + x].firstMatch }
-    func add(_ x: String, _ port: Int) { // 사파리에서 열어 홈 화면에 추가
+    func tag(_ x: String) -> XCUIElement { home.icons[x].firstMatch }
+    func add(_ x: String, _ url: String) { // 사파리에서 열어 홈 화면에 추가
         if tag(x).exists { note("\(x) 아이콘 이미 있음"); return }
         for k in 1...4 {
-            XCUIDevice.shared.system.open(URL(string: "https://\(x.lowercased()).gudo.test:\(port)/")!); sleep(6); if safari.state != .runningForeground { note("사파리 상태 \(safari.state.rawValue)"); safari.activate(); sleep(5) }
+            XCUIDevice.shared.system.open(URL(string: url)!); sleep(6); if safari.state != .runningForeground { note("사파리 상태 \(safari.state.rawValue)"); safari.activate(); sleep(5) }
             if go(safari, ["MoreMenuButton"], wait: 8) { break }; shot("사파리\(x)\(k)")
         }
         sleep(2); go(safari, ["공유", "공유…", "공유하기", "Share"]); sleep(3)
@@ -45,12 +45,20 @@ final class Ask: XCTestCase {
         sleep(3); shot("추가\(x)"); go(safari, ["추가", "Add"]); sleep(4); note("\(x) 아이콘 \(tag(x).exists)")
     }
     func reach(_ x: String) -> Bool { XCUIDevice.shared.press(.home); usleep(900_000); XCUIDevice.shared.press(.home); sleep(1); for _ in 0..<4 where !tag(x).isHittable { home.swipeLeft(); sleep(1) }; if !tag(x).isHittable { note("\(x) 아이콘 못 찾음"); shot("아이콘없음"); return false }; return true }
-    func testCam() throws { // 허용으로 두고 아이콘으로 여러 번 켜서 카메라가 까맣게 남는지
+    func testLive() throws { // 새 아이폰처럼: 먼저 허용으로 바꾸고, 올라가 있는 주소를 처음으로 추가해 여러 번 켠다
         continueAfterFailure = true; safari.launch(); sleep(3); for x in ["xmark.circle.fill", "닫기", "Close", "계속", "Continue"] { if let e = find(safari, [x]) { e.tap(); sleep(1) } }
-        camera(yes, "허용으로"); add("A", 8131); add("B", 8132)
-        func on(_ x: String, _ s: String) { tag(x).tap(); sleep(2); if let a = alert(3) { note("\(s) 허용 창: \(a)"); shot("창" + s); allow() }; sleep(6); shot(s) }
-        for i in 1...7 { for x in ["A", "B"] { web.terminate(); sleep(1); guard reach(x) else { continue }; note("켬 \(x)\(i)"); on(x, "\(x)\(i)") } }
-        for x in ["B"] { web.terminate(); sleep(1); guard reach(x) else { continue }; note("켬 \(x) 나갔다 오기"); on(x, "\(x)나갔다"); for i in 1...3 { guard reach(x) else { break }; sleep(UInt32(i * 2)); note("돌아옴 \(x)\(i)"); on(x, "\(x)돌아옴\(i)") } }
+        camera(yes, "허용으로"); add("구도 카메라", link.absoluteString); add("새시험B", "https://b.gudo.test:8132/"); add("새시험C", "https://c.gudo.test:8133/")
+        func on(_ x: String, _ s: String, _ secs: UInt32 = 6) { tag(x).tap(); sleep(2); if let a = alert(3) { note("\(s) 허용 창: \(a)"); shot("창" + s); allow() } else { note("\(s) 창 안 뜸") }; sleep(secs); shot(s) }
+        func press(_ x: Double, _ y: Double) { web.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap() }
+        func off(_ x: String) -> Bool { web.terminate(); sleep(1); return reach(x) }
+        for i in 1...5 where off("구도 카메라") { on("구도 카메라", "허용\(i)"); press(0.5, 0.4); sleep(1); press(0.27, 0.86); sleep(1); note("누른 뒤: \(alert(2) ?? "안 뜸")") }
+        for i in 1...8 { for x in ["B", "C"] where off("새시험" + x) { on("새시험" + x, "\(x)허용\(i)", 4) } }
+        camera(["묻기", "Ask"], "묻기로")
+        for i in 1...2 where off("새시험B") { // 묻기일 때 한 번 허용한 뒤 앞뒤 전환, 나갔다 오기에서 또 묻는지
+            on("새시험B", "B묻기\(i)"); press(0.803, 0.097); sleep(1); note("앞으로 바꾼 뒤: \(alert(3) ?? "안 뜸")"); allow(); sleep(2); shot("B앞\(i)"); press(0.803, 0.097); note("뒤로 바꾼 뒤: \(alert(3) ?? "안 뜸")"); allow(); sleep(1)
+            if reach("새시험B") { sleep(3); on("새시험B", "B묻기돌아옴\(i)") }
+        }
+        if off("구도 카메라") { on("구도 카메라", "묻기"); sleep(3); shot("묻기나중") }
         note("끝")
     }
     func testAll() throws {
