@@ -34,6 +34,8 @@ final class Ask: XCTestCase {
         set.terminate(); set.launch(); sleep(3); go(set, ["앱", "Apps"], wait: 3, swipe: 8); sleep(2); go(set, ["Safari"], wait: 3, swipe: 12); sleep(2); go(set, ["카메라", "Camera"], wait: 3, swipe: 10); sleep(2); go(set, to); sleep(1); shot(s); set.terminate()
     }
     func testAll() throws {
-        continueAfterFailure = true; camera(["묻기", "Ask"], "묻기로"); openIcon("묻기1"); openIcon("묻기2"); see(web, "web1"); camera(yes, "허용으로"); openIcon("허용1"); openIcon("허용2"); note("끝")
+        continueAfterFailure = true; camera(yes, "허용으로"); web.terminate(); sleep(1); XCUIDevice.shared.press(.home); sleep(1); icon().tap(); sleep(25) // 새 버전으로 갈아탈 시간
+        for i in 1...3 { openIcon("새 버전 \(i)"); web.coordinate(withNormalizedOffset: CGVector(dx: 0.27, dy: 0.86)).tap(); sleep(1); note("구도 단추 뒤: \(alert(2) ?? "안 뜸")"); web.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.86)).tap(); sleep(3); note("셔터 뒤: \(alert(2) ?? "안 뜸")"); shot("셔터뒤\(i)") }
+        camera(["묻기", "Ask"], "묻기로"); openIcon("묻기일 때"); sleep(2); shot("묻기일때나중"); note("끝")
     }
 }
