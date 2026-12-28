@@ -89,7 +89,6 @@ function startLive() {
 }
 cam.small = saved.get('small', '') === '1'; cam.onsmall = () => saved.set('small', '1');
 const again = () => { if (app.dataset.page === 'cam' && !document.hidden) { cam.stop(); openCamera(cam.front); } }; cam.onlost = again;
-addEventListener('pagehide', () => cam.stop());
 let beat = 0, idle = 0, tries = 0; setInterval(() => { // 켜진 뒤에 화면이 멈추면(전화, 다른 앱, 켜지자마자 끊긴 카메라) 다시 켠다
   const on = app.dataset.page === 'cam' && !document.hidden && !S.busy && cam.on && !cam.opening && video.requestVideoFrameCallback, asking = S.note?.go === again;
   if (!on || cam.frames !== beat) { if (on && cam.frames > 60) tries = 0; if (asking) S.note = null; beat = cam.frames; idle = 0; }

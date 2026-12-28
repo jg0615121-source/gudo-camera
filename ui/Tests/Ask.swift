@@ -64,9 +64,14 @@ final class Ask: XCTestCase {
         if off("구도 카메라") { on("구도 카메라", "묻기"); sleep(3); shot("묻기나중") }
         note("끝")
     }
-    func testLog() throws { // 앱을 닫을 때 카메라를 꺼 두면 다음에 켤 때 안 끊기는지
+    func testLast() throws { // 올라간 것으로 마지막 확인: 허용이면 안 묻는지, 묻기면 다녀올 때 또 묻지 않는지
         continueAfterFailure = true; camera(yes, "허용으로")
-        for x in ["새시험C", "새시험B", "새시험C"] { for i in 1...6 { web.terminate(); sleep(1); guard reach(x) else { continue }; note("켬 \(x)\(i)"); tag(x).tap(); sleep(9) } }
+        func on(_ x: String, _ s: String) { tag(x).tap(); sleep(2); if let a = alert(4) { note("\(s) 허용 창: \(a.prefix(60))"); allow() } else { note("\(s) 창 안 뜸") }; sleep(5); shot(s) }
+        func off(_ x: String) -> Bool { web.terminate(); sleep(1); return reach(x) }
+        if off("구도 카메라") { on("구도 카메라", "갈아타기"); sleep(12) }
+        for i in 1...4 where off("구도 카메라") { on("구도 카메라", "허용\(i)") }
+        camera(["묻기", "Ask"], "묻기로")
+        for i in 1...2 where off("새시험B") { on("새시험B", "묻기\(i)"); sleep(3); if let a = alert(2) { note("묻기\(i) 또: \(a.prefix(60))"); allow(); sleep(4) }; if reach("새시험B") { sleep(3); on("새시험B", "다녀옴\(i)") } }
         note("끝")
     }
     func testAll() throws {
