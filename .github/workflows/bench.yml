@@ -1,0 +1,16 @@
+name: bench
+on:
+  push:
+    branches: [bench]
+permissions:
+  contents: write
+concurrency:
+  group: bench
+  cancel-in-progress: true
+jobs:
+  bench:
+    runs-on: macos-26
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/loop.sh

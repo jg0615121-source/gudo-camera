@@ -1,0 +1,20 @@
+name: Bench
+options: { bundleIdPrefix: com.gudo.bench, createIntermediateGroups: true }
+targets:
+  Host:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources: [Host]
+    settings: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.gudo.bench.host, SWIFT_VERSION: "5.0" }
+  Tests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources: [Tests]
+    dependencies: [{ target: Host }]
+    settings: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: com.gudo.bench.tests, SWIFT_VERSION: "5.0", TEST_TARGET_NAME: Host }
+schemes:
+  Bench:
+    build: { targets: { Host: all, Tests: [test] } }
+    test: { targets: [Tests], gatherCoverageData: false }
