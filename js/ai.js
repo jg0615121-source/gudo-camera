@@ -34,6 +34,7 @@ export const ai = {
     }
     return send('look', q, [q.det.buffer, ...(q.small ? [q.small.buffer] : [])]);
   },
+  grade: px => send('grade', { px }, [px.buffer]), // px: 256×256 RGBA → 색 표
 };
 function send(what, q, give) {
   if (!worker) return Promise.reject(new Error('dead'));

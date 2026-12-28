@@ -107,6 +107,7 @@ p,h1,b{margin:0;font-weight:inherit}
 #view>*{grid-area:1/1}#view svg{position:relative;z-index:1;pointer-events:none;border-radius:2px}#view svg path{fill:none;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 #view canvas,#view img,#view svg{display:block;--ar:.75;width:min(100cqw,calc(100cqh*var(--ar)));aspect-ratio:var(--ar)}
 #view img{object-fit:cover;filter:blur(6px)}#view .paper{outline:1px solid rgba(255,255,255,.22)}
+#fix{position:relative;z-index:2;align-self:end;justify-self:center;margin-bottom:calc((100cqh - min(100cqh,100cqw/var(--ar,.75)))/2 + 12px);height:34px;padding:0 14px 0 10px;border-radius:17px;background:rgba(20,20,22,.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);display:flex;align-items:center;gap:5px;font-size:14px;font-weight:600;color:#c9c9ce}#fix[hidden]{display:none}#fix .i{width:19px;height:19px}#fix.on{color:#fff}#fix.on .i{color:var(--on)}
 #note{min-height:52px;padding:9px 18px 5px;font-size:14px;color:var(--dim);text-align:center;word-break:keep-all;text-wrap:balance}
 #note:has(span){display:grid;gap:3px;text-align:left;text-wrap:pretty;padding-inline:20px}#note span{display:grid;grid-template-columns:52px 1fr}#note span b{color:#fff;font-weight:600}
 #tray{height:150px}

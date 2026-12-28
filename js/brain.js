@@ -2,6 +2,7 @@
 //  detect.onnx            물체 인식 (YOLOX-Tiny, 물건 80가지)
 //  face.onnx              얼굴과 눈·코·입 위치 (YuNet)
 //  salient.onnx           이름을 모르는 물건이라도 눈에 띄는 주인공 찾기 (U²-Netp)
+//  retouch.onnx           전문 보정가의 결과로 학습한 색 보정 (3DLUT, AdaInt, NeurOp의 평균)
 //  view.onnx + rank.onnx  후보 틀마다 구도 점수 (GAIC, 사람들이 고른 '잘 찍은 틀'로 학습)
 // 좌표는 모두 "화면 폭 = 1" 기준.
 import * as ort from '../lib/ort.wasm.min.mjs';
@@ -23,9 +24,9 @@ const ALIVE = new Set(['person', 'pet']), TABLETOP = new Set(['cake', 'dish', 'f
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
 
 /* ---------- 받기 ---------- */
-const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3]];
+const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3]];
 const base = new URL('..', import.meta.url).href;
-let detect, view, rank, face, eye;
+let detect, view, rank, face, eye, hand;
 async function bring(parts, tell) {
   const total = parts.reduce((a, p) => a + p[1], 0), got = parts.map(() => 0), say = () => tell && postMessage({ progress: got.reduce((a, b) => a + b, 0) / total });
   const box = await caches.open('gudo-ai-1').catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
@@ -54,7 +55,7 @@ async function load() {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
-  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]);
+  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]); hand = await open(f[6]);
 }
 
 /* ---------- 물체·얼굴 ---------- */
@@ -450,6 +451,9 @@ const JOBS = {
   async look(q) { // 무엇이 있는지. small이 있으면 추천 구도까지
     const found = await findThings(q.det, q.ar), faces = found.faces, things = tidy(found.things), chosen = await findMain(q, things, chooseSubjects(things, q.ar, q.mode, q.pick, q.was)), p = q.small ? await plan(q, chosen) : null;
     return { ...chosen, faces, ar: q.ar, plan: p };
+  },
+  async grade(q) { // 사진(256×256) → 전문 보정가라면 색을 어떻게 옮길지 적은 표(33³)
+    const n = 65536, x = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = q.px[i * 4 + c] / 255; return (await hand.run({ image: new ort.Tensor('float32', x, [1, 3, 256, 256]) })).lut.data;
   },
 };
 const why = e => String(e?.message ?? e);

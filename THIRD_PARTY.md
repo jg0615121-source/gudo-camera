@@ -1,6 +1,6 @@
 # 가져다 쓴 것
 
-학습된 모델은 모두 공개된 것이다. 학습에 쓰인 사진 모음(COCO 등)에는 따로 이용 조건이 있으니, 개인용이 아니라 판매용으로 쓰려면 그 조건을 먼저 확인해야 한다.
+학습된 모델은 모두 공개된 것이다. 학습에 쓰인 사진 모음(COCO, MIT-Adobe FiveK 등)에는 따로 이용 조건이 있으니, 개인용이 아니라 판매용으로 쓰려면 그 조건을 먼저 확인해야 한다.
 
 ## YOLOX-Tiny — `models/detect.onnx`
 https://github.com/Megvii-BaseDetection/YOLOX · Copyright (c) 2021-2022 Megvii Inc. · Apache License 2.0
@@ -75,6 +75,15 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## 사진 보정 모델 셋을 하나로 묶은 것 — `models/retouch.onnx`
+셋 다 MIT-Adobe FiveK의 C 보정가가 고친 사진으로 학습된 것이다.
+
+- Image-Adaptive 3D LUT · https://github.com/HuiZeng/Image-Adaptive-3DLUT · Hui Zeng 외 · Apache License 2.0
+- AdaInt (안에 든 AiLUT-Transform) · https://github.com/ImCharlesY/AdaInt · Canqian Yang 외, Copyright (c) MMEditing Authors · Apache License 2.0
+- NeurOp · https://github.com/amberwangyili/neurop · Copyright (c) 2022 YILI WANG · MIT License (위 GAIC과 같은 문구)
+
+바꾼 점: PyTorch 가중치를 ONNX로 옮기고, 결과를 33칸 색 표로 바꿔 셋을 평균 냈다. 사진 487장에서 잰 가운데 값을 빼고, 들어오는 사진의 대비를 누르는 계산을 붙였다. 16비트로 저장했다.
 
 ## ONNX Runtime Web 1.31.1 — `lib/`
 https://github.com/microsoft/onnxruntime · Copyright (c) Microsoft Corporation · MIT License

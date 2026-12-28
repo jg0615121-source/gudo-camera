@@ -10,9 +10,9 @@ in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1
 const DEVELOP = `#version 300 es
 precision highp float; precision highp sampler3D;
 in vec2 v; out vec4 o;
-uniform sampler2D src, soft; uniform sampler3D lut; uniform float cube;
+uniform sampler2D src, soft, spot; uniform sampler3D lut; uniform float cube;
 uniform mat3 geo; uniform vec2 px;           // 결과 좌표 → 원본 좌표, 원본 1픽셀 크기
-uniform float amount, dark, light, clarity, sharp, clean, grain, fine, seed, vig, glow, wideLod;
+uniform float amount, round, dark, light, clarity, sharp, clean, noise, grain, fine, seed, vig, glow, wideLod;
 const vec3 Y = vec3(.2126, .7152, .0722);
 vec3 cubic(vec2 u){ // 돌리거나 자를 때도 결이 뭉개지지 않게 (Catmull-Rom)
   vec2 p = u / px - .5, f = fract(p), c = floor(p) + .5, w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2, o12 = w2 / w12;
@@ -25,24 +25,26 @@ vec3 blurAt(vec2 u, float lod){ // 작게 줄인 층을 매끄럽게 읽는다 (
   vec2 s = vec2(textureSize(src, int(lod))), p = u * s - .5, f = fract(p), c = floor(p) + .5, w0 = (1. - f) * (1. - f) * (1. - f) / 6., w1 = 2. / 3. - f * f * (1. - f * .5), w3 = f * f * f / 6., w2 = 1. - w0 - w1 - w3, a = w0 + w1, b = w2 + w3, pa = (c - 1. + w1 / a) / s, pb = (c + 1. + w3 / b) / s;
   return (textureLod(src, vec2(pa.x, pa.y), lod).rgb * a.x + textureLod(src, vec2(pb.x, pa.y), lod).rgb * b.x) * a.y + (textureLod(src, vec2(pa.x, pb.y), lod).rgb * a.x + textureLod(src, vec2(pb.x, pb.y), lod).rgb * b.x) * b.y;
 }
+vec3 tidy(vec2 u, vec3 c){ // 잡티 지우기: 비슷한 밝기의 이웃끼리만 평균. 색은 더 넓게 본다. noise는 이 사진에서 재어 본 잡티의 크기
+  float y = dot(c, Y), s = noise * 2.4 + .004, sy = y, sw = 1., cw = .35; vec3 k = c - y, sc = k * .35;
+  for (int i = 0; i < 18; i++) { float r = sqrt((float(i) + .5) / 18.) * 2.9, a = float(i) * 2.39996, q = dot(at(u + px * r * vec2(cos(a), sin(a))), Y), d = (q - y) / s, w = exp(-.5 * d * d) * (1. - r * r / 14.); sy += q * w; sw += w; }
+  y = mix(y, sy / sw, clean); s = s * 1.6 + .02;
+  for (int i = 0; i < 14; i++) { float r = sqrt((float(i) + .5) / 14.) * 15., a = float(i) * 2.39996; vec3 q = textureLod(src, u + px * r * vec2(cos(a), sin(a)), 2.).rgb; float l = dot(q, Y), d = (l - y) / s, e = length(q - l - k) / (noise * 5. + .05), w = exp(-.5 * (d * d + e * e)); sc += (q - l) * w; cw += w; }
+  return max(vec3(y) + mix(k, sc / cw, clean), 0.);
+}
 float hash(vec2 q){ vec3 p = fract(vec3(q.xyx) * .1031); p += dot(p, p.yzx + 33.33 + seed); return fract((p.x + p.y) * p.z); }
-float noise(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float grit(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 void main(){
   vec3 h = geo * vec3(v.x, 1. - v.y, 1.); vec2 u = h.xy / h.z;
   vec3 c = fine > .5 ? cubic(u) : at(u), first = c;
   vec3 n = (at(u + px * vec2(1.2, 0.)) + at(u - px * vec2(1.2, 0.)) + at(u + px * vec2(0., 1.2)) + at(u - px * vec2(0., 1.2))) * .25;
-  if (clean > 0.) { // 색 잡티: 밝기는 두고 색만 넓게 평균
-    vec3 b = (textureLod(src, u, 3.).rgb + textureLod(src, u + px * 9., 3.).rgb + textureLod(src, u - px * 9., 3.).rgb) / 3.;
-    float lc = dot(c, Y), lb = max(dot(b, Y), 1e-4); vec3 q = b * (lc / lb);
-    c = mix(c, q, clean * (1. - smoothstep(.05, .22, length((c - lc) - (b - lb)))));
-    c = mix(c, n, clean * .5 * (1. - smoothstep(.015, .06, abs(dot(c - n, Y)))));
-  }
-  float hf = dot(c - n, Y), y0 = dot(c, Y); vec2 k = texture(soft, u).rg; float base = clamp(k.r * y0 + k.g, 0., 1.), detail = y0 - base;
+  if (clean > 0.) c = tidy(u, c);
+  float hf = dot(c - n, Y), y0 = dot(c, Y), s0 = mix(y0, max(c.r, max(c.g, c.b)), .3); vec2 k = texture(soft, u).rg; float base = clamp(k.r * s0 + k.g, 0., 1.), detail = s0 - base; // s0: 눈에 보이는 밝기. 진한 빨강·파랑은 숫자보다 밝아 보인다
   // 부분 명암: 넓은 밝기로 정해서 결은 그대로 두고 그늘만 들어 올린다
-  float up = dark * (1. - smoothstep(.04, .5, base)) * smoothstep(.0, .06, base), down = light * smoothstep(.6, 1., base), y1 = max(y0, 1e-4);
-  float t = mix(y1, pow(y1, 1. / (1. + 1.1 * up)), step(1e-5, up)); t *= 1. - .22 * down;
-  t += detail * clarity * (1. - abs(2. * base - 1.)); t += hf * sharp * 1.6 * smoothstep(.006, .03, abs(hf)) * smoothstep(.02, .2, y0);
-  c *= clamp(t / y1, .4, 2.6);
+  vec2 q = texture(spot, u).rg; float ev = (q.r * s0 + q.g) * round + dark * smoothstep(.0, .09, base) * (1. - smoothstep(.14, .62, base)) - light * smoothstep(.55, .92, base) * (1. - smoothstep(.93, 1., base)), y1 = max(y0, 1e-4);
+  float t = y1 * exp2(ev / 2.2);
+  t += detail * clarity * (1. - abs(2. * base - 1.)); t += hf * sharp * 1.6 * smoothstep(.006 + noise * 1.5, .03 + noise * 4., abs(hf)) * smoothstep(.02, .2, y0);
+  float m0 = max(c.r, max(c.g, c.b)); c *= clamp(t / y1, .3, 3.2); float m1 = max(c.r, max(c.g, c.b)), room = 1.001 - min(m0, 1.); if (m1 > m0) c *= (m0 + room * (1. - exp(-(m1 - m0) / room))) / m1; // 밝힌 만큼 넘치지 않게 눌러 담는다
   vec3 g = texture(lut, clamp(c, 0., 1.) * ((cube - 1.) / cube) + .5 / cube).rgb;
   if (glow > 0.) { // 필름의 빛 번짐: 아주 밝은 곳 둘레만 따뜻하게 번진다
     float z = floor(wideLod); vec3 near = blurAt(u, z), far = blurAt(u, z + 1.); float s = smoothstep(.62, 1., dot(near, Y)) * .6 + smoothstep(.55, .95, dot(far, Y)) * .4, d = 1. - smoothstep(.55, .95, dot(g, Y));
@@ -51,7 +53,7 @@ void main(){
   g = mix(first, g, amount);
   float l = dot(g, Y);
   if (vig > 0.) { vec2 e = (v - .5) * vec2(1., 1.); g *= 1. - vig * smoothstep(.18, .75, dot(e, e) * 2.); }
-  if (grain > 0.) { vec2 q = v / fwidth(v) * (1500. / max(1. / fwidth(v.x), 1. / fwidth(v.y))); float r = noise(q * 1.15) * .65 + noise(q * 2.3 + 17.) * .35 - .5; g += r * grain * amount * (1. - .75 * l) * smoothstep(0., .12, l + .05) * 2.; }
+  if (grain > 0.) { vec2 q = v / fwidth(v) * (1500. / max(1. / fwidth(v.x), 1. / fwidth(v.y))); float r = grit(q * 1.15) * .65 + grit(q * 2.3 + 17.) * .35 - .5; g += r * grain * amount * (1. - .75 * l) * smoothstep(0., .12, l + .05) * 2.; }
   o = vec4(clamp(g + (hash(gl_FragCoord.xy) - .5) / 255., 0., 1.), 1.);
 }`;
 
@@ -72,7 +74,11 @@ const DIVIDE = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D sum;
 void main(){ vec4 s = texture(sum, v); o = vec4(s.rgb / max(s.a, 1e-4), 1.); }`;
 
-const ZERO = { amount: 1, dark: 0, light: 0, clarity: 0, sharp: 0, clean: 0, grain: 0, fine: 0, vig: 0, glow: 0 };
+const PEEK = `#version 300 es
+precision highp float; in vec2 v; out vec4 o; uniform sampler2D src; uniform vec2 size;
+void main(){ vec2 p = floor(v * 320.), k = floor(p / 64.); o = vec4(texelFetch(src, ivec2((k + .5) / 5. * (size - 64.) + p - k * 64.), 0).rgb, 1.); }`;
+
+const ZERO = { amount: 1, round: 0, dark: 0, light: 0, clarity: 0, sharp: 0, clean: 0, noise: 0, grain: 0, fine: 0, vig: 0, glow: 0 };
 
 export class Lab {
   constructor() {
@@ -86,7 +92,7 @@ export class Lab {
     this.float = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.max = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 8192);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    this.dev = this.program(DEVELOP); this.src = null; this.setLut(bake('none'));
+    this.dev = this.program(DEVELOP); this.src = null; this.setLut(bake('none')); this.spot();
   }
   program(frag) {
     const gl = this.gl, p = gl.createProgram();
@@ -125,26 +131,29 @@ export class Lab {
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.CLAMP_TO_EDGE);
   }
 
-  // 사진 한 장을 올린다. small: 같은 사진을 줄인 RGBA ({data,width,height})
-  load(image, w, h, small) { this.drop(); this.src = this.upload(image, true); this.w = w; this.h = h; if (small) this.study(small); }
+  // 사진 한 장을 올린다. G: 같은 사진을 줄여서 재어 둔 것 (master.js의 ground)
+  load(image, w, h, G) { this.drop(); this.src = this.upload(image, true); this.w = w; this.h = h; this.noise = this.rough(); if (G) this.study(G); }
+  rough() { // 잡티의 크기(0~1). 원래 크기에서 스물다섯 자리를 떼어 보고, 무늬가 적은 자리가 얼마나 거친지 잰다
+    const gl = this.gl, n = 64, N = 320, { w, h } = this; if (w < 700 || h < 700) return 0; const { p, u } = this.peek ??= this.program(PEEK), t = gl.createTexture(), f = gl.createFramebuffer(), d = new Uint8Array(N * N * 4), all = [];
+    this.tex(4, t, gl.NEAREST); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, N, N); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.viewport(0, 0, N, N); gl.disable(gl.BLEND); gl.useProgram(p); this.tex(0, this.src, gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(u('src'), 0); gl.uniform2f(u('size'), w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, d); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteTexture(t); gl.deleteFramebuffer(f);
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const y = (a, b) => { const k = ((j * n + b) * N + i * n + a) * 4; return d[k] * .2126 + d[k + 1] * .7152 + d[k + 2] * .0722; }; let m = 0, s = 0; for (let b = 1; b < n - 1; b++) for (let a = 1; a < n - 1; a++) { m += y(a, b); s += Math.abs(y(a - 1, b - 1) - 2 * y(a, b - 1) + y(a + 1, b - 1) - 2 * y(a - 1, b) + 4 * y(a, b) - 2 * y(a + 1, b) + y(a - 1, b + 1) - 2 * y(a, b + 1) + y(a + 1, b + 1)); } m /= (n - 2) ** 2; if (m > 8 && m < 235) all.push(s / (n - 2) ** 2 * 1.2533 / 6 / 255); }
+    all.sort((a, b) => a - b); return all.length ? all[all.length >> 2] : 0;
+  }
   drop() { if (this.src) this.gl.deleteTexture(this.src); this.src = null; }
   fold() { if (this.board) this.board.width = this.board.height = 1; } // 다 쓴 도화지는 접어서 메모리를 돌려준다
-  study({ data, width: w, height: h }) { // 넓은 밝기 지도(가이드 필터)와 밝기 분포
-    const n = w * h, L = new Float32Array(n);
-    for (let i = 0, j = 0; i < n; i++, j += 4) L[i] = (data[j] * .2126 + data[j + 1] * .7152 + data[j + 2] * .0722) / 255;
-    const r = Math.max(3, Math.round(Math.max(w, h) / 22)), eps = .004, box = a => blur(a, w, h, r), m = box(L), mm = box(L.map(v => v * v)), A = new Float32Array(n), B = new Float32Array(n);
-    for (let i = 0; i < n; i++) { const v = mm[i] - m[i] * m[i]; A[i] = v / (v + eps); B[i] = m[i] * (1 - A[i]); }
-    const a = box(A), b = box(B), d = new Float32Array(n * 2); for (let i = 0; i < n; i++) { d[2 * i] = a[i]; d[2 * i + 1] = b[i]; }
-    const gl = this.gl; this.soft ??= gl.createTexture(); this.tex(1, this.soft);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, d);
-    this.small = { data, w, h, L };
+  study({ soft, w, h }) { // 넓은 밝기 지도(master.js의 ground)를 올린다
+    const gl = this.gl; this.soft ??= gl.createTexture(); this.tex(1, this.soft); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, w, h, 0, gl.RG, gl.FLOAT, soft); this.spot();
+  }
+  spot(s = null) { // 얼굴·주인공·가장자리의 밝기(스톱). 없으면 0
+    if (this.near && this.held === s) return; this.held = s; const gl = this.gl; this.near ??= gl.createTexture(); this.tex(3, this.near); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, s?.w ?? 1, s?.h ?? 1, 0, gl.RG, gl.FLOAT, s?.d ?? new Float32Array(2));
   }
   // 결과를 this.canvas에 그린다. geo: 결과(0~1) → 원본(0~1) 3×3 (열 우선)
   develop(out, opt, geo = [1, 0, 0, 0, 1, 0, 0, 0, 1]) {
     const gl = this.gl, { p, u } = this.dev, o = { ...ZERO, ...opt };
     if (this.canvas.width !== out[0] || this.canvas.height !== out[1]) { this.canvas.width = out[0]; this.canvas.height = out[1]; }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, out[0], out[1]); gl.disable(gl.BLEND); gl.useProgram(p);
-    this.tex(0, this.src, gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(u('src'), 0); this.tex(1, this.soft); gl.uniform1i(u('soft'), 1);
+    this.tex(0, this.src, gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(u('src'), 0); this.tex(1, this.soft); gl.uniform1i(u('soft'), 1); this.tex(3, this.near); gl.uniform1i(u('spot'), 3);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, this.lut); gl.uniform1i(u('lut'), 2);
     gl.uniformMatrix3fv(u('geo'), false, geo); gl.uniform2f(u('px'), 1 / this.w, 1 / this.h); gl.uniform1f(u('seed'), 3.7); gl.uniform1f(u('cube'), this.cube); gl.uniform1f(u('wideLod'), Math.max(1, Math.log2(Math.max(this.w, this.h) / 60)));
     for (const k in ZERO) gl.uniform1f(u(k), o[k]);
@@ -188,11 +197,4 @@ export class Lab {
     this.tex(0, out, gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); this.src = out;
     return { used };
   }
-}
-
-function blur(a, w, h, r) { // 상자 평균 (가로·세로, 가장자리는 있는 만큼만)
-  const t = new Float32Array(a.length), o = new Float32Array(a.length);
-  for (let y = 0; y < h; y++) { let s = 0, n = 0; const k = y * w; for (let x = 0; x < Math.min(r, w); x++) { s += a[k + x]; n++; } for (let x = 0; x < w; x++) { if (x + r < w) { s += a[k + x + r]; n++; } if (x - r - 1 >= 0) { s -= a[k + x - r - 1]; n--; } t[k + x] = s / n; } }
-  for (let x = 0; x < w; x++) { let s = 0, n = 0; for (let y = 0; y < Math.min(r, h); y++) { s += t[y * w + x]; n++; } for (let y = 0; y < h; y++) { if (y + r < h) { s += t[(y + r) * w + x]; n++; } if (y - r - 1 >= 0) { s -= t[(y - r - 1) * w + x]; n--; } o[y * w + x] = s / n; } }
-  return o;
 }

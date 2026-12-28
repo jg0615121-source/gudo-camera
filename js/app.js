@@ -383,7 +383,7 @@ function upright() { // 인물: 폰을 똑바로 세웠는지. 눕히면 다리�
   if (!pose.on || cam.front || S.main?.kind !== 'person' || !['aim', 'fit'].includes(S.stage) || Math.abs(pose.down) > 50) { S.tiltOk = false; return; }
   const d = posture().down, x = 21, cy = VH / 2, ok = Math.abs(d) < (S.tiltOk ? 4 : 2.8), y = cy + clamp(d * 3, -60, 60); if (ok && !S.tiltOk) tick(); S.tiltOk = ok; stroke(WHITE, 1, () => { pen.moveTo(x, cy - 66); pen.lineTo(x, cy + 66); }, .4);
   stroke(ok ? FRAME : WHITE, 3, () => { pen.moveTo(x - 9, cy); pen.lineTo(x + 9, cy); }, 1, true); if (!ok) stroke(ON, 3, () => { pen.moveTo(x - 9, y); pen.lineTo(x + 9, y); }, 1, true);
-  pen.save(); pen.font = '600 11px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; pen.textAlign = 'center'; pen.shadowColor = 'rgba(0,0,0,.6)'; pen.shadowBlur = 3; pen.fillStyle = ok ? FRAME : WHITE; pen.fillText('각도', x, cy + 82); pen.restore();
+  pen.save(); pen.font = '600 11px -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif'; pen.textAlign = 'center'; pen.shadowColor = 'rgba(0,0,0,.6)'; pen.shadowBlur = 3; pen.fillStyle = ok ? FRAME : WHITE; pen.fillText('각도', x, cy - 76); pen.restore();
 }
 function spotlight(t) { // 초점 네모: 찾는 동안 하얗게 숨 쉬고, 맞으면 노랗게 조여졌다가 사라진다
   const k = cam.digital, a = .5 / shape(), P = ([x, y]) => [((x - .5) * k + .5) * VW, ((y - a) * k + a) * VW], box = (x, y, s, color, alpha) => stroke(color, 1.25, () => { const h = s / 2, n = s * .09; pen.rect(x - h, y - h, s, s); for (const [u, v] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { pen.moveTo(x + u * h, y + v * h); pen.lineTo(x + u * (h - n), y + v * (h - n)); } }, alpha);
@@ -449,6 +449,7 @@ async function after(rec, task) { // 찍은 사진이 흐린지 바로 확인한
     S.hush = !!task?.lesson; const { s, f } = await photo.check(rec); thumb(); // 채점하는 동안에는 AI를 비워 둔다
     if (f?.issue) return say(f.issue === 'shake' ? '방금 사진은 흔들렸어요. 한 장 더' : '방금 사진은 흐려요. 한 장 더', false, 4000);
     if (task?.lesson && !task.lesson.find) { const v = await photo.judge(s, task); if (v) { say(v.ok ? '통과! ' + v.msg : v.msg, v.ok, 6000); v.ok && tick(); } }
+    await photo.ready(rec, s);
   } catch (e) { console.warn(e); } finally { S.hush = false; }
 }
 function thumb() { const r = roll.list[0], b = $('last'); b.classList.toggle('has', !!r?.thumb); r?.thumb ? b.style.setProperty('--shot', `url(${roll.face(r)})`) : b.style.removeProperty('--shot'); }
