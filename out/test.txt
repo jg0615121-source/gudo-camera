@@ -1,0 +1,294 @@
+d by index for: Elements matching predicate 'label == "Apps" OR identifier == "Apps"'
+    t =   340.90s Swipe up Application 'com.apple.Preferences'
+    t =   340.90s     Wait for com.apple.Preferences to idle
+    t =   340.97s     Find the Application 'com.apple.Preferences'
+    t =   341.24s     Check for interrupting elements affecting "설정" Application
+    t =   341.30s     Synthesize event
+    t =   341.75s     Wait for com.apple.Preferences to idle
+    t =   343.55s Get all elements bound by index for: Elements matching predicate 'label == "앱" OR identifier == "앱"'
+    t =   343.68s Find the Any (Element at index 0)
+    t =   343.76s Tap "com.apple.settings.apps" Button
+    t =   343.76s     Wait for com.apple.Preferences to idle
+    t =   343.76s     Find the "com.apple.settings.apps" Button
+    t =   343.83s     Check for interrupting elements affecting "com.apple.settings.apps" Button
+    t =   343.89s     Synthesize event
+    t =   344.19s     Wait for com.apple.Preferences to idle
+    t =   346.96s Get all elements bound by index for: Elements matching predicate 'label == "Safari" OR identifier == "Safari"'
+    t =   347.11s Swipe up Application 'com.apple.Preferences'
+    t =   347.12s     Wait for com.apple.Preferences to idle
+    t =   347.12s     Find the Application 'com.apple.Preferences'
+    t =   347.18s     Check for interrupting elements affecting "설정" Application
+    t =   347.24s     Synthesize event
+    t =   347.67s     Wait for com.apple.Preferences to idle
+    t =   350.13s Get all elements bound by index for: Elements matching predicate 'label == "Safari" OR identifier == "Safari"'
+    t =   350.27s Swipe up Application 'com.apple.Preferences'
+    t =   350.27s     Wait for com.apple.Preferences to idle
+    t =   350.28s     Find the Application 'com.apple.Preferences'
+    t =   350.37s     Check for interrupting elements affecting "설정" Application
+    t =   350.45s     Synthesize event
+    t =   350.87s     Wait for com.apple.Preferences to idle
+    t =   351.83s Get all elements bound by index for: Elements matching predicate 'label == "Safari" OR identifier == "Safari"'
+    t =   351.90s Find the Any (Element at index 0)
+    t =   351.97s Tap "com.apple.mobilesafari" Button
+    t =   351.97s     Wait for com.apple.Preferences to idle
+    t =   351.97s     Find the "com.apple.mobilesafari" Button
+    t =   352.06s     Check for interrupting elements affecting "com.apple.mobilesafari" Button
+    t =   352.14s     Synthesize event
+    t =   352.44s     Wait for com.apple.Preferences to idle
+    t =   359.00s Get all elements bound by index for: Elements matching predicate 'label == "카메라" OR identifier == "카메라"'
+    t =   359.60s Find the Any (Element at index 0)
+    t =   359.76s Find the Any (Element at index 1)
+    t =   359.90s Get all elements bound by index for: Elements matching predicate 'label == "Camera" OR identifier == "Camera"'
+    t =   360.05s Swipe up Application 'com.apple.Preferences'
+    t =   360.05s     Wait for com.apple.Preferences to idle
+    t =   360.06s     Find the Application 'com.apple.Preferences'
+    t =   360.16s     Check for interrupting elements affecting "설정" Application
+    t =   360.25s     Synthesize event
+    t =   360.69s     Wait for com.apple.Preferences to idle
+    t =   363.11s Get all elements bound by index for: Elements matching predicate 'label == "카메라" OR identifier == "카메라"'
+    t =   363.44s Find the Any (Element at index 0)
+    t =   363.64s Find the Any (Element at index 1)
+    t =   363.78s Get all elements bound by index for: Elements matching predicate 'label == "Camera" OR identifier == "Camera"'
+    t =   363.97s Swipe up Application 'com.apple.Preferences'
+    t =   363.97s     Wait for com.apple.Preferences to idle
+    t =   364.20s     Find the Application 'com.apple.Preferences'
+    t =   364.29s     Check for interrupting elements affecting "설정" Application
+    t =   364.40s     Synthesize event
+    t =   364.83s     Wait for com.apple.Preferences to idle
+    t =   367.25s Get all elements bound by index for: Elements matching predicate 'label == "카메라" OR identifier == "카메라"'
+    t =   367.68s Find the Any (Element at index 0)
+    t =   367.96s Find the Any (Element at index 1)
+    t =   368.24s Get all elements bound by index for: Elements matching predicate 'label == "Camera" OR identifier == "Camera"'
+    t =   368.43s Swipe up Application 'com.apple.Preferences'
+    t =   368.43s     Wait for com.apple.Preferences to idle
+    t =   368.43s     Find the Application 'com.apple.Preferences'
+    t =   368.54s     Check for interrupting elements affecting "설정" Application
+    t =   368.66s     Synthesize event
+    t =   369.09s     Wait for com.apple.Preferences to idle
+    t =   371.49s Get all elements bound by index for: Elements matching predicate 'label == "카메라" OR identifier == "카메라"'
+    t =   371.95s Find the Any (Element at index 0)
+    t =   372.20s Tap "카메라" Cell
+    t =   372.20s     Wait for com.apple.Preferences to idle
+    t =   372.45s     Find the "카메라" Cell
+    t =   372.63s     Check for interrupting elements affecting "카메라" Cell
+    t =   372.84s     Synthesize event
+    t =   373.14s     Wait for com.apple.Preferences to idle
+    t =   376.26s Get all elements bound by index for: Elements matching predicate 'label == "묻기" OR identifier == "묻기"'
+    t =   376.32s Find the Any (Element at index 0)
+    t =   376.39s Tap "묻기" Cell
+    t =   376.39s     Wait for com.apple.Preferences to idle
+    t =   376.40s     Find the "묻기" Cell
+    t =   376.45s     Check for interrupting elements affecting "묻기" Cell
+    t =   376.49s     Synthesize event
+    t =   376.80s     Wait for com.apple.Preferences to idle
+    t =   380.45s Terminate com.apple.Preferences:24512
+    t =   381.47s Terminate com.apple.webapp:24438
+    t =   383.50s Pressing Home button
+    t =   385.03s Pressing Home button
+    t =   386.51s Find the "새시험B" Icon
+    t =   386.68s Swipe left Application 'com.apple.springboard'
+    t =   386.68s     Wait for com.apple.springboard to idle
+    t =   386.70s     Find the Application 'com.apple.springboard'
+    t =   386.85s     Check for interrupting elements affecting " " Application
+    t =   387.10s     Synthesize event
+    t =   387.59s     Wait for com.apple.springboard to idle
+    t =   389.09s Find the "새시험B" Icon
+    t =   389.20s Find the "새시험B" Icon
+    t =   389.28s Find the "새시험B" Icon
+    t =   389.34s Find the "새시험B" Icon
+    t =   389.40s Tap "새시험B" Icon
+    t =   389.40s     Wait for com.apple.springboard to idle
+    t =   389.41s     Find the "새시험B" Icon
+    t =   389.45s     Check for interrupting elements affecting "새시험B" Icon
+    t =   389.53s     Synthesize event
+    t =   390.04s     Wait for com.apple.springboard to idle
+    t =   392.29s Get all elements bound by index for: Descendants matching type Alert
+    t =   392.67s Get all elements bound by index for: Descendants matching type Alert
+    t =   393.44s Get all elements bound by index for: Descendants matching type Alert
+    t =   393.83s Get all elements bound by index for: Descendants matching type Alert
+    t =   394.05s Get all elements bound by index for: Descendants matching type Alert
+    t =   394.51s Get all elements bound by index for: Descendants matching type Alert
+    t =   394.68s Get all elements bound by index for: Descendants matching type Alert
+    t =   395.19s Get all elements bound by index for: Descendants matching type Alert
+    t =   395.70s Checking existence of `Alert (Element at index 0)`
+    t =   395.78s Find the Alert (Element at index 0)
+    t =   395.95s Get all elements bound by index for: Descendants matching type StaticText
+    t =   396.06s Find the StaticText (Element at index 0)
+    t =   396.34s Checking existence of `"허용" Button`
+    t =   396.96s Checking existence of `"허용" Button`
+    t =   397.42s Tap "허용" Button
+    t =   397.42s     Wait for com.apple.webapp to idle
+    t =   397.42s     Find the "허용" Button
+    t =   397.90s     Check for interrupting elements affecting "허용" Button
+    t =   398.19s     Synthesize event
+    t =   399.06s     Wait for com.apple.webapp to idle
+    t =   400.24s Get all elements bound by index for: Descendants matching type Alert
+    t =   400.43s Get all elements bound by index for: Descendants matching type Alert
+    t =   400.95s Get all elements bound by index for: Descendants matching type Alert
+    t =   401.25s Get all elements bound by index for: Descendants matching type Alert
+    t =   401.62s Get all elements bound by index for: Descendants matching type Alert
+    t =   401.68s Get all elements bound by index for: Descendants matching type Alert
+    t =   402.03s Get all elements bound by index for: Descendants matching type Alert
+    t =   402.16s Get all elements bound by index for: Descendants matching type Alert
+    t =   402.56s Get all elements bound by index for: Descendants matching type Alert
+    t =   402.83s Get all elements bound by index for: Descendants matching type Alert
+    t =   403.33s Get all elements bound by index for: Descendants matching type Alert
+    t =   404.01s Get all elements bound by index for: Descendants matching type Alert
+    t =   404.39s Get all elements bound by index for: Descendants matching type Alert
+    t =   404.60s Get all elements bound by index for: Descendants matching type Alert
+    t =   405.01s Get all elements bound by index for: Descendants matching type Alert
+    t =   405.26s Get all elements bound by index for: Descendants matching type Alert
+    t =   420.53s Pressing Home button
+    t =   422.07s Pressing Home button
+    t =   423.69s Find the "새시험B" Icon
+    t =   424.23s Swipe left Application 'com.apple.springboard'
+    t =   424.23s     Wait for com.apple.springboard to idle
+    t =   424.96s     Find the Application 'com.apple.springboard'
+    t =   425.09s     Check for interrupting elements affecting " " Application
+    t =   425.18s     Synthesize event
+    t =   425.63s     Wait for com.apple.springboard to idle
+    t =   427.10s Find the "새시험B" Icon
+    t =   427.18s Find the "새시험B" Icon
+    t =   427.27s Find the "새시험B" Icon
+    t =   427.35s Find the "새시험B" Icon
+    t =   430.43s Tap "새시험B" Icon
+    t =   430.43s     Wait for com.apple.springboard to idle
+    t =   430.43s     Find the "새시험B" Icon
+    t =   430.50s     Check for interrupting elements affecting "새시험B" Icon
+    t =   430.59s     Synthesize event
+    t =   431.39s     Wait for com.apple.springboard to idle
+    t =   433.51s Get all elements bound by index for: Descendants matching type Alert
+    t =   433.69s Get all elements bound by index for: Descendants matching type Alert
+    t =   434.08s Get all elements bound by index for: Descendants matching type Alert
+    t =   434.20s Get all elements bound by index for: Descendants matching type Alert
+    t =   434.59s Get all elements bound by index for: Descendants matching type Alert
+    t =   434.81s Get all elements bound by index for: Descendants matching type Alert
+    t =   435.17s Get all elements bound by index for: Descendants matching type Alert
+    t =   435.29s Get all elements bound by index for: Descendants matching type Alert
+    t =   435.67s Get all elements bound by index for: Descendants matching type Alert
+    t =   435.84s Get all elements bound by index for: Descendants matching type Alert
+    t =   436.28s Get all elements bound by index for: Descendants matching type Alert
+    t =   436.51s Get all elements bound by index for: Descendants matching type Alert
+    t =   436.94s Get all elements bound by index for: Descendants matching type Alert
+    t =   437.06s Get all elements bound by index for: Descendants matching type Alert
+    t =   437.50s Get all elements bound by index for: Descendants matching type Alert
+    t =   437.61s Get all elements bound by index for: Descendants matching type Alert
+    t =   438.05s Get all elements bound by index for: Descendants matching type Alert
+    t =   438.21s Get all elements bound by index for: Descendants matching type Alert
+    t =   438.59s Get all elements bound by index for: Descendants matching type Alert
+    t =   438.78s Get all elements bound by index for: Descendants matching type Alert
+    t =   439.17s Get all elements bound by index for: Descendants matching type Alert
+    t =   439.47s Get all elements bound by index for: Descendants matching type Alert
+    t =   453.33s Terminate com.apple.webapp:26872
+    t =   456.43s Pressing Home button
+    t =   457.90s Pressing Home button
+    t =   459.37s Find the "새시험B" Icon
+    t =   459.48s Swipe left Application 'com.apple.springboard'
+    t =   459.48s     Wait for com.apple.springboard to idle
+    t =   459.49s     Find the Application 'com.apple.springboard'
+    t =   459.60s     Check for interrupting elements affecting " " Application
+    t =   459.74s     Synthesize event
+    t =   460.20s     Wait for com.apple.springboard to idle
+    t =   461.65s Find the "새시험B" Icon
+    t =   461.75s Find the "새시험B" Icon
+    t =   461.86s Find the "새시험B" Icon
+    t =   461.98s Find the "새시험B" Icon
+    t =   462.09s Tap "새시험B" Icon
+    t =   462.09s     Wait for com.apple.springboard to idle
+    t =   462.10s     Find the "새시험B" Icon
+    t =   462.19s     Check for interrupting elements affecting "새시험B" Icon
+    t =   462.26s     Synthesize event
+    t =   462.65s     Wait for com.apple.springboard to idle
+    t =   468.01s Get all elements bound by index for: Descendants matching type Alert
+    t =   469.99s Checking existence of `Alert (Element at index 0)`
+    t =   470.10s Find the Alert (Element at index 0)
+    t =   471.28s Get all elements bound by index for: Descendants matching type StaticText
+    t =   471.65s Find the StaticText (Element at index 0)
+    t =   471.76s Checking existence of `"허용" Button`
+    t =   471.96s Checking existence of `"허용" Button`
+    t =   472.31s Tap "허용" Button
+    t =   472.31s     Wait for com.apple.webapp to idle
+    t =   472.32s     Find the "허용" Button
+    t =   472.43s     Check for interrupting elements affecting "허용" Button
+    t =   473.31s     Synthesize event
+    t =   473.95s     Wait for com.apple.webapp to idle
+    t =   475.19s Get all elements bound by index for: Descendants matching type Alert
+    t =   475.45s Get all elements bound by index for: Descendants matching type Alert
+    t =   475.94s Get all elements bound by index for: Descendants matching type Alert
+    t =   476.06s Checking existence of `Alert (Element at index 0)`
+    t =   476.17s Find the Alert (Element at index 0)
+    t =   476.46s Get all elements bound by index for: Descendants matching type StaticText
+    t =   476.68s Find the StaticText (Element at index 0)
+    t =   477.04s Checking existence of `"허용" Button`
+    t =   477.27s Checking existence of `"허용" Button`
+    t =   477.36s Tap "허용" Button
+    t =   477.36s     Wait for com.apple.webapp to idle
+    t =   477.38s     Find the "허용" Button
+    t =   477.62s     Check for interrupting elements affecting "허용" Button
+    t =   477.87s     Synthesize event
+    t =   478.40s     Wait for com.apple.webapp to idle
+    t =   479.89s Get all elements bound by index for: Descendants matching type Alert
+    t =   480.19s Get all elements bound by index for: Descendants matching type Alert
+    t =   480.64s Get all elements bound by index for: Descendants matching type Alert
+    t =   481.05s Get all elements bound by index for: Descendants matching type Alert
+    t =   481.49s Get all elements bound by index for: Descendants matching type Alert
+    t =   481.77s Get all elements bound by index for: Descendants matching type Alert
+    t =   482.30s Get all elements bound by index for: Descendants matching type Alert
+    t =   483.03s Get all elements bound by index for: Descendants matching type Alert
+    t =   483.58s Get all elements bound by index for: Descendants matching type Alert
+    t =   484.11s Get all elements bound by index for: Descendants matching type Alert
+    t =   484.52s Get all elements bound by index for: Descendants matching type Alert
+    t =   485.03s Get all elements bound by index for: Descendants matching type Alert
+    t =   500.71s Pressing Home button
+    t =   502.29s Pressing Home button
+    t =   504.05s Find the "새시험B" Icon
+    t =   504.76s Swipe left Application 'com.apple.springboard'
+    t =   504.77s     Wait for com.apple.springboard to idle
+    t =   504.85s     Find the Application 'com.apple.springboard'
+    t =   505.17s     Check for interrupting elements affecting " " Application
+    t =   505.30s     Synthesize event
+    t =   505.75s     Wait for com.apple.springboard to idle
+    t =   507.24s Find the "새시험B" Icon
+    t =   507.38s Find the "새시험B" Icon
+    t =   507.51s Find the "새시험B" Icon
+    t =   507.63s Find the "새시험B" Icon
+    t =   510.86s Tap "새시험B" Icon
+    t =   510.86s     Wait for com.apple.springboard to idle
+    t =   510.87s     Find the "새시험B" Icon
+    t =   510.97s     Check for interrupting elements affecting "새시험B" Icon
+    t =   511.04s     Synthesize event
+    t =   511.93s     Wait for com.apple.springboard to idle
+    t =   514.14s Get all elements bound by index for: Descendants matching type Alert
+    t =   514.60s Get all elements bound by index for: Descendants matching type Alert
+    t =   514.82s Get all elements bound by index for: Descendants matching type Alert
+    t =   515.28s Get all elements bound by index for: Descendants matching type Alert
+    t =   515.60s Get all elements bound by index for: Descendants matching type Alert
+    t =   516.11s Get all elements bound by index for: Descendants matching type Alert
+    t =   516.64s Get all elements bound by index for: Descendants matching type Alert
+    t =   517.05s Get all elements bound by index for: Descendants matching type Alert
+    t =   517.53s Get all elements bound by index for: Descendants matching type Alert
+    t =   518.34s Get all elements bound by index for: Descendants matching type Alert
+    t =   518.62s Get all elements bound by index for: Descendants matching type Alert
+    t =   519.06s Get all elements bound by index for: Descendants matching type Alert
+    t =   519.34s Get all elements bound by index for: Descendants matching type Alert
+    t =   519.86s Get all elements bound by index for: Descendants matching type Alert
+    t =   519.96s Get all elements bound by index for: Descendants matching type Alert
+    t =   533.91s Tear Down
+Test Case '-[Tests.Ask testPair]' passed (545.489 seconds).
+Test Suite 'Ask' passed at 2026-12-28 10:24:28.737.
+	 Executed 1 test, with 0 failures (0 unexpected) in 545.489 (545.660) seconds
+Test Suite 'Tests.xctest' passed at 2026-12-28 10:24:28.763.
+	 Executed 1 test, with 0 failures (0 unexpected) in 545.489 (545.686) seconds
+Test Suite 'Selected tests' passed at 2026-12-28 10:24:28.769.
+	 Executed 1 test, with 0 failures (0 unexpected) in 545.489 (545.692) seconds
+2026-12-28 10:32:05.650002+0000 Tests-Runner[15739:360179] [Default] Xcode took 438.19 seconds to acknowledge that testing finished.
+2026-12-28 10:33:12.350 xcodebuild[15280:323463] [MT] IDETestOperationsObserverDebug: 1075.826 elapsed -- Testing started completed.
+2026-12-28 10:33:12.350 xcodebuild[15280:323463] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-28 10:33:12.512 xcodebuild[15280:323463] [MT] IDETestOperationsObserverDebug: 1075.826 sec, +1075.826 sec -- end
+
+Test session results, code coverage, and logs:
+	/tmp/dd/Logs/Test/Test-Bench-2026.12.28_10-15-13-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

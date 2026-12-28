@@ -1,0 +1,137 @@
+== SafariViewService-2026-12-28-091049.ips 2026-12-28 09:08:28.8308 +0000 {'codes': '0x0000000000000001, 0x00000001801bbf5c', 'rawCodes': [1, 6444269404], 'type': 'EXC_BREAKPOINT', 'signal': 'SIGTRAP'} None
+   None com.apple.root.default-qos
+    libdispatch.dylib _dispatch_assert_queue_fail 104 225116
+    libdispatch.dylib dispatch_assert_queue$V2.cold.1 136 227696
+    libdispatch.dylib dispatch_assert_queue 84 18904
+    UIKitCore -[UIImageView _mainQ_beginLoadingIfApplicable] 72 25042812
+    UIKitCore -[UIImageView setHidden:] 64 25011288
+    UIKitCore -[UIButtonLegacyVisualProvider _updateImageView] 384 13389652
+    UIKitCore -[UIButtonLegacyVisualProvider layoutSubviews] 116 13394840
+    UIKitCore -[UIButton layoutSubviews] 40 10556896
+    UIKitCore None None 3951988
+    UIKitCore None None 3952924
+    UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:] 2648 25326920
+    QuartzCore CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transaction*) 456 1914184
+    QuartzCore CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason) 600 1912212
+    UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded] 328 25260308
+    SafariServices __62-[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:]_block_invoke 68 1346132
+    UIKitCore +[UIView(UIViewAnimationWithBlocks) _setupAnimationWithDuration:delay:view:options:factory:animations:start:animationStateGenerator:completion:] 536 25290084
+    UIKitCore +[UIView(Internal) _animateUsingSpringWithDuration:delay:options:mass:stiffness:damping:initialVelocity:animations:completion:] 180 25317056
+    UIKitCore +[UIView(Internal) _animateUsingDefaultDampedSpringWithDelay:initialSpringVelocity:options:animations:completion:] 168 25317672
+    SafariServices -[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:] 100 1345960
+    SafariServices -[_SFNavigationBar _updateMediaStateMuteButton] 268 1326684
+    MobileSafari -[SFNavigationBarItem setMediaStateIcon:] 204 187436
+    SafariServices -[_SFWebAppServiceViewController muteMediaCapture] 132 401504
+    MobileSafari -[SFMediaCaptureStatusBarManager _didAcquireStatusBarOverrideSuccessfully:] 132 1020672
+    SpringBoardServices __92-[SBSBackgroundActivityAssertionManager addBackgroundActivityAssertion:withHandler:onQueue:]_block_invoke.100 52 299920
+    libdispatch.dylib _dispatch_call_block_and_release 24 5792
+    libdispatch.dylib _dispatch_client_callout 12 114328
+    libdispatch.dylib <deduplicated_symbol> 28 228064
+    libdispatch.dylib _dispatch_queue_override_invoke 1180 23440
+    libdispatch.dylib _dispatch_root_queue_drain 328 83156
+    libdispatch.dylib _dispatch_worker_thread2 252 85680
+    libsystem_pthread.dylib _pthread_wqthread 228 11244
+    libsystem_pthread.dylib start_wqthread 8 6696
+== SafariViewService-2026-12-28-095446.ips 2026-12-28 09:54:15.9411 +0000 {'codes': '0x0000000000000001, 0x00000001801bbf5c', 'rawCodes': [1, 6444269404], 'type': 'EXC_BREAKPOINT', 'signal': 'SIGTRAP'} None
+   None com.apple.root.default-qos
+    libdispatch.dylib _dispatch_assert_queue_fail 104 225116
+    libdispatch.dylib dispatch_assert_queue$V2.cold.1 136 227696
+    libdispatch.dylib dispatch_assert_queue 84 18904
+    UIKitCore -[UIImageView _mainQ_beginLoadingIfApplicable] 72 25042812
+    UIKitCore -[UIImageView setHidden:] 64 25011288
+    MobileSafari -[SFNavigationBarToggleButton layoutSubviews] 1036 3776128
+    UIKitCore None None 3951988
+    UIKitCore None None 3952924
+    UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:] 2648 25326920
+    QuartzCore CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transaction*) 456 1914184
+    QuartzCore CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason) 600 1912212
+    UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded] 328 25260308
+    SafariServices __62-[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:]_block_invoke 68 1346132
+    UIKitCore +[UIView(UIViewAnimationWithBlocks) _setupAnimationWithDuration:delay:view:options:factory:animations:start:animationStateGenerator:completion:] 536 25290084
+    UIKitCore +[UIView(Internal) _animateUsingSpringWithDuration:delay:options:mass:stiffness:damping:initialVelocity:animations:completion:] 180 25317056
+    UIKitCore +[UIView(Internal) _animateUsingDefaultDampedSpringWithDelay:initialSpringVelocity:options:animations:completion:] 168 25317672
+    SafariServices -[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:] 100 1345960
+    SafariServices -[_SFNavigationBar _updateMediaStateMuteButton] 268 1326684
+    MobileSafari -[SFNavigationBarItem setMediaStateIcon:] 204 187436
+    SafariServices -[_SFWebAppServiceViewController muteMediaCapture] 132 401504
+    MobileSafari -[SFMediaCaptureStatusBarManager _didAcquireStatusBarOverrideSuccessfully:] 132 1020672
+    SpringBoardServices __92-[SBSBackgroundActivityAssertionManager addBackgroundActivityAssertion:withHandler:onQueue:]_block_invoke.100 52 299920
+    libdispatch.dylib _dispatch_call_block_and_release 24 5792
+    libdispatch.dylib _dispatch_client_callout 12 114328
+    libdispatch.dylib <deduplicated_symbol> 28 228064
+    libdispatch.dylib _dispatch_queue_override_invoke 1180 23440
+    libdispatch.dylib _dispatch_root_queue_drain 328 83156
+    libdispatch.dylib _dispatch_worker_thread2 252 85680
+    libsystem_pthread.dylib _pthread_wqthread 228 11244
+    libsystem_pthread.dylib start_wqthread 8 6696
+== SafariViewService-2026-12-28-095751.ips 2026-12-28 09:57:25.8101 +0000 {'codes': '0x0000000000000001, 0x00000001801bbf5c', 'rawCodes': [1, 6444269404], 'type': 'EXC_BREAKPOINT', 'signal': 'SIGTRAP'} None
+   None com.apple.root.default-qos
+    libdispatch.dylib _dispatch_assert_queue_fail 104 225116
+    libdispatch.dylib dispatch_assert_queue$V2.cold.1 136 227696
+    libdispatch.dylib dispatch_assert_queue 84 18904
+    UIKitCore -[UIImageView _mainQ_beginLoadingIfApplicable] 72 25042812
+    UIKitCore -[UIImageView setHidden:] 64 25011288
+    MobileSafari -[SFNavigationBarToggleButton layoutSubviews] 1036 3776128
+    UIKitCore None None 3951988
+    UIKitCore None None 3952924
+    UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:] 2648 25326920
+    QuartzCore CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transaction*) 456 1914184
+    QuartzCore CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason) 600 1912212
+    UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded] 328 25260308
+    SafariServices __62-[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:]_block_invoke 68 1346132
+    UIKitCore +[UIView(UIViewAnimationWithBlocks) _setupAnimationWithDuration:delay:view:options:factory:animations:start:animationStateGenerator:completion:] 536 25290084
+    UIKitCore +[UIView(Internal) _animateUsingSpringWithDuration:delay:options:mass:stiffness:damping:initialVelocity:animations:completion:] 180 25317056
+    UIKitCore +[UIView(Internal) _animateUsingDefaultDampedSpringWithDelay:initialSpringVelocity:options:animations:completion:] 168 25317672
+    SafariServices -[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:] 100 1345960
+    SafariServices -[_SFNavigationBar _updateMediaStateMuteButton] 268 1326684
+    MobileSafari -[SFNavigationBarItem setMediaStateIcon:] 204 187436
+    SafariServices -[_SFWebAppServiceViewController muteMediaCapture] 132 401504
+    MobileSafari -[SFMediaCaptureStatusBarManager _didAcquireStatusBarOverrideSuccessfully:] 132 1020672
+    SpringBoardServices __92-[SBSBackgroundActivityAssertionManager addBackgroundActivityAssertion:withHandler:onQueue:]_block_invoke.100 52 299920
+    libdispatch.dylib _dispatch_call_block_and_release 24 5792
+    libdispatch.dylib _dispatch_client_callout 12 114328
+    libdispatch.dylib <deduplicated_symbol> 28 228064
+    libdispatch.dylib _dispatch_queue_override_invoke 1180 23440
+    libdispatch.dylib _dispatch_root_queue_drain 328 83156
+    libdispatch.dylib _dispatch_worker_thread2 252 85680
+    libsystem_pthread.dylib _pthread_wqthread 228 11244
+    libsystem_pthread.dylib start_wqthread 8 6696
+== SafariViewService-2026-12-28-100555.ips 2026-12-28 10:04:18.3708 +0000 {'codes': '0x0000000000000001, 0x00000001801bbf5c', 'rawCodes': [1, 6444269404], 'type': 'EXC_BREAKPOINT', 'signal': 'SIGTRAP'} None
+   None com.apple.root.default-qos
+    libdispatch.dylib _dispatch_assert_queue_fail 104 225116
+    libdispatch.dylib dispatch_assert_queue$V2.cold.1 136 227696
+    libdispatch.dylib dispatch_assert_queue 84 18904
+    UIKitCore -[UIImageView _mainQ_beginLoadingIfApplicable] 72 25042812
+    UIKitCore -[UIImageView setHidden:] 64 25011288
+    UIKitCore -[UIButtonLegacyVisualProvider _updateImageView] 384 13389652
+    UIKitCore -[UIButtonLegacyVisualProvider layoutSubviews] 116 13394840
+    UIKitCore -[UIButton layoutSubviews] 40 10556896
+    UIKitCore None None 3951988
+    UIKitCore None None 3952924
+    UIKitCore -[UIView(CALayerDelegate) layoutSublayersOfLayer:] 2648 25326920
+    QuartzCore CA::Layer::perform_update_(CA::Layer*, CALayer*, unsigned int, CA::LayerUpdateReason, CA::Transaction*) 456 1914184
+    QuartzCore CA::Layer::update_if_needed_(CA::Transaction*, CA::LayerUpdateReason) 600 1912212
+    UIKitCore -[UIView(Hierarchy) layoutBelowIfNeeded] 328 25260308
+    SafariServices __62-[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:]_block_invoke 68 1346132
+    UIKitCore +[UIView(UIViewAnimationWithBlocks) _setupAnimationWithDuration:delay:view:options:factory:animations:start:animationStateGenerator:completion:] 536 25290084
+    UIKitCore +[UIView(Internal) _animateUsingSpringWithDuration:delay:options:mass:stiffness:damping:initialVelocity:animations:completion:] 180 25317056
+    UIKitCore +[UIView(Internal) _animateUsingDefaultDampedSpringWithDelay:initialSpringVelocity:options:animations:completion:] 168 25317672
+    SafariServices -[_SFNavigationBar _adjustLabelRectForLeadingButtonWithDelay:] 100 1345960
+    SafariServices -[_SFNavigationBar _updateMediaStateMuteButton] 268 1326684
+    MobileSafari -[SFNavigationBarItem setMediaStateIcon:] 204 187436
+    SafariServices -[_SFWebAppServiceViewController muteMediaCapture] 132 401504
+    MobileSafari -[SFMediaCaptureStatusBarManager _didAcquireStatusBarOverrideSuccessfully:] 132 1020672
+    SpringBoardServices __92-[SBSBackgroundActivityAssertionManager addBackgroundActivityAssertion:withHandler:onQueue:]_block_invoke.100 52 299920
+    libdispatch.dylib _dispatch_call_block_and_release 24 5792
+    libdispatch.dylib _dispatch_client_callout 12 114328
+    libdispatch.dylib <deduplicated_symbol> 28 228064
+    libdispatch.dylib _dispatch_queue_override_invoke 1180 23440
+    libdispatch.dylib _dispatch_root_queue_drain 328 83156
+    libdispatch.dylib _dispatch_worker_thread2 252 85680
+    libsystem_pthread.dylib _pthread_wqthread 228 11244
+    libsystem_pthread.dylib start_wqthread 8 6696
+== UsageTrackingAgent-2026-12-28-084918.ips 2026-12-28 08:48:10.0970 +0000 {'codes': '0x0000000000000001, 0x0000000198272210', 'rawCodes': [1, 6847668752], 'type': 'EXC_BREAKPOINT', 'signal': 'SIGTRAP'} None
+== searchd-2026-12-28-090240.ips 2026-12-28 09:00:46.9923 +0000 {'codes': '0x0000000000000000, 0x0000000000000000', 'rawCodes': [0, 0], 'type': 'EXC_CRASH', 'signal': 'SIGABRT'} None
+== searchd-2026-12-28-091809.ips 2026-12-28 09:17:43.9565 +0000 {'codes': '0x0000000000000000, 0x0000000000000000', 'rawCodes': [0, 0], 'type': 'EXC_CRASH', 'signal': 'SIGABRT'} None
+== searchd-2026-12-28-103615.ips 2026-12-28 10:29:09.9909 +0000 {'codes': '0x0000000000000000, 0x0000000000000000', 'rawCodes': [0, 0], 'type': 'EXC_CRASH', 'signal': 'SIGABRT'} None
+== searchd-2026-12-28-103938.ips 2026-12-28 10:39:24.6732 +0000 {'codes': '0x0000000000000000, 0x0000000000000000', 'rawCodes': [0, 0], 'type': 'EXC_CRASH', 'signal': 'SIGABRT'} None
