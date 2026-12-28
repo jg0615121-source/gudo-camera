@@ -1,0 +1,17 @@
+name: bench-all
+on:
+  push:
+    branches: [bench]
+    paths: [all.txt]
+permissions:
+  contents: write
+jobs:
+  bench:
+    strategy:
+      fail-fast: false
+      matrix: { part: [0, 1, 2, 3] }
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ci/all.sh ${{ matrix.part }}
