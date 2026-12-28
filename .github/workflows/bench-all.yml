@@ -9,8 +9,8 @@ jobs:
   bench:
     strategy:
       fail-fast: false
-      matrix: { part: [0, 1, 2, 3] }
-    runs-on: macos-26
+      matrix: { part: [0, 1, 3], os: [macos-26, macos-15] }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
