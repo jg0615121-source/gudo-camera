@@ -27,11 +27,16 @@ export function judge(p, b, was = new Set()) { // 무리마다 맞으면 true, �
   for (const g of p.skip ?? []) { out[g] = null; delete err[g]; } const thin = (p.wide ?? 1) < .5, slim = b.wide != null && b.wide < .5; out.core = p.yaw === 2 ? b.back || slim && b.look == null : p.back ? b.turned || slim : !b.back && !(thin && b.wide > 1.15) && !(p.gaze && b.look != null && Math.abs(b.look) < p.gaze); return { out, err: Object.values(err).reduce((a, v) => a + Math.min(v, 3), 0) / Math.max(1, Object.keys(err).length) };
 }
 const ease = (was, b) => { if (!was) return b; const at = {}; for (const k in b.at) { const p = was.at[k], q = b.at[k]; at[k] = p && gap(p, q) < .5 ? half(p, q) : q; } return { ...b, at }; }; // 읽을 때마다 조금씩 흔들리는 관절을 앞의 것과 섞는다. 크게 움직였으면 바로 따라간다
+const fit = (j, at, ok) => { // 읽은 관절에 그림을 겹치려면 얼마나 옮기고 키워야 하는지. 머리에서 잰 자리, 머리 높이 단위. 아직 안 맞은 팔다리는 뺀다
+  const l = [[[0, 0], [0, 0]], ...Object.keys(at).filter(k => j[k] && (!/^[ewkf]/.test(k) || ok.has((/^[kf]/.test(k) ? 'l' : '') + k[1]))).map(k => [j[k], at[k]])], n = l.length; if (n < 4) return { x: 0, y: 0, z: 1 };
+  const m = i => [0, 1].map(d => l.reduce((a, p) => a + p[i][d], 0) / n), [fx, fy] = m(0), [px, py] = m(1); let a = 0, b = 0; for (const [f, p] of l) { a += (f[0] - fx) * (p[0] - px) + (f[1] - fy) * (p[1] - py); b += (f[0] - fx) ** 2 + (f[1] - fy) ** 2; }
+  const z = clamp(a / b, .75, 1.3); return { x: px - z * fx, y: py - z * fy, z };
+};
 const asked = (p, q) => { if (p.j) return true; const j = joints(p); return j['w' + q][1] - j.s[1] < 1.55 || Math.abs(bend(j['s' + q], j['e' + q], j['w' + q])) >= 33; }; // 시킨 팔인지. 그냥 늘어뜨린 팔은 어떻게 두어도 된다
 const parts = (q, p) => ['core', ...['a', 'b'].filter(g => asked(p, g)), ...(q.at[2] < .13 ? ['la', 'lb'] : [])]; // 맞춰야 할 곳. 상반신만 담을 때는 다리를 보지 않는다
 const reachGap = (p, q) => { const at = b => ['wa', 'wb'].filter(k => b.at[k]).map(k => [b.head.x + b.at[k][0] * b.head.u, b.head.y + b.at[k][1] * b.head.u]), u = (p.head.u + q.head.u) / 2, l = at(p).flatMap(v => at(q).map(w => gap(v, w) / u)); return l.length ? Math.min(...l) : null; }; // 두 사람의 가장 가까운 손 사이
 export class Act { // 지금 따라 하는 포즈 하나
-  constructor(q, turned = false) { this.q = q; this.turned = turned; this.men = [q, ...(q.mate ? [q.mate] : [])].map(m => ({ ...m, pose: { ...m.pose, hair: 'short' } })); if (turned) { this.men = this.men.map(m => ({ ...m, at: [1 - m.at[0], m.at[1], m.at[2]], pose: { ...flipped(m.pose), hair: 'short' } })); if (this.men.length > 1) this.men.reverse(); } this.ok = this.men.map(() => new Set()); this.past = []; this.done = false; }
+  constructor(q, turned = false) { this.q = q; this.turned = turned; this.men = [q, ...(q.mate ? [q.mate] : [])].map(m => ({ ...m, pose: { ...m.pose, hair: 'short' } })); if (turned) { this.men = this.men.map(m => ({ ...m, at: [1 - m.at[0], m.at[1], m.at[2]], pose: { ...flipped(m.pose), hair: 'short' } })); if (this.men.length > 1) this.men.reverse(); } this.ok = this.men.map(() => new Set()); this.past = []; this.fits = []; this.done = false; }
   goals(ar) { // 머리가 갈 자리. x, y는 화면 비율, u는 화면 폭 = 1
     return this.men.map(({ at: [x, y, h] }) => ar > .75 ? { x, y, u: h / ar } : { x, y: h < .13 ? 1 - (1 - y) / .75 * ar : y, u: h / .75 }); // 더 길쭉한 화면에서 온몸은 발끝을, 상반신은 눈높이를 지킨다
   }
@@ -39,6 +44,7 @@ export class Act { // 지금 따라 하는 포즈 하나
     let all = true, want = 0, got = 0; this.miss = null;
     this.men.forEach((m, i) => { let b = bodies[i]; if (!b) { all = false; this.past[i] = null; return; } b = this.past[i] = ease(this.past[i], b); let r = judge(m.pose, b, this.ok[i]); if (this.men.length === 1) { const p2 = { ...flipped(m.pose), hair: 'short' }, r2 = judge(p2, b); if (r2.err < r.err - .35) { m.pose = p2; this.ok[i] = new Set(); r = judge(p2, b); this.fresh = true; } } this.ok[i] = new Set(Object.keys(r.out).filter(g => r.out[g])); const need = parts(this.q, m.pose), bad = need.filter(g => r.out[g] === false); want += need.length; got += need.filter(g => r.out[g]).length;
       if (this.q.sit && b.drop > 1.3) bad.push('la'); for (const [k, l] of [['legs', ['la', 'lb']], ['arms', ['a', 'b']]]) { const mine = need.filter(g => l.includes(g)); if (this.q.say?.[k] && mine.length && !bad.length && mine.every(g => r.out[g] == null)) bad.push(mine[0]); } // 시킨 팔이나 다리가 하나도 안 보이면 했다고 치지 않는다
+      const f = fit(joints(m.pose), b.at, this.ok[i]), u = b.head.u, w = this.fits[i], n = [f.x * u, f.y * u, f.z * u]; this.fits[i] = { u, at: w && Math.abs(Math.log(w.at[2] / n[2])) < .25 ? n.map((v, k) => (v + w.at[k]) / 2) : n };
       if (!bad.length && m.pose.back && b.look == null) { all = false; this.miss ??= 'more'; } // 등은 돌렸는데 아직 카메라를 안 본다
       if (bad.length) { all = false; this.miss ??= bad.includes('core') ? 'turn' : bad.some(g => g[0] === 'l') ? 'legs' : 'arms'; } });
     if (this.men.length > 1 && bodies.length > 1 && bodies.every(Boolean)) { const [m, n] = this.men, [p, q] = bodies.map(b => b.head), wide = Math.abs(n.at[0] - m.at[0]) * .75 / ((m.at[2] + n.at[2]) / 2); if (Math.abs(q.x - p.x) / ((p.u + q.u) / 2) > wide + .9) { this.miss = 'near'; return this.done = false; } // 둘 사이가 너무 멀다
