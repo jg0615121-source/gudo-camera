@@ -13,27 +13,33 @@ final class Ask: XCTestCase {
         repeat { if let e = find(a, names) { e.tap(); return true }; if left > 0 { a.swipeUp(); left -= 1 }; usleep(300_000) } while Date() < end || left > 0
         note("못 찾음 \(names)"); return false
     }
-    func asked(_ a: XCUIApplication, _ secs: Double) -> Bool { let end = Date().addingTimeInterval(secs); repeat { if a.buttons["허용"].firstMatch.exists || a.buttons["Allow"].firstMatch.exists { return true }; usleep(300_000) } while Date() < end; return false }
+    let yes = ["허용", "Allow"]
+    func alert(_ secs: Double) -> String? { // 떠 있는 허용 창의 글
+        let end = Date().addingTimeInterval(secs)
+        repeat { for a in [web, safari, home] where a.state == .runningForeground || a === home { for x in a.alerts.allElementsBoundByIndex where x.exists { let t = x.label + " " + x.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: " / "); if yes.contains(where: { x.buttons[$0].exists }) { return t } } }; usleep(300_000) } while Date() < end
+        return nil
+    }
+    func allow() { for a in [web, safari, home] where a.state == .runningForeground || a === home { for n in yes { let b = a.alerts.buttons[n].firstMatch; if b.exists { b.tap(); return } } } }
     func icon() -> XCUIElement { home.icons["구도 카메라"].firstMatch }
-    func openIcon(_ s: String) -> Bool { // 아이콘으로 새로 켜서 허용 창이 뜨는지
-        web.terminate(); sleep(2); XCUIDevice.shared.press(.home); sleep(2); guard icon().waitForExistence(timeout: 6) else { note("아이콘 없음"); see(home, "home"); shot("아이콘없음"); return false }
-        icon().tap(); sleep(4); let a = asked(web, 8); note("\(s): 허용 창 \(a ? "뜸" : "안 뜸"), 상태 \(web.state.rawValue)"); shot(s); if n < 14 { see(web, "web\(n)") }; return a
+    func round(_ s: String) { // 허용 창이 몇 번, 언제 뜨는지. 켤 때 한 번, 화면을 누른 뒤 한 번 본다
+        let a = alert(9); note("\(s) 켤 때: \(a ?? "안 뜸")"); shot(s + "켤때"); if a != nil { allow(); sleep(4); shot(s + "허용뒤") }
+        home.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap(); let b = alert(5); note("\(s) 화면을 누른 뒤: \(b ?? "안 뜸")"); shot(s + "누른뒤"); if b != nil { allow(); sleep(2); shot(s + "누른뒤허용") }
+    }
+    func openIcon(_ s: String) { // 아이콘으로 새로 켠다
+        web.terminate(); sleep(2); XCUIDevice.shared.press(.home); sleep(1); XCUIDevice.shared.press(.home); sleep(2); for _ in 0..<4 where !icon().isHittable { home.swipeLeft(); sleep(1) }
+        guard icon().exists else { note("아이콘 없음"); see(home, "home"); shot("아이콘없음"); return }
+        icon().tap(); sleep(3); round(s)
     }
     func testAll() throws {
-        continueAfterFailure = true; safari.launch(); sleep(3); shot("사파리"); for x in ["계속", "Continue", "지금 안 함", "Not Now", "닫기"] { if let e = find(safari, [x]) { e.tap(); sleep(1) } }
-        XCUIDevice.shared.system.open(link); sleep(6); note("사파리 첫 방문: 허용 창 \(asked(safari, 12) ? "뜸" : "안 뜸")"); shot("사파리첫방문"); see(safari, "safari1")
-        go(safari, ["허용", "Allow"]); sleep(6); shot("사파리허용뒤"); see(safari, "safari2")
-        // 홈 화면에 추가
-        if go(safari, ["더 보기", "추가 메뉴", "MoreMenuButton", "More"]) { sleep(1); shot("더보기"); see(safari, "more") }
-        go(safari, ["공유", "공유하기", "Share", "ShareButton"]); sleep(2); shot("공유"); see(safari, "share")
-        if !go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 3) { go(safari, ["더 보기", "More"]); sleep(1); go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 3) }
-        sleep(2); shot("홈화면추가"); see(safari, "add"); go(safari, ["추가", "Add"]); sleep(3); shot("추가뒤")
-        let a1 = openIcon("아이콘첫실행"); if a1 { go(web, ["허용", "Allow"]); sleep(5); shot("아이콘허용뒤") }
-        let a2 = openIcon("아이콘다시실행"); if a2 { go(web, ["허용", "Allow"]); sleep(3) }; web.terminate()
-        // 설정 → 앱 → Safari → 카메라 → 허용
-        set.launch(); sleep(3); shot("설정"); see(set, "set1"); go(set, ["앱", "Apps"], wait: 3, swipe: 8); sleep(2); shot("설정앱"); go(set, ["Safari"], wait: 3, swipe: 12); sleep(2); shot("설정사파리"); see(set, "set2")
-        go(set, ["카메라", "Camera"], wait: 3, swipe: 10); sleep(2); shot("설정카메라"); see(set, "set3"); go(set, ["허용", "Allow"]); sleep(1); shot("설정허용"); see(set, "set4"); set.terminate()
-        _ = openIcon("바꾼뒤1"); _ = openIcon("바꾼뒤2")
-        XCUIDevice.shared.system.open(link); sleep(5); note("바꾼 뒤 사파리: 허용 창 \(asked(safari, 6) ? "뜸" : "안 뜸")"); shot("바꾼뒤사파리"); note("끝")
+        continueAfterFailure = true; safari.launch(); sleep(3); for x in ["xmark.circle.fill", "닫기", "Close", "계속", "Continue"] { if let e = find(safari, [x]) { e.tap(); sleep(1) } }
+        XCUIDevice.shared.system.open(link); sleep(5); round("사파리"); see(safari, "safari1"); if let e = find(safari, ["xmark.circle.fill", "닫기", "Close"]) { e.tap(); sleep(1) }
+        XCUIDevice.shared.system.open(link); sleep(5); round("사파리또")
+        go(safari, ["MoreMenuButton"], wait: 8); sleep(2); shot("더보기"); see(safari, "more"); go(safari, ["공유", "공유…", "공유하기", "Share"]); sleep(3); shot("공유"); see(safari, "share")
+        if !go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 2) { go(safari, ["더 보기", "View More", "더보기"]); sleep(2); go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 3) }
+        sleep(3); shot("홈화면추가"); see(safari, "add"); go(safari, ["추가", "Add"]); sleep(4); shot("추가뒤")
+        openIcon("아이콘1"); see(web, "web1"); openIcon("아이콘2")
+        set.launch(); sleep(3); shot("설정"); go(set, ["앱", "Apps"], wait: 3, swipe: 8); sleep(2); shot("설정앱"); go(set, ["Safari"], wait: 3, swipe: 12); sleep(2); shot("설정사파리")
+        go(set, ["카메라", "Camera"], wait: 3, swipe: 10); sleep(2); shot("설정카메라"); see(set, "set3"); go(set, yes); sleep(1); shot("설정허용"); set.terminate()
+        openIcon("바꾼뒤1"); openIcon("바꾼뒤2"); XCUIDevice.shared.system.open(link); sleep(5); round("바꾼뒤사파리"); note("끝")
     }
 }
