@@ -22,11 +22,11 @@ export const ai = {
   },
   drop() { worker?.terminate(); worker = null; ai.state = 'dead'; wait.forEach(w => w.no(new Error('dead'))); wait.clear(); ai.change(); },
   // paint(펜, 가로, 세로): 볼 화면을 그려준다. full이면 추천 구도까지, 아니면 무엇이 있는지만
-  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null } = {}) {
+  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false } = {}) {
     const dw = Math.round(ar >= 1 ? 416 : 416 * ar), dh = Math.round(ar >= 1 ? 416 / ar : 416), snap = v => Math.round(v / 32) * 32;
     paint(halfPen, dw * 2, dh * 2);
     detPen.fillStyle = 'rgb(114,114,114)'; detPen.fillRect(0, 0, 416, 416); detPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, dw, dh);
-    const q = { det: detPen.getImageData(0, 0, 416, 416).data, ar, live, mode, pick, was };
+    const q = { det: detPen.getImageData(0, 0, 416, 416).data, ar, live, mode, pick, was, body };
     if (full) {
       small.width = snap(ar >= 1 ? 256 * ar : 256); small.height = snap(ar >= 1 ? 256 : 256 / ar); smallPen.imageSmoothingQuality = 'high';
       smallPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, small.width, small.height);

@@ -24,9 +24,9 @@ const ALIVE = new Set(['person', 'pet']), TABLETOP = new Set(['cake', 'dish', 'f
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
 
 /* ---------- 받기 ---------- */
-const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3], ['models/portrait.onnx', .4]];
+const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3], ['models/portrait.onnx', .4], ['models/pose.onnx', 4.8]];
 const base = new URL('..', import.meta.url).href;
-let detect, view, rank, face, eye, hand, glow;
+let detect, view, rank, face, eye, hand, glow, bones;
 async function bring(parts, tell) {
   const total = parts.reduce((a, p) => a + p[1], 0), got = parts.map(() => 0), say = () => tell && postMessage({ progress: got.reduce((a, b) => a + b, 0) / total });
   const box = await caches.open('gudo-ai-1').catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
@@ -55,7 +55,7 @@ async function load() {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
-  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]); hand = await open(f[6]); glow = await open(f[7]);
+  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]); hand = await open(f[6]); glow = await open(f[7]); bones = await open(f[8]);
 }
 
 /* ---------- 물체·얼굴 ---------- */
@@ -446,10 +446,21 @@ function mirror(d, w, h, r, ar) { // 좌우가 얼마나 닮았는지. 하늘과
   return aa / v.length < 90 || pp / v.length < 60 ? 0 : Math.min(ab / aa, 1.4 * pq / pp);
 }
 
+/* ---------- 몸 ---------- */
+async function skeleton(rgba, ar, box) { // 사람 하나의 관절 17곳 [x, y, 믿음]. 좌표는 화면 폭 = 1. 사람 둘레를 네모나게 잘라 192칸으로 본다
+  const K = ar >= 1 ? DET : DET * ar, W = Math.round(K), H = Math.round(K / ar), S = 192, x = new Int32Array(S * S * 3), s = Math.max(box[2] - box[0], box[3] - box[1]) * 1.22, x0 = (box[0] + box[2]) / 2 - s / 2, y0 = (box[1] + box[3]) / 2 - s / 2, k = s * K / S;
+  for (let v = 0, o = 0; v < S; v++) for (let u = 0; u < S; u++, o += 3) {
+    const X = x0 * K + (u + .5) * k - .5, Y = y0 * K + (v + .5) * k - .5; if (X < -.5 || Y < -.5 || X > W - .5 || Y > H - .5) continue; const a = clamp(X | 0, 0, W - 2), b = clamp(Y | 0, 0, H - 2), p = clamp(X - a, 0, 1), q = clamp(Y - b, 0, 1), i = (b * DET + a) * 4, j = i + DET * 4;
+    for (let c = 0; c < 3; c++) x[o + c] = (rgba[i + c] * (1 - p) + rgba[i + 4 + c] * p) * (1 - q) + (rgba[j + c] * (1 - p) + rgba[j + 4 + c] * p) * q;
+  }
+  const d = (await bones.run({ [bones.inputNames[0]]: new ort.Tensor('int32', x, [1, S, S, 3]) }))[bones.outputNames[0]].data; return Array.from({ length: 17 }, (_, i) => [x0 + d[3 * i + 1] * s, y0 + d[3 * i] * s, d[3 * i + 2]]);
+}
+
 /* ---------- 창구 ---------- */
 const JOBS = {
   async look(q) { // 무엇이 있는지. small이 있으면 추천 구도까지
     const found = await findThings(q.det, q.ar), faces = found.faces, things = tidy(found.things), chosen = await findMain(q, things, chooseSubjects(things, q.ar, q.mode, q.pick, q.was)), p = q.small ? await plan(q, chosen) : null;
+    if (q.body) for (const t of chosen.subjects.filter(t => t.kind === 'person' && !t.many).slice(0, 2)) t.body = await skeleton(q.det, q.ar, t.box); // 포즈를 볼 때만
     return { ...chosen, faces, ar: q.ar, plan: p };
   },
   async grade(q) { // 줄인 사진(높이 256) → 전문 보정가라면 색을 어떻게 옮길지 적은 표(33³). who: 인물 보정가에게 묻는다

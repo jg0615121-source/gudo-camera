@@ -76,6 +76,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## MoveNet SinglePose Lightning (v4) — `models/pose.onnx`
+Google(TensorFlow Hub) · Apache License 2.0
+ONNX로 옮겨 둔 것을 https://github.com/Kazuhito00/MoveNet-Python-Example (Apache License 2.0)에서 받았다.
+바꾼 점: 가중치를 16비트로 저장해 크기를 줄였다.
+
 ## 사진 보정 모델 셋을 하나로 묶은 것 — `models/retouch.onnx`
 셋 다 MIT-Adobe FiveK의 C 보정가가 고친 사진으로 학습된 것이다.
 

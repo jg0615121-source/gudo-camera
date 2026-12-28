@@ -41,6 +41,7 @@
   <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5v13"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20 14.3 9.7M17 2.8v3.4M17 10.8v3.4M11.3 8.5h3.4M19.3 8.5h3.4"/></symbol>
+  <symbol id="i-noman" viewBox="0 0 24 24"><circle cx="12" cy="6.4" r="2.9"/><path d="M6.5 20v-3.2a5.5 5.5 0 0 1 11 0V20M4 4l16 16.5"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
 </defs></svg>
 
@@ -58,7 +59,7 @@
   <header>
     <button id="flash" aria-label="플래시"><svg class="i"><use href="#i-bolt-off"/></svg></button>
     <button id="ratio" aria-label="화면 비율">3:4</button>
-    <button id="more" aria-label="더 보기" aria-haspopup="dialog"><svg class="i"><use href="#i-more"/></svg></button>
+    <div id="tops"><button id="flip" aria-label="앞뒤 카메라 바꾸기"><svg class="i"><use href="#i-flip"/></svg></button><button id="more" aria-label="더 보기" aria-haspopup="dialog"><svg class="i"><use href="#i-more"/></svg></button></div>
   </header>
   <main><div id="finder">
     <video id="video" playsinline muted autoplay></video>
@@ -83,13 +84,14 @@
   </div>
   <div id="rows">
     <footer>
-      <button id="flip" aria-label="앞뒤 카메라 바꾸기"><svg class="i"><use href="#i-flip"/></svg></button>
       <button id="filter">필터</button>
+      <button id="poseOn" aria-pressed="false">포즈</button>
       <button id="auto" aria-pressed="false">자동</button>
       <button id="last" aria-label="찍은 사진과 AI 리뷰"><svg class="i"><use href="#i-album"/></svg><span>AI 리뷰</span></button>
     </footer>
     <div class="row" data-row="looks"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="looks" role="radiogroup" aria-label="필터"><div></div></div></div>
     <div class="row" data-row="kinds"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="kinds" role="radiogroup" aria-label="구도"></div></div>
+    <div class="row" data-row="poses"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="poses" role="radiogroup" aria-label="포즈"></div></div>
   </div>
 </section>
 
@@ -138,6 +140,7 @@
 <dialog id="menu" aria-label="더 보기"><div id="menuBody"></div>
   <div class="links">
     <button id="toBook">구도 도감<svg class="i"><use href="#i-next"/></svg></button>
+    <label class="pick" id="refPick">사진 보고 따라 찍기<svg class="i"><use href="#i-next"/></svg></label>
     <button id="toPractice">연습과 촬영 목록<svg class="i"><use href="#i-next"/></svg></button>
     <button id="toAsks" hidden>카메라 허용 창 안 뜨게 하기<svg class="i"><use href="#i-next"/></svg></button>
     <label class="pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기<svg class="i"><use href="#i-next"/></svg></label>

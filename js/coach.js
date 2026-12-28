@@ -145,8 +145,8 @@ export function backCheck(m, { main, rest = [], rule, stick = 0, ar, pose }) {
   const table = TABLE.has(main?.kind);
   if (rest.some(q => q.legs && q.p > .45) && (pose ? pose.down > 20 : table)) return out(40, 'legs', '다리가 같이 나왔어요. 폰을 조금 앞으로 내밀면 빠져요.', '다리가 나와요. 폰을 앞으로');
   if (stick > .65) return out(50, 'stick', '머리 뒤로 세로선이 지나가요. 반 걸음 옆에서 찍으면 없어져요.', '머리 뒤에 기둥이 있어요. 반 걸음 옆으로');
-  const end = b => b[0] < .012 || b[2] > .988 || b[3] * ar > .988 || b[1] < .012, size = q => area(q.box) * ar;
-  const junk = main && rest.find(q => q.name !== main.name && size(q) > .006 && size(q) < .25 && (table ? q.p > .5 && JUNK.has(q.name) : q.p > .55 && end(q.box) && !['table', 'room', 'person', 'car'].includes(q.kind)));
+  const end = b => b[0] < .012 || b[2] > .988 || b[3] * ar > .988 || b[1] < .012, size = q => area(q.box) * ar, own = q => main?.kind === 'person' && (q.name === '넥타이' || area([Math.max(q.box[0], main.box[0]), Math.max(q.box[1], main.box[1]), Math.min(q.box[2], main.box[2]), Math.min(q.box[3], main.box[3])]) > .5 * area(q.box)); // 입거나 든 것은 치울 것이 아니다
+  const junk = main && rest.find(q => q.name !== main.name && !own(q) && size(q) > .006 && size(q) < .25 && (table ? q.p > .5 && JUNK.has(q.name) : q.p > .55 && end(q.box) && !['table', 'room', 'person', 'car'].includes(q.kind)));
   if (junk) return out(52, 'junk', `${josa(junk.name, '이/가')} 같이 나와서 눈이 그쪽으로 가요. 치우고 찍어 보세요.`, `${josa(junk.name, '이/가')} 같이 나와요`);
   if (rule === 'view' || rule === 'room') return out(80);
   const lots = clamp((m.clutter - BUSY * .35) / BUSY, 0, 2), melt = main && m.apart != null ? clamp((26 - m.apart) / 26, 0, 1) : 0, v = 96 - 40 * lots - 16 * melt;
@@ -271,8 +271,9 @@ function say(kind, s, at, lead, free) { // 이 장면에 맞춘 한마디. 두 �
     circle: '둥근 테두리를 원에 맞추고 바로 위에서 담으세요.', frame: '문이나 창, 나뭇가지로 둘레를 감싸고 그 안에 주인공을 두세요.',
   }[kind === 'diagonal_up' ? 'diagonal_down' : FLIP[kind]?.[0] ?? kind] ?? '');
 }
-const off = q => { const a = mid(q.now), b = mid(q.to); return [b[0] - a[0], b[1] - a[1], Math.sqrt(size(q.to) / size(q.now))]; };
-export const seated = q => { const [x, y, k] = off(q), w = q.ok ? 1.25 : 1; if (q.mark) return Math.abs(y) < .032 * w && (q.mark === 'line' || Math.abs(x) < .045 * w); return Math.hypot(x, y) < .052 * w && k < 1.3 * w && k > .77 / w; }; // 제자리에 왔는지. 한 번 맞으면 조금 너그럽게
+const off = q => { if (q.goal) return [q.goal.x - q.head.x, q.goal.y - q.head.y, q.goal.u / q.head.u]; const a = mid(q.now), b = mid(q.to); return [b[0] - a[0], b[1] - a[1], Math.sqrt(size(q.to) / size(q.now))]; };
+export const seated = q => { const [x, y, k] = off(q), w = q.ok ? 1.25 : 1; if (q.goal) return Math.hypot(x, y) < .038 * w && k < 1.22 * w && k > .82 / w; if (q.mark) return Math.abs(y) < .032 * w && (q.mark === 'line' || Math.abs(x) < .045 * w); return Math.hypot(x, y) < .052 * w && k < 1.3 * w && k > .77 / w; }; // 제자리에 왔는지. 한 번 맞으면 조금 너그럽게
+export const together = l => { const v = l.map(off), m = k => v.reduce((a, q) => a + q[k], 0) / v.length, w = l[0].ok ? 1.25 : 1, k = m(2); return Math.hypot(m(0), m(1)) < .045 * w && k < 1.25 * w && k > .8 / w; }; // 둘이 함께 제자리에 왔는지
 export function steer(l) { // 아직 안 맞은 것들을 지금 할 동작 하나로. [말, 옮길 물건(폰을 움직일 때는 -1)]
   const items = l.items, v = items.map(off), n = v.length, m = [0, 1].map(k => v.reduce((a, q) => a + q[k], 0) / n), k = v.map(q => q[2]).sort((a, b) => a - b)[n >> 1];
   if (k > 1.25) return ['조금 더 다가가세요', -1]; if (k < .78) return ['조금 물러나세요', -1];
