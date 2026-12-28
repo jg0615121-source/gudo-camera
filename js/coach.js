@@ -275,7 +275,8 @@ const off = q => { if (q.goal) return [q.goal.x - q.head.x, q.goal.y - q.head.y,
 export const seated = q => { const [x, y, k] = off(q), w = q.ok ? 1.25 : 1; if (q.goal) return Math.hypot(x, y) < .038 * w && k < 1.22 * w && k > .82 / w; if (q.mark) return Math.abs(y) < .032 * w && (q.mark === 'line' || Math.abs(x) < .045 * w); return Math.hypot(x, y) < .052 * w && k < 1.3 * w && k > .77 / w; }; // 제자리에 왔는지. 한 번 맞으면 조금 너그럽게
 export const together = l => { const v = l.map(off), m = k => v.reduce((a, q) => a + q[k], 0) / v.length, w = l[0].ok ? 1.25 : 1, k = m(2); return Math.hypot(m(0), m(1)) < .045 * w && k < 1.25 * w && k > .8 / w; }; // 둘이 함께 제자리에 왔는지
 export function steer(l) { // 아직 안 맞은 것들을 지금 할 동작 하나로. [말, 옮길 물건(폰을 움직일 때는 -1)]
-  const items = l.items, v = items.map(off), n = v.length, m = [0, 1].map(k => v.reduce((a, q) => a + q[k], 0) / n), k = v.map(q => q[2]).sort((a, b) => a - b)[n >> 1];
+  const items = l.items, v = items.map(off), n = v.length, m = [0, 1].map(k => v.reduce((a, q) => a + q[k], 0) / n), k = v.map(q => q[2]).sort((a, b) => a - b)[n >> 1], cut = items.map(q => q.goal && q.head).filter(Boolean);
+  if (cut.some(h => h.y < h.u * .2)) return ['얼굴이 보이게 폰을 위로', -1]; if (cut.some(h => h.x < 0 || h.x > 1)) return [`얼굴이 보이게 폰을 ${cut.some(h => h.x < 0) ? '왼쪽' : '오른쪽'}으로`, -1]; // 당기다가 얼굴이 화면 밖으로 나갔다
   if (k > 1.25) return ['조금 더 다가가세요', -1]; if (k < .78) return ['조금 물러나세요', -1];
   const all = Math.hypot(...m), rest = Math.max(...v.map(q => Math.hypot(q[0] - m[0], q[1] - m[1]))); // 다 같이 밀려 있으면 폰을, 따로 어긋나 있으면 물건을 옮긴다
   if (n === 1 || !l.free || all > (l.push >= 0 ? .09 : .055) || all > .04 && rest < .045) return [Math.abs(m[0]) >= Math.abs(m[1]) ? `폰을 ${m[0] > 0 ? '왼쪽' : '오른쪽'}으로 조금` : `폰을 ${m[1] > 0 ? '위' : '아래'}로 조금`, -1];

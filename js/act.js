@@ -8,7 +8,7 @@ const SIDE = { s: [5, 6], e: [7, 8], w: [9, 10], h: [11, 12], k: [13, 14], f: [1
 
 export function read(t) { // t: 사람 { box, face, body }. 돌려주는 것: { head: { x, y, u }(화면 폭 = 1), at: 머리에서 잰 관절 자리, turned: 어깨가 뒤로 돌았는지, back: 얼굴도 안 보이는 뒷모습인지, look: 얼굴이 돌아간 정도(0이면 정면, 얼굴이 없으면 null), drop: 엉덩이에서 무릎까지 내려온 길이(서 있으면 1.9쯤), sit: 앉았으면 'chair'나 'low'(바닥) }
   const k = t.body, sure = i => k?.[i][2] > .28, pt = i => [k[i][0], k[i][1]], mid = (i, j) => sure(i) && sure(j) ? half(pt(i), pt(j)) : null, S = mid(5, 6), H = mid(11, 12), long = S && H ? gap(S, H) / 2.05 : 0; let head = null;
-  if (t.face) { const [, b, , d] = t.face.box, u = (d - b) * 1.2, [p, q] = t.face.at; head = { u, x: (t.face.box[0] + t.face.box[2]) / 2, y: (p[1] + q[1]) / 2 }; } // 얼굴 상자는 이마에서 턱까지라 머리보다 작다
+  if (t.face) { const [a, b, c, d] = t.face.box, u = (d - b) * 1.2, [p, q] = t.face.at; head = b < .012 && long > u ? { u: long, x: (a + c) / 2, y: S[1] - .98 * long } : { u, x: (a + c) / 2, y: (p[1] + q[1]) / 2 }; } // 얼굴 상자는 이마에서 턱까지라 머리보다 작다. 이마가 화면 위로 잘렸으면 몸통에서 잰다
   else if (S) { const u = Math.max(long, gap(pt(5), pt(6)) / 1.5), l = [1, 2, 3, 4].filter(sure); if (u > 0) head = l.length > 1 ? { u, x: l.reduce((a, i) => a + k[i][0], 0) / l.length, y: l.reduce((a, i) => a + k[i][1], 0) / l.length - .07 * u } : { u, x: S[0] + (H ? (S[0] - H[0]) / 2.05 * .98 : 0), y: S[1] - .98 * u }; }
   if (!head) return null; const at = {}, turned = sure(5) && sure(6) && k[6][0] > k[5][0], names = turned ? ['a', 'b'] : ['b', 'a']; // 등을 보이면 그 사람의 왼쪽이 화면에서도 왼쪽이다
   if (k) for (const j in SIDE) SIDE[j].forEach((i, n) => { if (sure(i)) at[j + names[n]] = [(k[i][0] - head.x) / head.u, (k[i][1] - head.y) / head.u]; });
@@ -56,9 +56,9 @@ export function suggest(who, { ar, front, zoom, min, max, things = [], view = fa
   const table = things.some(t => ['cup', 'glass', 'dish', 'cake', 'table'].includes(t.kind)), seat = things.some(t => ['벤치', '의자', '소파'].includes(t.name)), low = who.find(b => b.sit)?.sit, sit = low && seat ? 'chair' : low, close = who.every(b => !b.at.ka && !b.at.kb) || !!sit, list = [];
   for (const q of [...mine, ...Object.values(POSES)]) {
     if (!!q.two !== who.length > 1 || !q.photo && !!q.self !== front) continue; const [g] = new Act(q).goals(ar), need = g.u / who[0].head.u, z = zoom * need; let s = q.photo ? -9 : list.length * .05;
-    if (!front) s += Math.max(0, Math.log2(min / z)) * 1.4 + Math.max(0, Math.log2(z / Math.min(max, 5))) * 2; // 뒤로 물러나야 하는 포즈는 뒤로
+    if (!front) s += Math.max(0, Math.log2(min / z)) * 1.4 + Math.max(0, Math.log2(z / Math.min(max, 4))) * 2; // 뒤로 물러나야 하는 포즈는 뒤로
     s += q.sit ? sit ? q.sit === sit ? -1.6 : -.4 : seat && q.sit === 'chair' ? -.3 : .7 : sit && q.at[2] < .13 ? 1.4 : 0; s += q.table ? table && close ? -1.1 : 4 : 0; s += q.view ? view ? -.8 : 1 : 0; s += used.includes(q.id) ? .5 - used.indexOf(q.id) * .06 : 0;
-    const x = clamp((who[0].head.x - .5) * need + .5, 0, 1), turned = who.length < 2 && Math.abs(1 - q.at[0] - x) < Math.abs(q.at[0] - x) - .06; list.push({ q, s, turned });
+    const x = clamp((who[0].head.x - .5) * need + .5, 0, 1), turned = !q.photo && who.length < 2 && Math.abs(1 - q.at[0] - x) < Math.abs(q.at[0] - x) - .06; list.push({ q, s, turned });
   }
   return list.sort((a, b) => a.s - b.s);
 }
