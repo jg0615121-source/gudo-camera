@@ -30,16 +30,10 @@ final class Ask: XCTestCase {
         guard icon().exists else { note("아이콘 없음"); see(home, "home"); shot("아이콘없음"); return }
         icon().tap(); sleep(3); round(s)
     }
+    func camera(_ to: [String], _ s: String) { // 설정 → 앱 → Safari → 카메라
+        set.terminate(); set.launch(); sleep(3); go(set, ["앱", "Apps"], wait: 3, swipe: 8); sleep(2); go(set, ["Safari"], wait: 3, swipe: 12); sleep(2); go(set, ["카메라", "Camera"], wait: 3, swipe: 10); sleep(2); go(set, to); sleep(1); shot(s); set.terminate()
+    }
     func testAll() throws {
-        continueAfterFailure = true; safari.launch(); sleep(3); for x in ["xmark.circle.fill", "닫기", "Close", "계속", "Continue"] { if let e = find(safari, [x]) { e.tap(); sleep(1) } }
-        XCUIDevice.shared.system.open(link); sleep(5); round("사파리"); see(safari, "safari1"); if let e = find(safari, ["xmark.circle.fill", "닫기", "Close"]) { e.tap(); sleep(1) }
-        XCUIDevice.shared.system.open(link); sleep(5); round("사파리또")
-        go(safari, ["MoreMenuButton"], wait: 8); sleep(2); shot("더보기"); see(safari, "more"); go(safari, ["공유", "공유…", "공유하기", "Share"]); sleep(3); shot("공유"); see(safari, "share")
-        if !go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 2) { go(safari, ["더 보기", "View More", "더보기"]); sleep(2); go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 3) }
-        sleep(3); shot("홈화면추가"); see(safari, "add"); go(safari, ["추가", "Add"]); sleep(4); shot("추가뒤")
-        openIcon("아이콘1"); see(web, "web1"); openIcon("아이콘2")
-        set.launch(); sleep(3); shot("설정"); go(set, ["앱", "Apps"], wait: 3, swipe: 8); sleep(2); shot("설정앱"); go(set, ["Safari"], wait: 3, swipe: 12); sleep(2); shot("설정사파리")
-        go(set, ["카메라", "Camera"], wait: 3, swipe: 10); sleep(2); shot("설정카메라"); see(set, "set3"); go(set, yes); sleep(1); shot("설정허용"); set.terminate()
-        openIcon("바꾼뒤1"); openIcon("바꾼뒤2"); XCUIDevice.shared.system.open(link); sleep(5); round("바꾼뒤사파리"); note("끝")
+        continueAfterFailure = true; camera(["묻기", "Ask"], "묻기로"); openIcon("묻기1"); openIcon("묻기2"); see(web, "web1"); camera(yes, "허용으로"); openIcon("허용1"); openIcon("허용2"); note("끝")
     }
 }
