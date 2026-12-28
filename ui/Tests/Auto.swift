@@ -11,11 +11,16 @@ final class Auto: XCTestCase {
     }
     func photos() -> [XCUIElement] { app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo,'")).allElementsBoundByIndex }
     func press(_ e: XCUIElement) { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-    func testLook() throws {
-        app.launch(); sleep(3); for _ in 0..<4 { if !tap(["Continue", "Not Now", "Skip", "OK", "Close", "Done"], 1) { break }; sleep(1) }
-        let l = photos(); note("사진 \(l.count)"); if let c = l.last { press(c) }; sleep(3); see("2one")
-        note("편집 \(tap(["Edit", "Adjust"], 5))"); sleep(4); for _ in 0..<2 { if !tap(["Continue", "Not Now", "OK", "Got It"], 1) { break } }; see("3edit")
-        note("자동 \(tap(["Auto", "Auto Enhance", "Enhance"], 5))"); sleep(3); see("4auto")
-        note("완료 \(tap(["Done", "Save"], 5))"); sleep(4); see("5done")
+    func testAll() throws {
+        let many = Int(ProcessInfo.processInfo.environment["MANY"] ?? "3") ?? 3; app.launch(); sleep(3); for _ in 0..<3 { if !tap(["Continue", "Not Now", "Skip", "OK", "Close"], 0.6) { break }; sleep(1) }
+        let l = photos(); note("사진 \(l.count)"); guard let c = l.last else { return }; press(c); sleep(3); var again = 0, done = 0, bad = 0
+        for i in 0..<many {
+            guard tap(["Edit"], 10) else { note("\(i) 편집 단추 없음"); see("lost\(i)"); bad += 1; if bad > 6 { break }; app.swipeRight(velocity: .fast); sleep(1); continue }
+            let s = app.sliders["Enhancements"].firstMatch, d = app.buttons["Done"].firstMatch; guard s.waitForExistence(timeout: 12) else { note("\(i) 조절 없음"); see("edit\(i)"); tap(["Cancel"], 2); bad += 1; if bad > 6 { break }; continue }
+            let v = s.value as? String ?? ""; if !v.contains("Off") { note("\(i) 이미 \(v)"); again += 1; tap(["Cancel"], 4); if again > 2 { break }; app.swipeRight(velocity: .fast); sleep(1); continue }
+            press(s); let end = Date().addingTimeInterval(9); while Date() < end && !d.isEnabled { usleep(150_000) }; let w = s.value as? String ?? ""; if d.isEnabled { d.tap(); done += 1 } else { note("\(i) 안 바뀜 \(w)"); tap(["Cancel"], 3) }
+            _ = app.buttons["Edit"].firstMatch.waitForExistence(timeout: 12); if i < 3 || i % 20 == 0 { note("\(i) \(v) → \(w)") }; app.swipeRight(velocity: .fast); usleep(700_000)
+        }
+        note("끝 \(done)"); sleep(5)
     }
 }

@@ -2,6 +2,7 @@ name: bench
 on:
   push:
     branches: [bench]
+    paths: [start.txt]
 permissions:
   contents: write
 concurrency:
