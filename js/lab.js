@@ -122,7 +122,7 @@ export class Lab {
   flat(img, w, h, q = 0) { // 사진을 바로 세워 원래 크기로 펼친다(q: 옆으로 들고 찍었으면 ±90). 큰 도화지 하나를 돌려 쓴다
     const c = this.board ??= document.createElement('canvas'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const p = this.pen ??= c.getContext('2d', this.wide ? { colorSpace: 'display-p3' } : undefined); p.imageSmoothingQuality = 'high';
-    p.setTransform(1, 0, 0, 1, w / 2, h / 2); p.rotate(q * Math.PI / 180); q ? p.drawImage(img, -h / 2, -w / 2, h, w) : p.drawImage(img, -w / 2, -h / 2, w, h); return c;
+    p.setTransform(1, 0, 0, 1, w / 2, h / 2); p.rotate(q * Math.PI / 180); q % 180 ? p.drawImage(img, -h / 2, -w / 2, h, w) : p.drawImage(img, -w / 2, -h / 2, w, h); return c;
   }
   setLut(d) { // d: N×N×N×4 (color.js의 bake)
     const gl = this.gl, n = this.cube = Math.round(Math.cbrt(d.length / 4)); this.lut ??= gl.createTexture(); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, this.lut);

@@ -70,15 +70,15 @@ function sample() { // 움직임과 빛을 잴 작은 화면
 const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 4.5 || S.slip < 1; // 화면이 끊기거나 잡티가 있어도 폰이 안 움직이면 가만히 있는 것
 
 /* ---------- 켜고 끄기 ---------- */
-async function openCamera() {
-  if (opt.tilt && navigator.userActivation?.isActive) pose.ask(); $('open').disabled = true;
-  try { if (!cam.on) await cam.open(false); saved.set('cam', '1'); startLive(); }
+async function openCamera(front = false) {
+  if (opt.tilt && navigator.userActivation?.isActive) pose.ask(); $('open').disabled = true; S.boot = '카메라 켜는 중'; const slow = setTimeout(() => { S.boot = '화면을 누르면 카메라를 다시 켜요'; }, 12000);
+  try { if (!cam.on) { await cam.open(front); setZoom(1); } saved.set('cam', '1'); startLive(); }
   catch (e) {
     console.warn(e); page('start'); const boxed = e?.name === 'none' || !installed && iphone && !/Safari\//.test(navigator.userAgent); $('copy').hidden = !boxed;
     $('startSay').textContent = boxed ? '이 창에서는 카메라를 쓸 수 없어요. 주소를 복사해서 사파리에 붙여 넣어 주세요.' : e?.name === 'NotAllowedError' ? (iphone ? '카메라가 막혀 있어요. 설정 앱 → 앱 → Safari → 카메라를 허용으로 바꿔 주세요.' : '카메라가 막혀 있어요. 주소창 옆 설정에서 카메라를 허용해 주세요.')
       : e?.name === 'NotFoundError' ? '이 기기에서 카메라를 찾지 못했어요.' : '카메라를 열지 못했어요. 다른 카메라 앱을 끄고 다시 눌러 주세요.';
   }
-  $('open').disabled = false;
+  clearTimeout(slow); $('open').disabled = false;
 }
 function startLive() {
   page('cam'); $('hold').hidden = true; fitFinder(); video.play().catch(() => {}); ai.wake();
@@ -88,10 +88,14 @@ function startLive() {
   if (s?.find) stage('find'); else if (s) begin(true); else if (opt.guide) begin(); else end(); // 가이드를 켜 두었으면 카메라가 켜지자마자 알아서 본다
 }
 cam.small = saved.get('small', '') === '1'; cam.onsmall = () => saved.set('small', '1');
-cam.onlost = () => { if (app.dataset.page === 'cam' && !document.hidden) cam.open(cam.front).then(startLive, () => page('start')); };
+const again = () => { if (app.dataset.page === 'cam' && !document.hidden) { cam.stop(); openCamera(cam.front); } }; cam.onlost = again;
+let beat = 0, idle = 0, tries = 0; setInterval(() => { // 켜진 뒤에 화면이 멈추면(전화, 다른 앱, 켜지자마자 끊긴 카메라) 다시 켠다
+  const on = app.dataset.page === 'cam' && !document.hidden && !S.busy && cam.on && !cam.opening && video.requestVideoFrameCallback; if (!on || cam.frames !== beat) { if (on && cam.frames > 60) tries = 0; beat = cam.frames; idle = 0; }
+  else if (++idle > (cam.track.muted ? 2 : 5) && tries < 4) { idle = 0; tries++; again(); }
+}, 500);
 document.addEventListener('visibilitychange', () => { // 다른 앱에 갔다 오면 멈춘 카메라를 다시 켠다
   if (document.hidden || app.dataset.page !== 'cam' || S.busy) return;
-  if (!cam.on) cam.open(cam.front).then(startLive, () => page('start')); else video.play().catch(() => {});
+  if (cam.on) video.play().catch(() => {}); else if (!cam.opening) again();
 });
 video.addEventListener('resize', () => { if (app.dataset.page === 'cam') { fitFinder(); if (guiding()) begin(true); } });
 
@@ -466,7 +470,7 @@ function ring() { // 빛 찾기: 방향마다 잰 빛
   stroke(WHITE, 2, () => { pen.moveTo(cx, cy - R - 14); pen.lineTo(cx, cy - R + 14); });
 }
 function loop(t) {
-  requestAnimationFrame(loop); if (app.dataset.page !== 'cam' || S.busy || !cam.on) return;
+  requestAnimationFrame(loop); if (app.dataset.page !== 'cam' || S.busy) return; if (cam.on && !cam.opening) S.offAt = 0; else { S.offAt ||= t; pen.clearRect(0, 0, FW, FH); return hint(t - S.offAt > 900 ? S.boot : ''); } // 화면이 까만 동안에는 무엇을 하는 중인지 알린다
   watchSpin(); if (S.glide) { const k = clamp((t - S.glide.at) / S.glide.ms, 0, 1); setZoom(S.glide.from * (S.glide.to / S.glide.from) ** (1 - (1 - k) ** 3)); if (k === 1) S.glide = null; }
   S.got = false;
   if (video.videoWidth && (cam.fresh || !video.requestVideoFrameCallback)) {
@@ -507,7 +511,7 @@ async function shoot() {
       if (list.length > 2) { hint('합치는 중'); await sleep(30); try { const m = await photo.stack(list, at); if (m) Object.assign(rec, { blob: m.blob, merged: m.used, flat: true }); } catch (e) { console.warn(e); } }
     }
     await roll.add(rec); quickThumb(hold); after(rec, S.task, S.auto === 'pose' && S.act?.q.id);
-  } catch (e) { console.warn(e); say('찍히지 않았어요. 한 번 더 눌러 주세요'); if (!cam.on) cam.open(cam.front).then(startLive, () => page('start')); }
+  } catch (e) { console.warn(e); say('찍히지 않았어요. 한 번 더 눌러 주세요'); if (!cam.on) again(); }
   clearTimeout(keep); hint(''); S.busy = false; hold.hidden = true; $('shutter').disabled = false; S.pick = null; $('shutter').classList.remove('busy'); if (S.act && !S.task) { if (!S.shut) app.dataset.row = 'poses'; } if (S.task?.list && S.stage !== 'find') startLive(); else S.seenAt = S.nudgedAt = performance.now();
 }
 function quickThumb(src) { const [t, p] = sheet(120, 120), n = Math.min(src.width, src.height); p.drawImage(src, (src.width - n) / 2, (src.height - n) / 2, n, n, 0, 0, 120, 120); lift(p, S.ev); const b = $('last'); b.style.setProperty('--shot', `url(${t.toDataURL('image/jpeg', .8)})`); b.classList.add('has'); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
@@ -563,7 +567,7 @@ const book = () => { for (const d of ['menu', 'panel']) $(d).close(); end(); pag
 $('toBook').addEventListener('click', book); $('bookClose').addEventListener('click', () => { cam.on ? startLive() : openCamera(); }); $('entryClose').addEventListener('click', () => $('entry').close());
 $('toPractice').addEventListener('click', () => { $('menu').close(); end(); page('practice'); practice(task => { if (task.list || task.lesson.part === 'angle' || task.lesson.find) pose.ask(); S.task = task; S.find = null; cam.on ? startLive() : openCamera(); }); });
 $('practiceClose').addEventListener('click', () => photo.back());
-$('open').addEventListener('click', openCamera);
+$('open').addEventListener('click', () => { $('startSay').textContent = '카메라 켜는 중'; openCamera(cam.side); });
 $('copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(location.href.split(/[?#]/)[0]); e.target.textContent = '복사했어요'; } catch { e.target.textContent = location.href.split(/[?#]/)[0]; } });
 document.addEventListener('click', e => { if (opt.tilt && e.isTrusted && !pose.on && !pose.denied && !e.target.closest('#shutter')) pose.ask(); }, true); // 기울기 센서는 켜 둔 사람에게만 묻는다. 아이폰은 앱을 열 때마다 허용 창을 새로 띄운다
 async function bring(file, at = null) { $('menu').close(); end(); ai.wake(); try { await photo.import(file, at); } catch (e) { console.warn(e); photo.back(); say('이 사진은 열 수 없어요'); $('startSay').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; } }
@@ -574,15 +578,17 @@ $('native').addEventListener('change', () => { const f = $('native').files[0]; $
 
 if (!installed && (iphone || android)) { const h = $('install'); h.hidden = false; h.textContent = iphone ? "사파리에서 공유 → '홈 화면에 추가'를 누르면 앱처럼 열려요. 공유가 안 보이면 주소창 옆 ··· 안에 있어요." : "크롬 메뉴에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요."; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); const h = $('install'); h.replaceChildren(el('button', { textContent: '홈 화면에 추가', onclick: () => e.prompt() })); h.hidden = false; });
-async function newest() { // 새 버전은 카메라를 켜기 전에 갈아탄다
+async function newest() { // 새 버전은 카메라를 켜기 전에 갈아탄다. 어느 단계가 늦어져도 카메라는 켜지게 기다리는 시간을 정해 둔다
   const sw = navigator.serviceWorker; if (!isSecureContext || !sw) return; const had = sw.controller, changed = new Promise(r => sw.addEventListener('controllerchange', () => r(true), { once: true })), wait = ms => new Promise(r => setTimeout(r, ms));
-  const reg = await sw.register('sw.js').catch(() => null); if (!reg || !had || !navigator.onLine) return;
+  const reg = await Promise.race([sw.register('sw.js').catch(() => null), wait(1500)]); if (!reg || !had || !navigator.onLine) return;
   await Promise.race([reg.update().catch(() => {}), wait(900)]); if (!reg.installing && !reg.waiting || Date.now() - saved.get('renewed', 0) < 20000) return;
   if (await Promise.race([changed, wait(4000)])) { saved.set('renewed', String(Date.now())); location.reload(); await wait(9000); } // 인터넷이 느려 그사이 못 받으면 쓰던 버전으로 켜고, 다음에 열 때 바뀐다
 }
 async function asked() { // 켤 때마다 카메라를 묻는 아이폰이면 두 번째부터 세 번까지 방법을 권한다. 누르면 설정 바꾸는 법이 나온다
-  const s = iphone && await navigator.permissions?.query({ name: 'camera' }).then(p => p.state, () => ''); if (s !== 'prompt') return () => {};
+  const s = iphone && await Promise.race([navigator.permissions?.query({ name: 'camera' }).then(p => p.state, () => ''), new Promise(r => setTimeout(r, 600))]); // 답이 늦어도 카메라는 켜야 한다
+  if (s !== 'prompt') return () => {};
   const n = +saved.get('asks', '0') + 1, told = +saved.get('askTold', '0'); saved.set('asks', String(n)); return () => { if (n < 2 || told > 2) return; saved.set('askTold', String(told + 1)); say('켤 때마다 묻지 않게 하기 ›', false, 8000); S.note.go = () => { drawAsks(); rise($('panel')); }; };
 }
 roll.load().then(thumb); marks(); kinds(); stage('off'); ai.wake(); // 가이드를 누르기 전에 미리 받아 둔다
-page('cam'); fitFinder(); drawZooms(); looks(); newest().then(asked).then(tell => openCamera().then(() => cam.on && tell())); // 링크를 열면 바로 카메라
+document.addEventListener('click', () => { if (!cam.on && app.dataset.page === 'cam' && S.boot.startsWith('화면을')) { cam.opening = null; openCamera(cam.side); } });
+page('cam'); fitFinder(); drawZooms(); looks(); S.boot = '켜는 중'; newest().then(asked).then(tell => openCamera().then(() => cam.on && tell())); // 링크를 열면 바로 카메라

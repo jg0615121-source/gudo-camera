@@ -134,6 +134,7 @@ p,h1,b{margin:0;font-weight:inherit}
 .rule input{-webkit-appearance:none;appearance:none;width:100%;height:36px;margin:0;background:none;touch-action:none;cursor:pointer;position:relative}
 .rule input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:36px;background:linear-gradient(var(--on),var(--on)) center/2px 24px no-repeat}
 .rule input::-moz-range-thumb{width:26px;height:36px;border:0;border-radius:0;background:linear-gradient(var(--on),var(--on)) center/2px 24px no-repeat}
+#lean{position:relative}#lean .rule{padding-left:62px}#lean .rule::before{left:75px}#quarter{position:absolute;left:12px;bottom:-4px;width:46px;height:46px;display:grid;place-items:center;z-index:1}#quarter .i{width:24px;height:24px}
 #photo>footer{display:grid;grid-template-columns:repeat(6,1fr);padding:2px 8px 8px}
 #photo>footer button{height:52px;display:grid;place-items:center;align-content:center;gap:2px;font-size:11px;color:var(--dim)}#photo>footer button.now{color:#fff}
 #photo>footer .i{width:24px;height:24px}

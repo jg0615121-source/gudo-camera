@@ -2,33 +2,47 @@
 // 찍을 때는 화면을 따오지 않고 폰의 사진 촬영 기능(takePhoto)을 쓴다. 아이폰은 iOS 18.4부터 된다.
 import { sheet } from './ai.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const wait = ms => new Promise(r => setTimeout(r, ms)), allowed = () => Promise.race([navigator.permissions?.query({ name: 'camera' }).then(p => p.state, () => ''), wait(600)]); // 'granted'면 묻지 않고 켜지는 아이폰
 const soon = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
 
 export class Camera {
   constructor(video) { Object.assign(this, { video, stream: null, track: null, front: false, range: null, zoom: 1, lens: 1, digital: 1, fresh: false, frames: 0, small: false, onlost: () => {}, onsmall: () => {} }); }
-  get on() { return this.track?.readyState === 'live'; }
-  async open(front = this.front) {
+  get on() { return this.came && this.track?.readyState === 'live'; } // 켜졌다고 해도 첫 장이 와야 켜진 것
+  open(front = this.front) { // 이미 켜는 중이면 그것을 기다린다. 두 번 부르면 허용 창도 두 번 뜰 수 있다
+    if (this.opening && this.side === front) return this.opening;
+    const p = this.opening = this.start(this.side = front), done = () => { if (this.opening === p) this.opening = null; }; p.then(done, done); return p;
+  }
+  async start(front) { // 아이폰은 켜졌다고 해 놓고 곧바로 화면을 끊을 때가 있다. 홈 화면 아이콘에서 묻지 않고 켜지면 자주 그런다. 첫 장이 올 때까지 다시 켠다
     if (!navigator.mediaDevices?.getUserMedia) throw { name: 'none' };
+    const me = this.turn = (this.turn ?? 0) + 1, late = () => me !== this.turn; let err;
+    for (let n = 0; n < 4; n++) {
+      if (n) await wait(300); if (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true })); if (late()) return this.opening;
+      err = null; try { if (await this.take(front, late, 1500 + n * 600)) return; } catch (e) { err = e; } if (late()) return this.opening;
+      if (err && !document.hidden && (['NotFoundError', 'OverconstrainedError'].includes(err.name) || err.name === 'NotAllowedError' && await allowed() !== 'granted')) break; // 허용해 둔 아이폰이 막혔다고 하면 아직 덜 켜진 것이라 다시 해 본다
+    }
+    this.stop(); throw err ?? { name: 'dark' };
+  }
+  async take(front, late, ms) {
     this.stop();
-    const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: front ? 'user' : 'environment' }, ...(this.small ? { width: { ideal: 1920 }, height: { ideal: 1440 } } : { width: { ideal: 4032 }, height: { ideal: 3024 } }), frameRate: { ideal: 30 } } });
-    const t = s.getVideoTracks()[0], can = t.getCapabilities?.() ?? {};
-    Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, frames: 0, still: null });
+    const ask = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: front ? 'user' : 'environment' }, ...(this.small ? { width: { ideal: 1920 }, height: { ideal: 1440 } } : { width: { ideal: 4032 }, height: { ideal: 3024 } }), frameRate: { ideal: 30 } } });
+    ask.then(s => { if (late()) s.getTracks().forEach(t => t.stop()); }, () => {}); // 늦게 온 것은 끈다
+    const s = await ask; if (late()) return false; // 허용 창이 떠 있는지 알 길이 없어서(떠 있어도 'granted'라고 할 때가 있다) 얼마든지 기다린다
+    const t = s.getVideoTracks()[0], can = t.getCapabilities?.() ?? {}, v = this.video, calls = !!v.requestVideoFrameCallback;
+    Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, still: null });
     this.near = can.focusDistance?.min; // 이보다 가까우면 초점이 안 맞는다 (m)
     this.range = can.zoom?.max > (can.zoom?.min ?? 1) ? [can.zoom.min, Math.min(10, can.zoom.max)] : null;
     if (typeof ImageCapture === 'function') { this.still = new ImageCapture(t); this.can = null; this.still.getPhotoCapabilities?.().then(c => { this.can = c; }, () => {}); }
-    t.addEventListener('ended', () => { if (this.stream === s) this.onlost(); });
-    this.video.srcObject = s;
-    await this.video.play().catch(() => {});
-    if (this.video.requestVideoFrameCallback) {
-      const tick = () => { if (this.stream !== s) return; this.fresh = true; this.frames++; this.video.requestVideoFrameCallback(tick); };
-      this.video.requestVideoFrameCallback(tick);
-      setTimeout(() => { if (this.stream === s && !document.hidden && this.frames && this.frames < 45) this.lighten(); }, 2500);
-    }
+    t.addEventListener('ended', () => { if (this.stream === s && this.came) this.onlost(); });
+    v.srcObject = s; v.play().catch(() => {});
+    const tick = () => { if (this.stream !== s) return; this.came = this.fresh = true; if (!this.frames++) setTimeout(() => { if (this.stream === s && !document.hidden && this.frames < 45) this.lighten(); }, 2500); v.requestVideoFrameCallback(tick); };
+    if (calls) v.requestVideoFrameCallback(tick);
+    for (let end = performance.now() + ms, mute = 0; !this.came && performance.now() < end && !late();) { await wait(16); if (!calls && v.videoWidth && v.currentTime > 0) this.came = true; if (!t.muted) mute = 0; else if (!mute) end = Math.min(end, mute = performance.now() + 500); } // 켜지자마자 소리 없이 꺼진(mute) 것이면 덜 기다린다
+    return this.came;
   }
   lighten() { // 큰 화면이 버거운 폰이면 미리보기만 낮춘다. 사진은 그대로 크게 찍힌다
     if (this.small || !this.track) return; this.small = true; this.onsmall(); this.track.applyConstraints({ width: { ideal: 1920 }, height: { ideal: 1440 } }).catch(() => {});
   }
-  stop() { this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.track = this.still = null; this.video.srcObject = null; }
+  stop() { this.stream?.getTracks().forEach(t => t.stop()); this.stream = this.track = this.still = null; this.came = this.fresh = false; this.frames = 0; this.video.srcObject = null; }
   get steps() { // 배율 버튼. 초광각이 있으면 0.5×부터
     const [lo, hi] = this.range ?? [1, 5];
     return [...(lo < .9 && !this.front ? [Math.round(lo * 10) / 10] : []), 1, 2, 3].filter(z => z <= hi);
