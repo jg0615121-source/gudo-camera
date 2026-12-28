@@ -7,7 +7,7 @@ final class Ask: XCTestCase {
     func note(_ s: String) { let l = "\(Int(Date().timeIntervalSince1970) % 100000) \(s)\n"; let u = URL(fileURLWithPath: dir + "ui.txt"); if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(l.data(using: .utf8)!); try? h.close() } else { try? l.write(to: u, atomically: true, encoding: .utf8) } }
     func shot(_ s: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + String(format: "%02d-", n) + s + ".png")); n += 1 }
     func see(_ a: XCUIApplication, _ s: String) { try? a.debugDescription.write(toFile: dir + s + ".txt", atomically: true, encoding: .utf8) }
-    func find(_ a: XCUIApplication, _ names: [String]) -> XCUIElement? { for x in names { for e in a.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", x, x)).allElementsBoundByIndex where e.isHittable { return e } }; return nil }
+    func find(_ a: XCUIApplication, _ names: [String]) -> XCUIElement? { guard a === home || a.state == .runningForeground else { return nil }; for x in names { for e in a.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", x, x)).allElementsBoundByIndex where e.isHittable { return e } }; return nil }
     @discardableResult func go(_ a: XCUIApplication, _ names: [String], wait: Double = 5, swipe: Int = 0) -> Bool {
         let end = Date().addingTimeInterval(wait); var left = swipe
         repeat { if let e = find(a, names) { e.tap(); return true }; if left > 0 { a.swipeUp(); left -= 1 }; usleep(300_000) } while Date() < end || left > 0
@@ -36,7 +36,11 @@ final class Ask: XCTestCase {
     func tag(_ x: String) -> XCUIElement { home.icons["시험" + x].firstMatch }
     func add(_ x: String, _ port: Int) { // 사파리에서 열어 홈 화면에 추가
         if tag(x).exists { note("\(x) 아이콘 이미 있음"); return }
-        XCUIDevice.shared.system.open(URL(string: "http://localhost:\(port)/")!); sleep(8); go(safari, ["MoreMenuButton"], wait: 8); sleep(2); go(safari, ["공유", "공유…", "공유하기", "Share"]); sleep(3)
+        for k in 1...4 {
+            XCUIDevice.shared.system.open(URL(string: "http://localhost:\(port)/")!); sleep(6); if safari.state != .runningForeground { note("사파리 상태 \(safari.state.rawValue)"); safari.activate(); sleep(5) }
+            if go(safari, ["MoreMenuButton"], wait: 8) { break }; shot("사파리\(x)\(k)")
+        }
+        sleep(2); go(safari, ["공유", "공유…", "공유하기", "Share"]); sleep(3)
         if !go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 2) { go(safari, ["더 보기", "View More", "더보기"]); sleep(2); go(safari, ["홈 화면에 추가", "Add to Home Screen"], wait: 3, swipe: 3) }
         sleep(3); shot("추가\(x)"); go(safari, ["추가", "Add"]); sleep(4); note("\(x) 아이콘 \(tag(x).exists)")
     }
