@@ -1,7 +1,7 @@
 #!/bin/bash
 set -u; sw_vers -productVersion; memory_pressure 2>/dev/null | tail -1; N=$(cat ci/many); TOP=$PWD
 mkdir -p /tmp/src && cd /tmp/src && while IFS=$'\t' read -r id url; do [ -s $id.jpg ] || { curl -sL --retry 2 -m 60 -o raw "$url" && sips -s format jpeg -s formatOptions 95 -Z 1600 raw --out $id.jpg >/dev/null 2>&1 || echo "못 받음 $id"; }; done < $TOP/ci/list.tsv; ls *.jpg | wc -l
-if [ ! -f /tmp/added ]; then for f in $(ls *.jpg | head -$N); do xcrun simctl addmedia "$DEV" $f 2>/dev/null || echo "못 넣음 $f"; done; touch /tmp/added; fi; cd $TOP
+touch /tmp/added.txt; for f in $(ls *.jpg | head -$N); do grep -qx $f /tmp/added.txt || { xcrun simctl addmedia "$DEV" $f 2>/dev/null && echo $f >> /tmp/added.txt || echo "못 넣음 $f"; }; done; cd $TOP
 D=~/Library/Developer/CoreSimulator/Devices/$DEV/data/Media; ls $D/DCIM/100APPLE | wc -l
 cd ui && xcodegen generate -q || exit 3
 limit 900 xcodebuild build-for-testing -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $OUT/build.txt 2>&1 || { grep -E "error|BUILD" $OUT/build.txt | head -20; exit 4; }; rm -f $OUT/build.txt
