@@ -12,7 +12,7 @@ import { roll } from './roll.js';
 import { photo } from './photo.js';
 import { practice } from './practice.js';
 import { catalog } from './catalog.js';
-import { opt, set, RATIOS, nativeSteps, learnPhone, drawMenu, drawTools, drawOptions } from './setup.js';
+import { opt, set, RATIOS, nativeSteps, learnPhone, drawMenu, drawTools, drawOptions, drawAsks } from './setup.js';
 import { $, app, clamp, el, hint, icon, page, rise, tick, sure, iphone, android, installed } from './ui.js';
 
 const finder = $('finder'), video = $('video'), over = $('over'), pen = over.getContext('2d'), cam = new Camera(video), focus = new Focus(), live = new Live($('live'));
@@ -482,6 +482,7 @@ $('taskPrev').addEventListener('click', () => { if (S.task?.at) { S.task.at--; s
 $('taskEnd').addEventListener('click', () => { S.task = null; S.find = null; S.base = 1; S.hand = false; startLive(); });
 $('more').addEventListener('click', () => { drawMenu(); rise($('menu')); });
 $('menuClose').addEventListener('click', () => $('menu').close());
+$('toAsks').hidden = !iphone; $('toAsks').addEventListener('click', () => { $('menu').close(); drawAsks(); rise($('panel')); });
 for (const d of [$('menu'), $('sure'), $('panel')]) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 const book = () => { for (const d of ['menu', 'panel']) $(d).close(); end(); page('book'); catalog(id => { set('kind', id); kinds(); page('cam'); cam.on ? startLive() : openCamera(); say(`${C.KINDS[id]}를 띄웠어요`, false, 2200); }); };
 $('toBook').addEventListener('click', book); $('bookClose').addEventListener('click', () => { cam.on ? startLive() : openCamera(); }); $('entryClose').addEventListener('click', () => $('entry').close());
@@ -496,8 +497,17 @@ let left = null; // 기본 카메라로 넘어가기 직전 화면
 $('native').addEventListener('click', () => { left = null; if (shot && video.videoWidth) { const f = sample(), p = S.seen?.plan; left = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: 1, zoom: 1, pose: null, spin: 0, front: false, main: null, rule: null, fit: p && S.cur && !S.spin && S.stage === 'aim' ? target() : null, mode: S.mode, steps: nativeSteps(cam), native: true }; } });
 $('native').addEventListener('change', () => { const f = $('native').files[0]; $('native').value = ''; if (f) bring(f, left); });
 
-if (!installed && (iphone || android)) { const h = $('install'); h.hidden = false; h.textContent = iphone ? "사파리 공유 단추에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요." : "크롬 메뉴에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요."; }
+if (!installed && (iphone || android)) { const h = $('install'); h.hidden = false; h.textContent = iphone ? "사파리에서 공유 → '홈 화면에 추가'를 누르면 앱처럼 열려요. 공유가 안 보이면 주소창 옆 ··· 안에 있어요." : "크롬 메뉴에서 '홈 화면에 추가'를 누르면 주소창 없이 열려요."; }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); const h = $('install'); h.replaceChildren(el('button', { textContent: '홈 화면에 추가', onclick: () => e.prompt() })); h.hidden = false; });
-if (isSecureContext) navigator.serviceWorker?.register('sw.js').catch(() => {});
+async function newest() { // 새 버전은 카메라를 켜기 전에 갈아탄다
+  const sw = navigator.serviceWorker; if (!isSecureContext || !sw) return; const had = sw.controller, changed = new Promise(r => sw.addEventListener('controllerchange', () => r(true), { once: true })), wait = ms => new Promise(r => setTimeout(r, ms));
+  const reg = await sw.register('sw.js').catch(() => null); if (!reg || !had || !navigator.onLine) return;
+  await Promise.race([reg.update().catch(() => {}), wait(900)]); if (!reg.installing && !reg.waiting || Date.now() - saved.get('renewed', 0) < 20000) return;
+  if (await Promise.race([changed, wait(4000)])) { saved.set('renewed', String(Date.now())); location.reload(); await wait(9000); } // 인터넷이 느려 그사이 못 받으면 쓰던 버전으로 켜고, 다음에 열 때 바뀐다
+}
+async function asked() { // 켤 때마다 카메라를 묻는 아이폰이면 두 번째, 다섯 번째에 한 번씩 방법을 알려 준다
+  const s = iphone && await navigator.permissions?.query({ name: 'camera' }).then(p => p.state, () => ''); if (s !== 'prompt') return () => {};
+  const n = +saved.get('asks', '0') + 1; saved.set('asks', String(n)); return () => { if (n === 2 || n === 5) say('허용 창을 안 뜨게 하는 방법이 ··· 안에 있어요', false, 5000); };
+}
 roll.load().then(thumb); marks(); kinds(); stage('off'); ai.wake(); // 가이드를 누르기 전에 미리 받아 둔다
-page('cam'); fitFinder(); drawZooms(); looks(); openCamera(); // 링크를 열면 바로 카메라
+page('cam'); fitFinder(); drawZooms(); looks(); newest().then(asked).then(tell => openCamera().then(() => cam.on && tell())); // 링크를 열면 바로 카메라

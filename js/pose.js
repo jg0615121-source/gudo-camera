@@ -1,8 +1,9 @@
 // 폰의 기울기와 흔들림. 아이폰은 화면을 한 번 눌렀을 때만 허락을 물을 수 있다.
 import { tilt } from './coach.js';
+import { saved } from './store.js';
 const rad = Math.PI / 180;
 export const pose = {
-  on: false, down: 0, roll: 0, heading: 0, shake: 0, denied: false, R: null, // R: 폰 → 땅 기준으로 돌리는 행렬
+  on: false, down: 0, roll: 0, heading: 0, shake: 0, denied: saved.get('motion') === 'no', R: null, // R: 폰 → 땅 기준으로 돌리는 행렬
   get now() { return pose.on ? { down: pose.down, roll: pose.roll } : null; },
   async ask() { // 누른 순간에 불러야 한다
     if (pose.on || pose.busy) return;
@@ -10,7 +11,7 @@ export const pose = {
     try {
       const need = [globalThis.DeviceOrientationEvent, globalThis.DeviceMotionEvent].filter(E => typeof E?.requestPermission === 'function');
       const got = await Promise.all(need.map(E => E.requestPermission()));
-      pose.denied = got.includes('denied');
+      pose.denied = got.includes('denied'); if (need.length) saved.set('motion', pose.denied ? 'no' : 'yes'); // 한 번 거절하면 다음부터는 묻지 않는다. 수평 표시를 켤 때만 다시 묻는다
     } catch { /* 누르지 않고 불렀을 때: 다음에 누르면 다시 묻는다 */ }
     pose.busy = false;
   },
