@@ -71,7 +71,7 @@ const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 4.5 || S
 
 /* ---------- 켜고 끄기 ---------- */
 async function openCamera() {
-  if (navigator.userActivation?.isActive) pose.ask(); $('open').disabled = true;
+  if (opt.tilt && navigator.userActivation?.isActive) pose.ask(); $('open').disabled = true;
   try { if (!cam.on) await cam.open(false); saved.set('cam', '1'); startLive(); }
   catch (e) {
     console.warn(e); page('start'); const boxed = e?.name === 'none' || !installed && iphone && !/Safari\//.test(navigator.userAgent); $('copy').hidden = !boxed;
@@ -118,7 +118,7 @@ addEventListener('pointermove', e => {
   else if (tap) { const dx = Math.abs(e.clientX - tap[0]), dy = Math.abs(e.clientY - tap[1]); if (Math.hypot(dx, dy) > 18 && (S.spin ? dx > dy * 1.6 : dy > dx * 1.6)) { drag = [e.clientX, e.clientY, S.ev]; tap = null; } } // 화면을 위아래로 밀면 밝기
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => {
-  if (!touch.delete(e.pointerId)) return; const was = pinch; pinch = drag = null; if (!pose.on && !pose.denied) pose.ask(); if (was) { if (['look', 'aim'].includes(S.stage)) begin(true); tap = null; return; }
+  if (!touch.delete(e.pointerId)) return; const was = pinch; pinch = drag = null; if (was) { if (['look', 'aim'].includes(S.stage)) begin(true); tap = null; return; }
   if (n === 'pointerup' && tap && !S.busy) {
     const dx = e.clientX - tap[0], dy = e.clientY - tap[1];
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) turnLook(dx < 0 ? 1 : -1); // 옆으로 밀면 색감 바꾸기
@@ -371,7 +371,7 @@ function think(t) {
     }
   }
   sides(t); card(name, S.note || S.arming || !opt.tell ? '' : tell, !!S.act && (S.ready || tell === text + '.')); const busy = S.stage === 'look' && S.asked || S.stage === 'fit' && !S.lay; $('busy').classList.toggle('on', busy);
-  if (S.note) { if (t < S.note.until) { text = S.note.msg; on = S.note.on; } else S.note = null; }
+  if (S.note) { if (t < S.note.until) { text = S.note.msg; on = S.note.on; } else S.note = null; } $('hint').classList.toggle('go', !!S.note?.go);
   $('shutter').classList.toggle('on', S.ready); if (!S.arming) hint(text, on);
 }
 
@@ -407,7 +407,7 @@ function draw(t) {
   pen.clearRect(0, 0, FW, FH); pen.save();
   if (S.spin) { [VW, VH] = [FH, FW]; pen.translate(FW / 2, FH / 2); pen.rotate(-S.spin * Math.PI / 180); pen.translate(-VW / 2, -VH / 2); } else [VW, VH] = [FW, FH];
   if (opt.grid || S.task?.lesson?.grid) stroke('rgba(255,255,255,.36)', .75, () => { for (const k of [1 / 3, 2 / 3]) { pen.moveTo(VW * k, 0); pen.lineTo(VW * k, VH); pen.moveTo(0, VH * k); pen.lineTo(VW, VH * k); } });
-  if (S.stage === 'find') ring(); else { pen.save(); if (S.stage === 'aim' || S.stage === 'zoom') brackets(); else if (S.stage === 'fit') layout(); else if (['off', 'look'].includes(S.stage) && opt.kind !== 'auto') lines(opt.kind, { ar: shape() }, .85); pen.restore(); if (opt.level) { if (S.stage !== 'aim' && S.stage !== 'zoom') level(); upright(); } spotlight(t); }
+  if (S.stage === 'find') ring(); else { pen.save(); if (S.stage === 'aim' || S.stage === 'zoom') brackets(); else if (S.stage === 'fit') layout(); else if (['off', 'look'].includes(S.stage) && opt.kind !== 'auto') lines(opt.kind, { ar: shape() }, .85); pen.restore(); if (opt.tilt || S.task) { if (S.stage !== 'aim' && S.stage !== 'zoom') level(); upright(); } spotlight(t); }
   pen.restore(); const says = $('says'), way = `${VW}x${VH}x${S.spin}`; if (says.dataset.way !== way) { says.dataset.way = way; Object.assign(says.style, { width: VW + 'px', height: VH + 'px', transform: `translate(-50%,-50%) rotate(${-S.spin}deg)` }); app.style.setProperty('--turn', `${-S.spin}deg`); app.classList.toggle('side', !!S.spin); }
 }
 function brackets() { // 추천 틀의 네 귀퉁이와, 가운데 원에 넣을 초록 점
@@ -535,7 +535,7 @@ $('guide').addEventListener('click', async () => { // 켜 두면 폰을 멈출 �
 $('goZoom').addEventListener('click', press); $('goNo').addEventListener('click', () => { if (S.stage !== 'aim') return; tick(); S.from = cam.zoom; S.goal = 0; enter(); }); // 틀은 그대로 두고 구도 선만 본다
 const row = r => { app.dataset.row = r; if (r === 'looks') looks(true); if (r === 'kinds') kinds(); if (r === 'poses') drawPoses(); }, back = () => { const r = app.dataset.row; if (r === 'poses') S.shut = true; row(r !== 'poses' && S.act && !S.shut ? 'poses' : ''); }; // 포즈 줄은 닫으면 포즈 단추를 누를 때까지 닫아 둔다. 다른 줄을 닫으면 포즈 줄로 돌아온다
 $('filter').addEventListener('click', () => row('looks')); $('lines').addEventListener('click', () => app.dataset.row === 'kinds' ? back() : row('kinds')); for (const b of document.querySelectorAll('.shut')) b.addEventListener('click', back);
-const marks = () => { $('poseOn').setAttribute('aria-pressed', String(opt.pose)); const n = [opt.level, opt.timer, opt.voice].filter(Boolean).length, b = $('toolsN'); b.textContent = n; b.hidden = !n; $('auto').setAttribute('aria-pressed', String(opt.auto)); };
+const marks = () => { $('poseOn').setAttribute('aria-pressed', String(opt.pose)); const n = [opt.tilt, opt.timer, opt.voice].filter(Boolean).length, b = $('toolsN'); b.textContent = n; b.hidden = !n; $('auto').setAttribute('aria-pressed', String(opt.auto)); };
 $('tools').addEventListener('click', () => { drawTools(marks, book); rise($('panel')); });
 $('options').addEventListener('click', () => { const was = opt.mode; drawOptions(() => { S.mode = S.task ? S.mode : opt.mode; }); rise($('panel')); $('panel').onclose = () => { $('panel').onclose = null; if (was !== opt.mode && guiding()) begin(true); }; });
 $('panelClose').addEventListener('click', () => $('panel').close());
@@ -556,15 +556,16 @@ $('taskPrev').addEventListener('click', () => { if (S.task?.at) { S.task.at--; s
 $('taskEnd').addEventListener('click', () => { S.task = null; S.find = null; S.base = 1; S.hand = false; startLive(); });
 $('more').addEventListener('click', () => { drawMenu(); rise($('menu')); });
 $('refPick').append(refInput()); $('menuClose').addEventListener('click', () => $('menu').close());
+for (const n of ['pointerdown', 'pointerup']) $('hint').addEventListener(n, e => S.note?.go && e.stopPropagation()); $('hint').addEventListener('click', () => { const go = S.note?.go; if (go) { S.note = null; go(); } });
 $('toAsks').hidden = !iphone; $('toAsks').addEventListener('click', () => { $('menu').close(); drawAsks(); rise($('panel')); });
 for (const d of [$('menu'), $('sure'), $('panel')]) d.addEventListener('click', e => { if (e.target === d) d.close(); });
 const book = () => { for (const d of ['menu', 'panel']) $(d).close(); end(); page('book'); catalog(id => { set('kind', id); kinds(); page('cam'); cam.on ? startLive() : openCamera(); say(`${C.KINDS[id]}를 띄웠어요`, false, 2200); }); };
 $('toBook').addEventListener('click', book); $('bookClose').addEventListener('click', () => { cam.on ? startLive() : openCamera(); }); $('entryClose').addEventListener('click', () => $('entry').close());
-$('toPractice').addEventListener('click', () => { $('menu').close(); end(); page('practice'); practice(task => { S.task = task; S.find = null; cam.on ? startLive() : openCamera(); }); });
+$('toPractice').addEventListener('click', () => { $('menu').close(); end(); page('practice'); practice(task => { if (task.list || task.lesson.part === 'angle' || task.lesson.find) pose.ask(); S.task = task; S.find = null; cam.on ? startLive() : openCamera(); }); });
 $('practiceClose').addEventListener('click', () => photo.back());
 $('open').addEventListener('click', openCamera);
 $('copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(location.href.split(/[?#]/)[0]); e.target.textContent = '복사했어요'; } catch { e.target.textContent = location.href.split(/[?#]/)[0]; } });
-document.addEventListener('click', e => { if (e.isTrusted && !pose.on && !pose.denied && !e.target.closest('#shutter')) pose.ask(); }, true); // 앱이 바로 켜졌을 때는 처음 누르는 순간에 기울기 센서를 묻는다
+document.addEventListener('click', e => { if (opt.tilt && e.isTrusted && !pose.on && !pose.denied && !e.target.closest('#shutter')) pose.ask(); }, true); // 기울기 센서는 켜 둔 사람에게만 묻는다. 아이폰은 앱을 열 때마다 허용 창을 새로 띄운다
 async function bring(file, at = null) { $('menu').close(); end(); ai.wake(); try { await photo.import(file, at); } catch (e) { console.warn(e); photo.back(); say('이 사진은 열 수 없어요'); $('startSay').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; } }
 document.querySelectorAll('input[data-pick]').forEach(i => i.addEventListener('change', () => { const f = i.files[0]; i.value = ''; if (f) bring(f); }));
 let left = null; // 기본 카메라로 넘어가기 직전 화면
@@ -579,9 +580,9 @@ async function newest() { // 새 버전은 카메라를 켜기 전에 갈아탄�
   await Promise.race([reg.update().catch(() => {}), wait(900)]); if (!reg.installing && !reg.waiting || Date.now() - saved.get('renewed', 0) < 20000) return;
   if (await Promise.race([changed, wait(4000)])) { saved.set('renewed', String(Date.now())); location.reload(); await wait(9000); } // 인터넷이 느려 그사이 못 받으면 쓰던 버전으로 켜고, 다음에 열 때 바뀐다
 }
-async function asked() { // 켤 때마다 카메라를 묻는 아이폰이면 두 번째, 다섯 번째에 한 번씩 방법을 알려 준다
+async function asked() { // 켤 때마다 카메라를 묻는 아이폰이면 두 번째부터 세 번까지 방법을 권한다. 누르면 설정 바꾸는 법이 나온다
   const s = iphone && await navigator.permissions?.query({ name: 'camera' }).then(p => p.state, () => ''); if (s !== 'prompt') return () => {};
-  const n = +saved.get('asks', '0') + 1; saved.set('asks', String(n)); return () => { if (n === 2 || n === 5) say('허용 창을 안 뜨게 하는 방법이 ··· 안에 있어요', false, 5000); };
+  const n = +saved.get('asks', '0') + 1, told = +saved.get('askTold', '0'); saved.set('asks', String(n)); return () => { if (n < 2 || told > 2) return; saved.set('askTold', String(told + 1)); say('켤 때마다 묻지 않게 하기 ›', false, 8000); S.note.go = () => { drawAsks(); rise($('panel')); }; };
 }
 roll.load().then(thumb); marks(); kinds(); stage('off'); ai.wake(); // 가이드를 누르기 전에 미리 받아 둔다
 page('cam'); fitFinder(); drawZooms(); looks(); newest().then(asked).then(tell => openCamera().then(() => cam.on && tell())); // 링크를 열면 바로 카메라
