@@ -64,6 +64,16 @@ final class Ask: XCTestCase {
         if off("구도 카메라") { on("구도 카메라", "묻기"); sleep(3); shot("묻기나중") }
         note("끝")
     }
+    func testPair() throws { // C는 닫을 때 카메라를 끈다. 그러면 다음에 켤 때 안 끊기는지. 묻기면 다녀올 때 또 묻는지
+        continueAfterFailure = true; camera(yes, "허용으로")
+        func off(_ x: String) -> Bool { web.terminate(); sleep(1); return reach(x) }
+        for x in ["새시험C", "새시험B"] where off(x) { note("예열 \(x)"); tag(x).tap(); sleep(22) }
+        for x in ["새시험C", "새시험B"] { for i in 1...5 where off(x) { note("켬 \(x)\(i)"); tag(x).tap(); sleep(9) } }
+        camera(["묻기", "Ask"], "묻기로")
+        func calm(_ s: String) { var k = 0; while let a = alert(k == 0 ? 6 : 5) { k += 1; note("\(s) 창 \(k): \(a.prefix(40))"); allow(); sleep(1); if k > 5 { break } }; note("\(s) 창 \(k)번") }
+        for i in 1...2 where off("새시험B") { note("켬 묻기\(i)"); tag("새시험B").tap(); sleep(2); calm("묻기\(i)"); sleep(2); shot("묻기\(i)"); if reach("새시험B") { sleep(3); note("돌아옴 \(i)"); tag("새시험B").tap(); sleep(2); calm("다녀옴\(i)"); shot("다녀옴\(i)") } }
+        note("끝")
+    }
     func testLast() throws { // 올라간 것으로 마지막 확인: 허용이면 안 묻는지, 묻기면 다녀올 때 또 묻지 않는지
         continueAfterFailure = true; camera(yes, "허용으로")
         func on(_ x: String, _ s: String) { tag(x).tap(); sleep(2); if let a = alert(4) { note("\(s) 허용 창: \(a.prefix(60))"); allow() } else { note("\(s) 창 안 뜸") }; sleep(5); shot(s) }
