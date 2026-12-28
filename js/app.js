@@ -225,7 +225,7 @@ const used = () => saved.get('used', '').split(',').filter(Boolean), seenHead = 
 function strike(r) { // 사람을 읽었으면 어울리는 포즈들을 늘어놓고 첫째를 입힌다
   const men = folk(r), who = men.map(bodyOf); if (!who.length) return false; const p = S.seen.plan;
   S.acts = suggest(who.map(b => ({ ...b, head: seenHead(b.head) })), { ar: shape(), front: cam.front, zoom: cam.zoom, min: Math.max(1, cam.limits[0]), max: cam.limits[1], things: S.seen.rest, view: p?.line != null || !!p?.vanish, mine, used: used() }); if (!S.acts.length) return false; const i = S.acts.findIndex(a => a.q.id === S.actId);
-  wear(i >= 0 ? i : Math.max(0, S.acts.findIndex(a => !a.q.photo)), r, men); drawPoses(); if (!app.dataset.row && !S.shut) { app.dataset.row = 'poses'; const b = $('poses').parentNode; b.style.pointerEvents = 'none'; setTimeout(() => { b.style.pointerEvents = ''; }, 400); } return true; // 필터를 누르려던 손가락이 막 나온 포즈를 누르지 않게
+  wear(i >= 0 ? i : Math.max(0, S.acts.findIndex(a => !a.q.photo)), r, men); if (!app.dataset.row && !S.shut) { app.dataset.row = 'poses'; const b = $('poses').parentNode; b.style.pointerEvents = 'none'; setTimeout(() => { b.style.pointerEvents = ''; }, 400); } drawPoses(); return true; // 줄을 먼저 보여야 고른 포즈까지 밀 수 있다. 필터를 누르려던 손가락이 막 나온 포즈를 누르지 않게
 }
 function wear(i, r, men) { // men에게 i째 포즈를 화면에 띄우고, 그 포즈에 맞는 배율로 당긴다
   const { q, turned } = S.acts[i], act = S.act = new Act(q, turned), G = act.goals(shape()), who = men.map(bodyOf), now = performance.now(), one = G.length < 2 && G[0];
@@ -533,7 +533,7 @@ $('guide').addEventListener('click', async () => { // 켜 두면 폰을 멈출 �
   if (on !== opt.guide) return; if (on) { saved.set('learned', String(learned() + 1)); begin(); } else { end(); if (!S.hand && Math.abs(cam.zoom - S.base) > .03) slide(S.base); }
 });
 $('goZoom').addEventListener('click', press); $('goNo').addEventListener('click', () => { if (S.stage !== 'aim') return; tick(); S.from = cam.zoom; S.goal = 0; enter(); }); // 틀은 그대로 두고 구도 선만 본다
-const row = r => { app.dataset.row = r; if (r === 'looks') looks(true); if (r === 'kinds') kinds(); }, back = () => { const r = app.dataset.row; if (r === 'poses') S.shut = true; row(r !== 'poses' && S.act && !S.shut ? 'poses' : ''); }; // 포즈 줄은 닫으면 포즈 단추를 누를 때까지 닫아 둔다. 다른 줄을 닫으면 포즈 줄로 돌아온다
+const row = r => { app.dataset.row = r; if (r === 'looks') looks(true); if (r === 'kinds') kinds(); if (r === 'poses') drawPoses(); }, back = () => { const r = app.dataset.row; if (r === 'poses') S.shut = true; row(r !== 'poses' && S.act && !S.shut ? 'poses' : ''); }; // 포즈 줄은 닫으면 포즈 단추를 누를 때까지 닫아 둔다. 다른 줄을 닫으면 포즈 줄로 돌아온다
 $('filter').addEventListener('click', () => row('looks')); $('lines').addEventListener('click', () => app.dataset.row === 'kinds' ? back() : row('kinds')); for (const b of document.querySelectorAll('.shut')) b.addEventListener('click', back);
 const marks = () => { $('poseOn').setAttribute('aria-pressed', String(opt.pose)); const n = [opt.level, opt.timer, opt.voice].filter(Boolean).length, b = $('toolsN'); b.textContent = n; b.hidden = !n; $('auto').setAttribute('aria-pressed', String(opt.auto)); };
 $('tools').addEventListener('click', () => { drawTools(marks, book); rise($('panel')); });
