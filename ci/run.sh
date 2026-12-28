@@ -9,9 +9,10 @@ if [ ! -d /tmp/cert ]; then mkdir /tmp/cert; ( cd /tmp/cert
   openssl req -newkey rsa:2048 -nodes -keyout site.key -out site.csr -subj "/CN=a.gudo.test" 2>/dev/null; printf 'subjectAltName=DNS:a.gudo.test,DNS:b.gudo.test,DNS:c.gudo.test\nextendedKeyUsage=serverAuth\nbasicConstraints=CA:FALSE\n' > ext
   openssl x509 -req -in site.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -extfile ext -out site.pem 2>/dev/null ); xcrun simctl keychain "$DEV" add-root-cert /tmp/cert/ca.pem; echo "127.0.0.1 a.gudo.test b.gudo.test c.gudo.test" | sudo tee -a /etc/hosts; fi
 if [ ! -d /tmp/a ]; then git fetch -q --depth 1 origin main && git worktree add -q /tmp/a FETCH_HEAD; fi; rm -rf /tmp/b; cp -R /tmp/a /tmp/b; rm -rf /tmp/b/.git; cp -R b/. /tmp/b/; rm -rf /tmp/c; cp -R /tmp/b /tmp/c; cp -R c/. /tmp/c/; : > /tmp/cam.txt; python3 ci/serve.py & S=$!; sleep 1; curl -s --cacert /tmp/cert/ca.pem -o /dev/null -w 'https %{http_code}\n' https://b.gudo.test:8132/
+( while sleep .2; do for f in $OUT/*.want; do [ -e "$f" ] || continue; xcrun simctl io "$DEV" screenshot --type=jpeg "${f%.want}.jpg" > /dev/null 2>&1; rm -f "$f"; done; done ) & W=$!
 cd ui && xcodegen generate -q || exit 3
 limit 900 xcodebuild build-for-testing -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO > $OUT/build.txt 2>&1 || { grep -E "error|BUILD" $OUT/build.txt | head -20; exit 4; }; rm -f $OUT/build.txt
 limit 2000 xcodebuild test-without-building -project Bench.xcodeproj -scheme Bench -destination "id=$DEV" -derivedDataPath /tmp/dd -only-testing:Tests/Ask/testLive > $OUT/test.txt 2>&1; echo "test $?"; grep -E "error|Test Case|failed|passed" $OUT/test.txt | head -20; tail -c 20000 $OUT/test.txt > /tmp/t && mv /tmp/t $OUT/test.txt
 for f in $OUT/*.png; do sips -s format jpeg -s formatOptions 85 -Z 1400 "$f" --out "${f%.png}.jpg" >/dev/null 2>&1 && rm "$f"; done; ls $OUT
 
-kill $S; cp /tmp/cam.txt $OUT/cam.txt
+kill $S $W; for f in $OUT/*.jpg; do sips -Z 1400 "$f" > /dev/null 2>&1; done; cp /tmp/cam.txt $OUT/cam.txt

@@ -72,7 +72,7 @@ const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 4.5 || S
 /* ---------- 켜고 끄기 ---------- */
 async function openCamera(front = false) {
   if (opt.tilt && navigator.userActivation?.isActive) pose.ask(); $('open').disabled = true; S.boot = '카메라 켜는 중'; const slow = setTimeout(() => { S.boot = '화면을 누르면 카메라를 다시 켜요'; }, 12000);
-  try { if (!cam.on) { await cam.open(front); setZoom(1); } saved.set('cam', '1'); startLive(); }
+  try { if (!cam.on) { await cam.open(front); setZoom(S.hand ? S.base : 1); } saved.set('cam', '1'); startLive(); }
   catch (e) {
     console.warn(e); page('start'); const boxed = e?.name === 'none' || !installed && iphone && !/Safari\//.test(navigator.userAgent); $('copy').hidden = !boxed;
     $('startSay').textContent = boxed ? '이 창에서는 카메라를 쓸 수 없어요. 주소를 복사해서 사파리에 붙여 넣어 주세요.' : e?.name === 'NotAllowedError' ? (iphone ? '카메라가 막혀 있어요. 설정 앱 → 앱 → Safari → 카메라를 허용으로 바꿔 주세요.' : '카메라가 막혀 있어요. 주소창 옆 설정에서 카메라를 허용해 주세요.')

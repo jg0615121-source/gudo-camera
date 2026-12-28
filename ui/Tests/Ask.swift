@@ -5,7 +5,10 @@ final class Ask: XCTestCase {
     let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari"), home = XCUIApplication(bundleIdentifier: "com.apple.springboard"), set = XCUIApplication(bundleIdentifier: "com.apple.Preferences"), web = XCUIApplication(bundleIdentifier: "com.apple.webapp")
     var n = 0
     func note(_ s: String) { let l = "\(Int(Date().timeIntervalSince1970) % 100000) \(s)\n"; let u = URL(fileURLWithPath: dir + "ui.txt"); if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(l.data(using: .utf8)!); try? h.close() } else { try? l.write(to: u, atomically: true, encoding: .utf8) } }
-    func shot(_ s: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + String(format: "%02d-", n) + s + ".png")); n += 1 }
+    func shot(_ s: String) { // 화면 찍기는 맥에 맡긴다. 여기서 찍으면 느린 맥에서 시험이 멈춘다
+        let f = dir + String(format: "%02d-", n) + s + ".want"; n += 1; try? "".write(toFile: f, atomically: false, encoding: .utf8)
+        for _ in 0..<60 { usleep(200_000); if !FileManager.default.fileExists(atPath: f) { return } }
+    }
     func see(_ a: XCUIApplication, _ s: String) { try? a.debugDescription.write(toFile: dir + s + ".txt", atomically: true, encoding: .utf8) }
     func find(_ a: XCUIApplication, _ names: [String]) -> XCUIElement? { guard a === home || a.state == .runningForeground else { return nil }; for x in names { for e in a.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR identifier == %@", x, x)).allElementsBoundByIndex where e.isHittable { return e } }; return nil }
     @discardableResult func go(_ a: XCUIApplication, _ names: [String], wait: Double = 5, swipe: Int = 0) -> Bool {
