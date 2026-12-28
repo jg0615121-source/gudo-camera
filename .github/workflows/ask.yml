@@ -1,17 +1,16 @@
-name: bench
+name: ask
 on:
   push:
-    branches: [bench]
-    paths: [start.txt]
+    branches: [ask]
 permissions:
   contents: write
 concurrency:
-  group: bench
-  cancel-in-progress: true
+  group: ask
+  cancel-in-progress: false
 jobs:
-  bench:
+  ask:
     runs-on: macos-26
-    timeout-minutes: 240
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - run: bash ci/loop.sh
