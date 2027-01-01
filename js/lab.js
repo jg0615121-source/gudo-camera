@@ -12,7 +12,10 @@ precision highp float; precision highp sampler3D;
 in vec2 v; out vec4 o;
 uniform sampler2D src, soft, spot; uniform sampler3D lut; uniform float cube;
 uniform mat3 geo; uniform vec2 px;           // 결과 좌표 → 원본 좌표, 원본 1픽셀 크기
-uniform float amount, round, dark, light, clarity, sharp, clean, noise, grain, fine, seed, vig, glow, wideLod;
+uniform float amount, round, dark, light, clarity, sharp, clean, noise, grain, fine, seed, vig, glow, wideLod, haze;
+uniform sampler2D part0, part1, veil; uniform float parts; uniform vec4 lightOf[4], colorOf[4]; uniform vec3 air; // 부분 손질 넷까지. lightOf: 밝기·그늘·밝은 곳·또렷함, colorOf: 색온도·색조·진하기·안개 걷기
+vec3 open(vec3 c){ return mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c)); }
+vec3 shut(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, 1e-6), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 const vec3 Y = vec3(.2126, .7152, .0722);
 vec3 cubic(vec2 u){ // 돌리거나 자를 때도 결이 뭉개지지 않게 (Catmull-Rom)
   vec2 p = u / px - .5, f = fract(p), c = floor(p) + .5, w0 = f * (-.5 + f * (1. - .5 * f)), w1 = 1. + f * f * (-2.5 + 1.5 * f), w2 = f * (.5 + f * (2. - 1.5 * f)), w3 = f * f * (-.5 + .5 * f), w12 = w1 + w2, o12 = w2 / w12;
@@ -41,10 +44,15 @@ void main(){
   if (clean > 0.) c = tidy(u, c);
   float hf = dot(c - n, Y), y0 = dot(c, Y), s0 = mix(y0, max(c.r, max(c.g, c.b)), .3); vec2 k = texture(soft, u).rg; float base = clamp(k.r * s0 + k.g, 0., 1.), detail = s0 - base; // s0: 눈에 보이는 밝기. 진한 빨강·파랑은 숫자보다 밝아 보인다
   // 부분 명암: 넓은 밝기로 정해서 결은 그대로 두고 그늘만 들어 올린다
-  vec2 q = texture(spot, u).rg; float ev = (q.r * s0 + q.g) * round + dark * smoothstep(.0, .09, base) * (1. - smoothstep(.14, .62, base)) - light * smoothstep(.55, .92, base) * (1. - smoothstep(.93, 1., base)), y1 = max(y0, 1e-4);
+  vec4 L4 = vec4(0.), C4 = vec4(0.); // 부분 손질을 이 자리만큼 모은다
+  if (parts > .5) { vec4 A = texture(part0, u), B = texture(part1, u); float m[4] = float[4](A.r * s0 + A.g, A.b * s0 + A.a, B.r * s0 + B.g, B.b * s0 + B.a); for (int i = 0; i < 4; i++) { if (float(i) >= parts) break; float w = clamp(m[i], 0., 1.); L4 += lightOf[i] * w; C4 += colorOf[i] * w; } }
+  float mist = clamp(haze + C4.w, -.6, 1.);
+  if (abs(mist) > .003) { vec2 e = texture(veil, u).rg; float d = clamp(e.r * s0 + e.g, 0., 1.), t = 1. - .92 * mist * d; vec3 lin = open(c), J = (lin - air) / max(t, .28) + air; J = max(J, 0.); float a = dot(lin, Y), b = dot(J, Y); J *= mix(1., clamp(pow(max(a, 1e-4) / max(b, 1e-4), .45), .6, 1.7), step(0., mist)); c = clamp(shut(J), 0., 1.); y0 = dot(c, Y); s0 = mix(y0, max(c.r, max(c.g, c.b)), .3); detail = s0 - base; } // 안개 걷기: 가장 어두운 색으로 안개의 두께를 재서 그만큼 뺀다. 어두워진 만큼 조금 되돌린다
+  vec2 q = texture(spot, u).rg; float ev = (q.r * s0 + q.g) * round + (dark + L4.y) * smoothstep(.0, .09, base) * (1. - smoothstep(.14, .62, base)) - (light + L4.z) * smoothstep(.55, .92, base) * (1. - smoothstep(.93, 1., base)) + L4.x, y1 = max(y0, 1e-4);
   float t = y1 * exp2(ev / 2.2);
-  t += detail * clarity * (1. - abs(2. * base - 1.)); t += hf * sharp * 1.6 * smoothstep(.006 + noise * 1.5, .03 + noise * 4., abs(hf)) * smoothstep(.02, .2, y0);
+  t += detail * (clarity + L4.w) * (1. - abs(2. * base - 1.)); t += hf * sharp * 1.6 * smoothstep(.006 + noise * 1.5, .03 + noise * 4., abs(hf)) * smoothstep(.02, .2, y0);
   float m0 = max(c.r, max(c.g, c.b)); c *= clamp(t / y1, .3, 3.2); float m1 = max(c.r, max(c.g, c.b)), room = 1.001 - min(m0, 1.); if (m1 > m0) c *= (m0 + room * (1. - exp(-(m1 - m0) / room))) / m1; // 밝힌 만큼 넘치지 않게 눌러 담는다
+  if (abs(C4.x) + abs(C4.y) + abs(C4.z) > .002) { vec3 lin = open(clamp(c, 0., 1.)); float a = dot(lin, Y); lin *= vec3(1. + .22 * C4.x + .06 * C4.y, 1. - .07 * C4.y, 1. - .28 * C4.x + .06 * C4.y); lin *= a / max(dot(lin, Y), 1e-5); float f = 1. + C4.z; lin = max(mix(vec3(a), lin, f), 0.); c = shut(min(lin, 1.)); }
   vec3 g = texture(lut, clamp(c, 0., 1.) * ((cube - 1.) / cube) + .5 / cube).rgb;
   if (glow > 0.) { // 필름의 빛 번짐: 아주 밝은 곳 둘레만 따뜻하게 번진다
     float z = floor(wideLod); vec3 near = blurAt(u, z), far = blurAt(u, z + 1.); float s = smoothstep(.62, 1., dot(near, Y)) * .6 + smoothstep(.55, .95, dot(far, Y)) * .4, d = 1. - smoothstep(.55, .95, dot(g, Y));
@@ -52,7 +60,7 @@ void main(){
   }
   g = mix(first, g, amount);
   float l = dot(g, Y);
-  if (vig > 0.) { vec2 e = (v - .5) * vec2(1., 1.); g *= 1. - vig * smoothstep(.18, .75, dot(e, e) * 2.); }
+  if (abs(vig) > .001) { vec2 e = v - .5; float w = smoothstep(.12, .78, dot(e, e) * 2.); g = vig > 0. ? g * (1. - vig * w * (1. - .35 * dot(g, Y))) : mix(g, 1. - (1. - g) * (1. + vig), w * .8); }
   if (grain > 0.) { vec2 q = v / fwidth(v) * (1500. / max(1. / fwidth(v.x), 1. / fwidth(v.y))); float r = grit(q * 1.15) * .65 + grit(q * 2.3 + 17.) * .35 - .5; g += r * grain * amount * (1. - .75 * l) * smoothstep(0., .12, l + .05) * 2.; }
   o = vec4(clamp(g + (hash(gl_FragCoord.xy) - .5) / 255., 0., 1.), 1.);
 }`;
@@ -78,7 +86,7 @@ const PEEK = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D src; uniform vec2 size;
 void main(){ vec2 p = floor(v * 320.), k = floor(p / 64.); o = vec4(texelFetch(src, ivec2((k + .5) / 5. * (size - 64.) + p - k * 64.), 0).rgb, 1.); }`;
 
-const ZERO = { amount: 1, round: 0, dark: 0, light: 0, clarity: 0, sharp: 0, clean: 0, noise: 0, grain: 0, fine: 0, vig: 0, glow: 0 };
+const ZERO = { amount: 1, round: 0, dark: 0, light: 0, clarity: 0, sharp: 0, clean: 0, noise: 0, grain: 0, fine: 0, vig: 0, glow: 0, haze: 0 };
 
 export class Lab {
   constructor() {
@@ -92,7 +100,7 @@ export class Lab {
     this.float = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     this.max = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 8192);
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    this.dev = this.program(DEVELOP); this.src = null; this.setLut(bake('none')); this.spot();
+    this.dev = this.program(DEVELOP); this.src = null; this.setLut(bake('none')); this.spot(); this.areas();
   }
   program(frag) {
     const gl = this.gl, p = gl.createProgram();
@@ -148,6 +156,11 @@ export class Lab {
   spot(s = null) { // 얼굴·주인공·가장자리의 밝기(스톱). 없으면 0
     if (this.near && this.held === s) return; this.held = s; const gl = this.gl; this.near ??= gl.createTexture(); this.tex(3, this.near); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, s?.w ?? 1, s?.h ?? 1, 0, gl.RG, gl.FLOAT, s?.d ?? new Float32Array(2));
   }
+  areas(list = null, veil = null, k = 1) { // 부분 손질. list: [{ d: 가이드 계수(두 값씩), light: [4], color: [4] }], veil: 안개 지도와 공기 색, k: 세기
+    if (this.cut && this.kept === list && this.fog === veil) { this.parts.k = k; return; } this.kept = list; this.fog = veil; const gl = this.gl, l = (list ?? []).slice(0, 4), w = l[0]?.w ?? 1, h = l[0]?.h ?? 1; this.cut ??= [gl.createTexture(), gl.createTexture(), gl.createTexture()]; gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    for (let k = 0; k < 2; k++) { const d = new Float32Array(w * h * 4); for (let j = 0; j < 2; j++) { const q = l[k * 2 + j]; if (q) for (let i = 0; i < w * h; i++) { d[4 * i + 2 * j] = q.d[2 * i]; d[4 * i + 2 * j + 1] = q.d[2 * i + 1]; } } this.tex(5 + k, this.cut[k]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.FLOAT, d); }
+    this.tex(7, this.cut[2]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, veil?.w ?? 1, veil?.h ?? 1, 0, gl.RG, gl.FLOAT, veil?.d ?? new Float32Array(2)); this.parts = { k, n: l.length, light: Float32Array.from([0, 1, 2, 3].flatMap(i => l[i]?.light ?? [0, 0, 0, 0])), color: Float32Array.from([0, 1, 2, 3].flatMap(i => l[i]?.color ?? [0, 0, 0, 0])), air: veil?.air ?? [1, 1, 1] };
+  }
   // 결과를 this.canvas에 그린다. geo: 결과(0~1) → 원본(0~1) 3×3 (열 우선)
   develop(out, opt, geo = [1, 0, 0, 0, 1, 0, 0, 0, 1]) {
     const gl = this.gl, { p, u } = this.dev, o = { ...ZERO, ...opt };
@@ -155,6 +168,7 @@ export class Lab {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, out[0], out[1]); gl.disable(gl.BLEND); gl.useProgram(p);
     this.tex(0, this.src, gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(u('src'), 0); this.tex(1, this.soft); gl.uniform1i(u('soft'), 1); this.tex(3, this.near); gl.uniform1i(u('spot'), 3);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, this.lut); gl.uniform1i(u('lut'), 2);
+    for (const [i, n] of ['part0', 'part1', 'veil'].entries()) { this.tex(5 + i, this.cut[i]); gl.uniform1i(u(n), 5 + i); } gl.uniform1f(u('parts'), this.parts.n); gl.uniform4fv(u('lightOf'), this.parts.light.map(v => v * this.parts.k)); gl.uniform4fv(u('colorOf'), this.parts.color.map(v => v * this.parts.k)); gl.uniform3fv(u('air'), this.parts.air);
     gl.uniformMatrix3fv(u('geo'), false, geo); gl.uniform2f(u('px'), 1 / this.w, 1 / this.h); gl.uniform1f(u('seed'), 3.7); gl.uniform1f(u('cube'), this.cube); gl.uniform1f(u('wideLod'), Math.max(1, Math.log2(Math.max(this.w, this.h) / 60)));
     for (const k in ZERO) gl.uniform1f(u(k), o[k]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

@@ -51,10 +51,20 @@
 
 <section id="start">
   <h1>구도 카메라</h1>
-  <p id="startSay" role="status">카메라를 켜면 구도를 잡아 드려요. 사진은 폰 밖으로 나가지 않아요.</p>
+  <p id="startSay" role="status">카메라를 켜면 구도를 잡아 드려요. 사진은 폰 안에만 남아요.</p>
   <button class="fill" id="open">카메라 켜기</button>
   <button class="plain" id="copy" hidden>주소 복사</button>
   <label class="plain pick"><input type="file" accept="image/*" data-pick>앨범 사진 보정하기</label>
+</section>
+
+<section id="home">
+  <header><b>구도 카메라</b><a href="https://jg0615121-source.github.io/gudo-camera/" target="_blank" rel="noopener">실시간 가이드<svg class="i"><use href="#i-next"/></svg></a></header>
+  <main><div id="homeView"></div></main>
+  <div id="homeBar">
+    <button id="homeLast" aria-label="찍은 사진 보기"></button>
+    <label class="pick" id="homeShoot"><input type="file" accept="image/*" capture="environment" data-pick aria-label="사진 찍기"><i></i></label>
+    <label class="pick" id="homeAlbum"><input type="file" accept="image/*" data-pick aria-label="앨범에서 고르기"><svg class="i"><use href="#i-album"/></svg><span>앨범</span></label>
+  </div>
 </section>
 
 <section id="cam">

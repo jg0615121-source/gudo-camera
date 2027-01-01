@@ -32,15 +32,19 @@ const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glas
 const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3], ['models/portrait.onnx', .4], ['models/pose.onnx', 4.8], ['models/scene.bin', .1]];
 const base = new URL('..', import.meta.url).href;
 let detect, view, rank, face, eye, hand, glow, bones, sort;
+const peel = (f, url) => { // 클로드에서 열리는 판은 모델을 wasm 파일의 '딸린 자료' 칸(custom section)에 담아 둔다. 거기서는 .onnx 파일을 내주지 않는다
+  if (!/^models\/.*\.wasm$/.test(url)) return f; let at = 9; const size = () => { let v = 0, s = 0, b; do { b = f[at++]; v += (b & 127) * 2 ** s; s += 7; } while (b & 128); return v; }; const n = size(), end = at + n, name = size(); return f.slice(at + name, end);
+};
+const shelf = async () => caches.open('gudo-ai-1'); // 저장소를 막아 둔 곳에서는 바로 오류가 나므로 약속으로 감싼다
 async function bring(parts, tell) {
   const total = parts.reduce((a, p) => a + p[1], 0), got = parts.map(() => 0), say = () => tell && postMessage({ progress: got.reduce((a, b) => a + b, 0) / total });
-  const box = await caches.open('gudo-ai-1').catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
+  const box = await shelf().catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
   return Promise.all(parts.map(async ([url, mb], i) => {
     const old = await box?.match(base + url).catch(() => null);
-    if (old) { got[i] = mb; say(); return new Uint8Array(await old.arrayBuffer()); }
+    if (old) { got[i] = mb; say(); return peel(new Uint8Array(await old.arrayBuffer()), url); }
     const r = await fetch(base + url);
     if (!r.ok) throw new Error(url + ' ' + r.status);
-    if (!r.body?.getReader) return new Uint8Array(await r.arrayBuffer());
+    if (!r.body?.getReader) return peel(new Uint8Array(await r.arrayBuffer()), url);
     const rd = r.body.getReader(), chunks = [];
     for (let n = 0; ;) {
       const { done, value } = await rd.read();
@@ -50,13 +54,13 @@ async function bring(parts, tell) {
     const all = new Uint8Array(chunks.reduce((a, c) => a + c.length, 0));
     chunks.reduce((at, c) => (all.set(c, at), at + c.length), 0);
     await box?.put(base + url, new Response(all)).catch(() => {});
-    return all;
+    return peel(all, url);
   }));
 }
 const open = f => ort.InferenceSession.create(f, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
 async function load() {
   const f = await bring(FIRST, true);
-  caches.open('gudo-ai-1').then(async c => { for (const k of await c.keys()) if (!FIRST.some(([u]) => k.url === base + u)) c.delete(k); }).catch(() => {}); // 예전 버전이 받아 둔 안 쓰는 파일은 지운다
+  shelf().then(async c => { for (const k of await c.keys()) if (!FIRST.some(([u]) => k.url === base + u)) c.delete(k); }).catch(() => {}); // 예전 버전이 받아 둔 안 쓰는 파일은 지운다
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
@@ -466,6 +470,10 @@ const JOBS = {
     if (chosen.post) chosen.post = { x: (chosen.post.box[0] + chosen.post.box[2]) / 2 };
     const p = q.small ? await plan({ ...q, mode }, chosen) : null; if (q.body) for (const t of chosen.subjects.filter(t => t.kind === 'person' && !t.many).slice(0, 2)) t.body = await skeleton(q.det, q.ar, t.box); // 포즈를 볼 때만
     return { ...chosen, faces, ar: q.ar, plan: p, scene, open: P ? P.view + .5 * P.ride > .3 : false };
+  },
+  async cut({ px }) { // 256×256으로 줄인 조각에서 주인공의 모양 (0~1)
+    const N = 256, n = N * N, x = new Float32Array(3 * n), M = [.485, .456, .406], S = [.229, .224, .225]; let top = 1; for (let i = 0; i < px.length; i += 4) top = Math.max(top, px[i], px[i + 1], px[i + 2]);
+    for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = (px[4 * i + c] / top - M[c]) / S[c]; return Float32Array.from((await eye.run({ [eye.inputNames[0]]: new ort.Tensor('float32', x, [1, 3, N, N]) }))[eye.outputNames[0]].data.subarray(0, n));
   },
   async grade(q) { // 줄인 사진(높이 256) → 전문 보정가라면 색을 어떻게 옮길지 적은 표(33³). who: 인물 보정가에게 묻는다
     const w = q.px.length / 1024, n = 256 * w, x = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = q.px[i * 4 + c] / 255; return (await (q.who ? glow : hand).run({ image: new ort.Tensor('float32', x, [1, 3, 256, w]) })).lut.data;

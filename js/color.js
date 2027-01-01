@@ -31,7 +31,8 @@ function byHue(T, h) { // 이웃한 두 색 사이를 부드럽게 잇는다
 }
 // curve: 밝기 곡선(OKLab 밝기, 중간 회색이 .57쯤). dense: 진한 색일수록 어둡게(필름의 묵직함). low/high: 그늘/밝은 곳에 섞는 색
 export const LOOKS = {
-  base: { name: '자동', curve: [[0, 0], [.25, .238], [.4, .403], [.57, .592], [.75, .777], [.88, .893], [1, 1]], hue: [[0, 1.05, 0], [0, 1.01, 0], [-1, 1.04, 0], [2, 1, -.004], [1, 1.06, 0], [1, 1.1, -.01], [-4, 1.03, 0], [0, 1.03, 0]], dense: .04, vivid: .1 },
+  base: { name: '자동', curve: [[0, 0], [.25, .238], [.4, .403], [.57, .592], [.75, .777], [.88, .893], [1, 1]], hue: [[0, 1.02, 0], [0, 1, 0], [-1, 1.01, 0], [0, .94, -.002], [0, .98, 0], [-1, .97, -.007], [-4, 1, 0], [0, 1, 0]], dense: .04, vivid: .07 },
+  land: { curve: [[0, 0], [.25, .24], [.4, .402], [.57, .586], [.75, .768], [.88, .889], [1, 1]], hue: [[0, 1.03, 0], [0, 1.05, 0], [-1, 1.03, 0], [-4, .92, -.003], [0, .94, 0], [-3, .93, -.008], [-4, .95, 0], [0, 1, 0]], dense: .05, vivid: .07 }, // 풍경의 자동: 하늘과 풀을 진하게 하지 않는다. 형광빛 파랑과 초록이 사진을 싸 보이게 한다
   skin: { name: '인물', curve: [[0, .018], [.3, .318], [.57, .608], [.82, .848], [1, 1]], hue: [[-1, .9, .01], [-3, .87, .02], [-2, .84, .008], [0, .8, 0], [0, .88, 0], [-4, .9, 0], SAME, [-2, .92, .006]], low: [.002, -.003], high: [.004, .003], dense: 0, glow: .45 },
   tasty: { name: '맛있게', curve: [[0, 0], [.3, .292], [.57, .612], [.82, .862], [1, 1]], hue: [[1, 1.05, .006], [1, 1.07, .012], [0, 1.03, .01], [3, .98, .006], [0, .84, 0], [0, .78, 0], [0, .85, 0], [2, 1, 0]], low: [.002, .004], high: [.001, .006], dense: .05 },
   film: { name: '필름', curve: [[0, .075], [.25, .262], [.57, .6], [.82, .846], [1, .97]], hue: [[4, .88, 0], [2, .92, .012], [-6, .8, 0], [-12, .64, -.012], [-8, .68, 0], [-9, .7, .008], [0, .75, 0], [6, .82, 0]], low: [-.01, -.012], high: [.004, .02], dense: .1, grain: .022, glow: .6 },
@@ -43,11 +44,11 @@ export const LOOKS = {
   old: { name: '빈티지', curve: [[0, .13], [.25, .3], [.57, .585], [.82, .795], [1, .935]], hue: [[4, .74, 0], [0, .78, .005], [-6, .7, 0], [-10, .5, 0], [-8, .55, 0], [-10, .55, 0], [0, .6, 0], [0, .7, 0]], low: [-.008, .002], high: [.006, .03], dense: .08, grain: .032, glow: .8 },
   mono: { name: '흑백', curve: [[0, .012], [.3, .262], [.57, .565], [.82, .85], [1, 1]], mono: [.38, .5, .12], grain: .028, glow: .3 },
   noir: { name: '진한 흑백', curve: [[0, 0], [.25, .165], [.57, .56], [.82, .885], [1, 1]], mono: [.52, .4, .08], grain: .03, glow: .2 },
-  none: { name: '원본' },
+  none: { name: '원본' }, pro: { name: '클로드 보정' }, // pro: 사진마다 클로드가 적어 준 값으로 만든다 (recipe.js)
 };
 export function adopt() { for (const k of Object.keys(LOOKS)) if (LOOKS[k].map) delete LOOKS[k]; for (const m of mine) LOOKS[m.id] = { ...LOOKS.base, name: m.name, map: m.map }; } // 배운 필터: 자동 보정에 그 앱과의 차이를 더한다
 adopt();
-export const order = () => ['base', ...mine.map(m => m.id), ...Object.keys(LOOKS).filter(k => k !== 'base' && !LOOKS[k].map)];
+export const order = () => ['base', ...mine.map(m => m.id), ...Object.keys(LOOKS).filter(k => !['base', 'land', 'pro'].includes(k) && !LOOKS[k].map)];
 export function suit(main, { night, stats } = {}) { // 이 장면에 어울리는 색감 하나
   if (main?.kind === 'person') return 'skin'; if (['cake', 'dish', 'fruit', 'cup', 'glass'].includes(main?.kind)) return 'tasty';
   if (night) return 'night'; if (stats?.cast > .42 && stats.p50 < .66) return 'dusk'; if (!main && stats?.p90 - stats?.p10 < .36) return 'deep'; return main ? 'base' : stats?.p50 > .68 ? 'clear' : 'deep';
@@ -69,10 +70,10 @@ export function taughtIn(T, N, r, g, b, o) { // 구운 표(N×N×N×4)에서 색
   const M = N - 1, X = clamp(r, 0, 1) * M, Y = clamp(g, 0, 1) * M, Z = clamp(b, 0, 1) * M, x = Math.min(M - 1, X | 0), y = Math.min(M - 1, Y | 0), z = Math.min(M - 1, Z | 0), u = X - x, v = Y - y, w = Z - z, i = ((z * N + y) * N + x) * 4, dy = N * 4, dz = N * N * 4;
   for (let c = 0; c < 3; c++) { const q = i + c, e = k => (T[k] * (1 - u) + T[k + 4] * u) * (1 - v) + (T[k + dy] * (1 - u) + T[k + dy + 4] * u) * v; o[c] = e(q) * (1 - w) + e(q + dz) * w; }
 }
-const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, glow = L => soft(L, .4, .8) * (L > .8 ? 1 - ((L - .8) / .2) ** 2 : 1);
+const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, glow = L => 6.75 * L * L * (1 - L); // 한가운데가 완만한 언덕. 꺾이는 데가 있으면 노을 하늘에 둥근 띠가 보인다
 // 표 굽기. t: {pro: 전문가 모델의 표, expo, black, white, contrast, warm, tint, sat} 사진별 기본값 + 손으로 만진 값. wide: 넓은 색(P3) 사진
 export function bake(look, t = {}, wide = false, N = 33) {
-  const k = LOOKS[look], out = new Float32Array(N ** 3 * 4), lin = Float32Array.from({ length: N }, (_, i) => dec(i / (N - 1))), o = [0, 0, 0], q = [0, 0, 0];
+  const k = typeof look === 'string' ? LOOKS[look === 'base' && t.land ? 'land' : look] : look, out = new Float32Array(N ** 3 * 4), lin = Float32Array.from({ length: N }, (_, i) => dec(i / (N - 1))), o = [0, 0, 0], q = [0, 0, 0];
   if (look === 'none' && !t.pro && !Object.values(t).some(v => typeof v === 'number' && v && v !== 1)) { for (let i = 0, p = 0; i < N ** 3; i++, p += 4) { out[p] = i % N / (N - 1); out[p + 1] = (i / N | 0) % N / (N - 1); out[p + 2] = (i / N / N | 0) / (N - 1); } return out; }
   const { expo = 0, black = 0, white = 1, contrast = 0, warm = 0, tint = 0, sat = 0, shine = 0 } = t, C = spline(k.curve ?? [[0, 0], [1, 1]]), S = spline([[0, 0], [.3, .3 - .06 * contrast], [.57, .57], [.82, .82 + .045 * contrast], [1, 1]]);
   const g = 2 ** (expo / 3), n = 4, lift = L => L * g / (1 + L ** n * (g ** n - 1)) ** (1 / n), tone = L => { const v = lift(L), y = read(C, read(S, Math.max(0, v - black * Math.max(0, 1 - v) ** 3) / white)); return shine ? y + shine * glow(y) : y; }; // shine: 흰 곳을 희게. 끝은 그대로라 날아가지 않는다
@@ -98,9 +99,9 @@ export function bake(look, t = {}, wide = false, N = 33) {
     if (k.hue) { const [dh, m, dl] = byHue(k.hue, h), w = Math.min(1, c / .05); h += dh * w; c *= 1 + (m - 1) * w; l = dl * w; }
     if (t.skin) { const d = (h - t.skin.h + 540) % 360 - 180, w = Math.exp(-((d / 26) ** 2)) * soft(c, .01, .035); h += t.skin.dh * w; c *= 1 + (t.skin.much - 1) * w; }
     const live = sat + (k.vivid ?? 0) * (1 - .8 * Math.exp(-((((h - 55 + 540) % 360 - 180) / 26) ** 2))); c *= 1 + live * (live > 0 ? 1.1 - Math.min(1, c / .25) * .75 : 1); // 이미 진한 색과 살색은 덜 올린다
-    L = clamp(L + l - dense * c, 0, 1); const u = Math.cos(h * rad), v = Math.sin(h * rad), dk = (1 - L) ** 2 * 1.6, lt = L * L * (1 - L ** 12);
+    if (k.all) c *= 1 + k.all; L = clamp(L + l - dense * c, 0, 1); const u = Math.cos(h * rad), v = Math.sin(h * rad), dk = (1 - L) ** 2 * 1.6, lt = L * L * (1 - L ** 12);
     // 이 밝기·색상에서 낼 수 있는 가장 진한 색을 찾아, 가까워질수록 눌러 담는다(형광빛·뭉개짐 방지)
-    if (c > .02) { const most = (L, u, v) => { let a = 0, e = .4; for (let i = 0; i < 9; i++) { const m = (a + e) / 2; fits(L, m * u, m * v) ? a = m : e = m; } return a; }; let a = most(L, u, v), f = c / Math.max(a, 1e-3); if (f > .8 && L > L0) { const t = clamp((f - .8) / .5, 0, 1); L += (Math.max(L0, .6) - L) * t * (L0 > .55 ? .85 : .4); a = most(L, u, v); f = c / Math.max(a, 1e-3); } if (f > .72) { const C0 = Math.hypot(o[1], o[2]), knee = clamp(C0 > .02 ? C0 / Math.max(most(L0, o[1] / C0, o[2] / C0), 1e-3) : 0, .72, .985); if (f > knee) c = a * (knee + (1 - knee) * (1 - Math.exp(-(f - knee) / (1 - knee)))); } } // 진한 색은 밝히느라 허옇게 뜨는 것보다 덜 밝히는 쪽을 고른다
+    if (c > .02) { const most = (L, u, v) => { let a = 0, e = .4; for (let i = 0; i < 9; i++) { const m = (a + e) / 2; fits(L, m * u, m * v) ? a = m : e = m; } return a; }; let a = most(L, u, v), f = c / Math.max(a, 1e-3); if (f > .82 && L > L0) { const t = soft(f, .82, 1.5); L += (Math.max(L0, .6) - L) * t * (.4 + .4 * soft(L0, .48, .66)); a = most(L, u, v); f = c / Math.max(a, 1e-3); } if (f > .72) { const C0 = Math.hypot(o[1], o[2]), knee = clamp(C0 > .02 ? C0 / Math.max(most(L0, o[1] / C0, o[2] / C0), 1e-3) : 0, .72, .985); if (f > knee) c = a * (knee + (1 - knee) * (1 - Math.exp(-(f - knee) / (1 - knee)))); } } // 진한 색은 밝히느라 허옇게 뜨는 것보다 덜 밝히는 쪽을 고른다
     toRgb(L, c * u + low[0] * dk + high[0] * lt, c * v + low[1] * dk + high[1] * lt, q, wide && !k.map);
     if (k.map) { const s = q.map(v => clamp(enc(v), 0, 1)); learned(k.map, s[0], s[1], s[2], o); for (let c = 0; c < 3; c++) q[c] += dec(clamp(s[c] + o[c], 0, 1)) - dec(s[c]); if (wide) { const [R, G, B] = q; q[0] = .8224621 * R + .177538 * G; q[1] = .0331941 * R + .9668058 * G; q[2] = .0170827 * R + .0723974 * G + .9105199 * B; } }
     out[p] = clamp(enc(q[0]), 0, 1); out[p + 1] = clamp(enc(q[1]), 0, 1); out[p + 2] = clamp(enc(q[2]), 0, 1);
@@ -120,7 +121,7 @@ export async function master(G, how, ask) { // 사진 한 장의 보정값을 �
   return bright();
   function bright() { // 흰 곳이 원래보다 어두워졌거나 흰 곳이 없는 사진은 밝은 쪽을 조금 끌어올린다
     if (t.shine != null) return t; const T = bake('base', t, false, N), was = [], now = [], tops = a => a.sort((x, y) => x - y)[a.length * .98 | 0]; for (let i = 0, n = px.length / 3; i < n; i += 5) { toLab(dec(G.data[4 * i] / 255), dec(G.data[4 * i + 1] / 255), dec(G.data[4 * i + 2] / 255), o); was.push(o[0]); taughtIn(T, N, px[3 * i], px[3 * i + 1], px[3 * i + 2], o); toLab(dec(o[0]), dec(o[1]), dec(o[2]), o); now.push(o[0]); }
-    const a = tops(was), b = tops(now); t.shine = clamp((Math.min(a + .4 * Math.max(0, .945 - a), .968) - b) / Math.max(.4, glow(b)), 0, .07) * (t.lone || t.night ? .3 : t.lamp?.sunset ? .4 : 1) * (t.face ? 1 - soft(t.face.L, .62, .74) : 1); return t;
+    const a = tops(was), b = tops(now); t.shine = clamp((Math.min(a + .4 * Math.max(0, .945 - a), .968) - b) / Math.max(.4, glow(b)), 0, .07) * (t.dusk ? 0 : t.lone || t.night ? .3 : t.lamp?.sunset ? .4 : 1) * (1 - .8 * soft(m.col, .4, .62)) * (t.face ? 1 - soft(t.face.L, .62, .74) : 1); return t;
   }
 }
 // 사진마다 다른 기본값. data: 줄인 사진 RGBA, subject: 주인공 상자(0~1, 폭·높이 각각), kind: person|food|view|''

@@ -34,6 +34,7 @@ export const ai = {
     }
     return send('look', q, [q.det.buffer, ...(q.small ? [q.small.buffer] : [])]);
   },
+  cut: px => send('cut', { px }, [px.buffer]), // px: 256×256 RGBA → 주인공의 모양
   grade: (px, who) => send('grade', { px, who }, [px.buffer]), // px: 높이 256 RGBA → 색 표. who면 인물 보정가
 };
 function send(what, q, give) {

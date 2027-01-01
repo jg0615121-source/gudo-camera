@@ -9,7 +9,7 @@ import * as C from './coach.js';
 import { pose, twist, apart } from './pose.js';
 import { saved } from './store.js';
 import { roll } from './roll.js';
-import { photo } from './photo.js';
+import { lastWords, photo } from './photo.js';
 import { practice } from './practice.js';
 import { catalog } from './catalog.js';
 import { opt, set, MODES, RATIOS, nativeSteps, lastStep, sharpest, scalesFor, snapStep, learnPhone, drawMenu, drawTools, drawOptions, drawAsks } from './setup.js';
@@ -17,6 +17,7 @@ import { lean as leanOf } from './scene.js';
 import { Act, drop, learn, mine, read as bodyOf, suggest } from './act.js';
 import { card as drawPose } from './poses.js';
 import { trace } from './figure.js';
+import { inside } from './pro.js';
 import { $, app, clamp, el, hint, icon, page, rise, tick, sure, iphone, android, installed } from './ui.js';
 
 const finder = $('finder'), video = $('video'), over = $('over'), pen = over.getContext('2d'), cam = new Camera(video), focus = new Focus(), live = new Live($('live'));
@@ -597,7 +598,7 @@ $('practiceClose').addEventListener('click', () => photo.back());
 $('open').addEventListener('click', () => { $('startSay').textContent = '카메라 켜는 중'; openCamera(cam.side); });
 $('copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(location.href.split(/[?#]/)[0]); e.target.textContent = '복사했어요'; } catch { e.target.textContent = location.href.split(/[?#]/)[0]; } });
 document.addEventListener('click', e => { if (opt.tilt && e.isTrusted && !pose.on && !pose.denied && !e.target.closest('#shutter')) pose.ask(); }, true); // 기울기 센서는 켜 둔 사람에게만 묻는다. 아이폰은 앱을 열 때마다 허용 창을 새로 띄운다
-async function bring(file, at = null) { $('menu').close(); end(); ai.wake(); try { await photo.import(file, at); } catch (e) { console.warn(e); photo.back(); say('이 사진은 열 수 없어요'); $('startSay').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; } }
+async function bring(file, at = null) { $('menu').close(); end(); ai.wake(); try { await photo.import(file, at); } catch (e) { console.warn(e); photo.back(); say('이 사진은 열 수 없어요'); $('startSay').textContent = '이 사진은 열 수 없어요. 다른 사진을 골라 주세요.'; if (inside()) $('homeView').append(el('p', { textContent: $('startSay').textContent })); } }
 document.querySelectorAll('input[data-pick]').forEach(i => i.addEventListener('change', () => { const f = i.files[0]; i.value = ''; if (f) bring(f); }));
 let left = null; // 기본 카메라로 넘어가기 직전 화면
 $('native').addEventListener('click', () => { left = null; if (shot && video.videoWidth) { const f = sample(), p = S.seen?.plan; left = { gray: f.g, tw, th, view: view(), video: [video.videoWidth, video.videoHeight], digital: 1, zoom: 1, pose: null, spin: 0, front: false, main: null, rule: null, fit: p && S.cur && !S.spin && S.stage === 'aim' ? target() : null, mode: mode(), steps: nativeSteps(cam), native: true }; } });
@@ -619,4 +620,10 @@ async function asked() { // 켤 때마다 카메라를 묻는 아이폰이면 �
 }
 roll.load().then(thumb); marks(); kinds(); stage('off'); ai.wake(); // 가이드를 누르기 전에 미리 받아 둔다
 document.addEventListener('click', () => { if (!cam.on && app.dataset.page === 'cam' && S.boot.startsWith('화면을')) { cam.opening = null; openCamera(cam.side); } });
-page('cam'); fitFinder(); drawZooms(); looks(); S.boot = '켜는 중'; newest().then(asked).then(tell => openCamera().then(() => cam.on && tell())); // 링크를 열면 바로 카메라
+function home() { // 클로드 안에서 열었을 때의 첫 화면. 여기서는 실시간 카메라가 안 켜질 때가 많아서, 폰의 기본 카메라로 찍거나 앨범에서 고른다
+  page('home'); const r = roll.list[0], l = lastWords(), b = $('homeLast'); b.disabled = !r; b.style.backgroundImage = r?.thumb ? `url(${roll.face(r)})` : '';
+  $('homeView').replaceChildren(...(l ? [...(l.pic ? [el('img', { src: l.pic, alt: '다음에 담을 틀' })] : []), el('small', { textContent: '다시 찍을 때' }), el('ul', {}, ...l.again.map(t => el('li', { textContent: t })))] : [el('b', { textContent: iphone ? '셔터를 누르면 아이폰 카메라가 열려요' : '셔터를 누르면 카메라가 열려요' }), el('p', { textContent: helper === false ? '찍거나 고른 사진을 보정해 드려요.' : '찍고 나면 클로드가 사진을 직접 보고 손질해요. 다시 찍을 때 고칠 점도 알려 드려요.' })]));
+}
+$('homeLast').addEventListener('click', () => roll.list.length > 1 ? photo.grid() : photo.open());
+let helper = null; if (inside()) { photo.helper = on => { helper = on; if (app.dataset.page === 'home') home(); }; photo.back = home; photo.changed = () => app.dataset.page === 'home' && home(); home(); roll.load().then(home); }
+else { page('cam'); fitFinder(); drawZooms(); looks(); S.boot = '켜는 중'; newest().then(asked).then(tell => openCamera().then(() => cam.on && tell())); } // 링크를 열면 바로 카메라

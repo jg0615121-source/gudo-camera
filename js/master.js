@@ -4,7 +4,7 @@ export const SMALL = 384; // 재는 데 쓰는 작은 사진의 긴 변
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ramp = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const at = (s, q) => s[Math.min(s.length - 1, s.length * q | 0)] ?? 0, sorted = a => Float32Array.from(a).sort();
 
-const STYLE = { person: { sat: 0, contrast: -.04, clarity: .04 }, food: { sat: .05, contrast: .02, clarity: .16 }, view: { contrast: .1, sat: .07, clarity: .24 }, etc: { contrast: .03, sat: .02, clarity: .16 } }; // 장면마다 조금씩 다르게
+const STYLE = { person: { sat: 0, contrast: -.04, clarity: .04 }, food: { sat: .05, contrast: .02, clarity: .16 }, view: { contrast: .07, sat: 0, clarity: .22 }, etc: { contrast: .03, sat: .02, clarity: .16 } }; // 장면마다 조금씩 다르게
 
 export function blur(a, w, h, r) { // 상자 평균 (가로·세로, 가장자리는 있는 만큼만)
   const t = new Float32Array(a.length), o = new Float32Array(a.length);
@@ -18,7 +18,7 @@ export function ground({ data, width: w, height: h }) { // 작은 사진에서 �
   for (let i = 0; i < n; i++) { const v = mm[i] - m[i] * m[i]; A[i] = v / (v + .004); B[i] = m[i] * (1 - A[i]); } const a = box(A), b = box(B), soft = new Float32Array(n * 2), base = new Float32Array(n);
   for (let i = 0; i < n; i++) { soft[2 * i] = a[i]; soft[2 * i + 1] = b[i]; base[i] = clamp(a[i] * V[i] + b[i], 0, 1); } return { data, w, h, L, V, base, soft, box, m, mm };
 }
-function follow({ V, m, mm, box, w, h }, map) { // 거친 지도를 사진의 윤곽에 맞춘다
+export function follow({ V, m, mm, box, w, h }, map) { // 거친 지도를 사진의 윤곽에 맞춘다
   const n = w * h, pm = box(map), lp = box(map.map((v, i) => v * V[i])), A = new Float32Array(n), B = new Float32Array(n), d = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) { A[i] = (lp[i] - m[i] * pm[i]) / (mm[i] - m[i] * m[i] + .004); B[i] = pm[i] - A[i] * m[i]; } const a = box(A), b = box(B); for (let i = 0; i < n; i++) { d[2 * i] = a[i]; d[2 * i + 1] = b[i]; } return { d, w, h };
 }
@@ -60,7 +60,7 @@ function local(m) { // 그늘과 밝은 곳, 얼굴과 주인공. 단위는 스�
 function around(m, t) { // 얼굴은 살짝 밝게, 가장자리는 살짝 어둡게. 손으로 부분 보정을 하는 것과 같다
   const { w, h } = m, map = new Float32Array(w * h), put = (box, k, ev, a, b) => { const cx = (box[0] + box[2]) / 2 * w, cy = (box[1] + box[3]) / 2 * h, rx = (box[2] - box[0]) / 2 * w * k, ry = (box[3] - box[1]) / 2 * h * k; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const d = Math.hypot((x - cx) / rx, (y - cy) / ry), v = ev * (1 - ramp(d, a, b)); if (Math.abs(v) > Math.abs(map[i])) map[i] = v; } };
   for (const f of m.faces) { const lack = clamp(2.2 * Math.log2(.5 / Math.max(.14, f.v * 2 ** (t.dark * (1 - ramp(f.v, .14, .62)) / 2.2))), 0, .9) * .55; if (lack > .03) put(f.box, 1.15, lack, .75, 2); }
-  const c = m.main?.box ?? [.3, .3, .7, .7], cx = (c[0] + c[2]) / 2, cy = (c[1] + c[3]) / 2, rx = Math.max(.3, (c[2] - c[0]) / 2), ry = Math.max(.3, (c[3] - c[1]) / 2), k = (m.main ? .22 : .12) * (1 - ramp(m.edge, .55, .8)) * (t.night ? .5 : 1);
+  const c = m.main?.box ?? [.3, .3, .7, .7], cx = (c[0] + c[2]) / 2, cy = (c[1] + c[3]) / 2, rx = Math.max(.3, (c[2] - c[0]) / 2), ry = Math.max(.3, (c[3] - c[1]) / 2), k = (m.main ? .22 : m.kind === 'view' ? .05 : .12) * (1 - ramp(m.edge, .55, .8)) * (t.night ? .5 : 1);
   if (k > .01) for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) map[i] -= k * ramp(Math.hypot((x / w - cx) / rx, (y / h - cy) / ry), 1.1, 2.6);
   return map;
 }
@@ -82,9 +82,10 @@ export function skin({ w, h }, m, see) { // 얼굴 살색의 가운데 값. see:
 }
 
 export async function plan(G, how, ask) { // G: ground가 재어 둔 것. how: { kind, main, faces, info, merged }. ask: 전문가 모델에게 묻는 함수
-  const m = measure(G, how), o = local(m), l = lamp(G, how, o.night, m), t = { ...o, stats: m, lamp: l, wb: l && gains(l), ...how.force }; t.around = follow(G, around(m, t));
+  const m = measure(G, how), o = local(m), l = lamp(G, how, o.night, m), land = how.kind === 'view', dusk = land && Math.abs(l?.t1 ?? 0) > .5, calm = !l ? 1 : dusk ? 0 : land ? .35 : 1, t = { ...o, stats: m, lamp: l, land, wb: l && gains(l).map(v => v ** calm), ...how.force }; // 밖에서 찍은 풍경은 빛의 색이 곧 분위기다. 노을과 새벽빛은 걷어 내지 않는다
+  t.around = follow(G, around(m, t));
   const put = (...a) => ask ? ask(...a).catch(e => { console.warn(e); return null; }) : null, wide = Math.max(0, ...m.faces.map(f => f.box[2] - f.box[0])), kin = m.faces.length ? (how.kind === 'person' ? .75 : .4) * ramp(wide, .02, .07) * (1 - o.flash) : 0; t.pro = await put(preview(G, t)); t.who = kin ? await put(preview(G, t, 256, Math.round(256 * G.w / G.h)), true) : null; // 얼굴이 있으면 인물 보정가에게도 묻는다
   const rich = ramp(m.col, .46, .66), S = STYLE[how.kind] ?? STYLE.etc; // 이미 진한 사진은 더 진하게 하지 않는다. 대비는 그늘을 연 만큼 돌려준다. hush: 흑백에 가까운 사진에는 색을 입히지 않는다
-  return { ...t, kin, expo: how.kind === 'food' ? .12 * (1 - ramp(m.p90, .75, .92)) : 0, contrast: S.contrast + .1 + .16 * t.dark + .3 * t.light - .08 * rich - .12 * ramp(.24 - m.p50, 0, .14), black: clamp((m.p1 - .015) * .45, 0, .05) * (t.lone ? 0 : 1), sat: S.sat - .1 * rich, clarity: S.clarity, sharp: how.merged ? .3 : .1, trust: 1 - .35 * rich, hush: ramp(m.col, .03, .12), sink: (m.faces.length ? .6 * ramp(t.me, .5, .78) : .85) * (1 - .8 * ramp(m.p50, .55, .76)), rise: (t.lone ? .25 : t.night ? .6 : 1) * (l?.sunset ? .45 : 1) * (1 - .6 * ramp(m.p90, .72, .9)), // 달, 밤, 노을, 이미 밝은 곳이 있는 사진은 덜 밝힌다
+  return { ...t, dusk, kin, expo: how.kind === 'food' ? .12 * (1 - ramp(m.p90, .75, .92)) : 0, contrast: S.contrast + .1 + .16 * t.dark + .3 * t.light - .08 * rich - .12 * ramp(.24 - m.p50, 0, .14), black: clamp((m.p1 - .015) * .45, 0, .05) * (t.lone ? 0 : 1), sat: S.sat - .1 * rich, clarity: S.clarity, sharp: how.merged ? .3 : .1, trust: (1 - .35 * rich) * (land ? .6 : 1), hush: ramp(m.col, .03, .12), sink: (m.faces.length ? .6 * ramp(t.me, .5, .78) : land ? .4 : .85) * (1 - .8 * ramp(m.p50, .55, .76)), rise: (t.lone ? .25 : t.night ? .6 : 1) * (l?.sunset ? .45 : 1) * (1 - .6 * ramp(m.p90, .72, .9)), // 달, 밤, 노을, 이미 밝은 곳이 있는 사진은 덜 밝힌다
     anchor: ramp(m.blown, .001, .02), ...how.force };
 }
