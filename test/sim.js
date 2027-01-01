@@ -27,7 +27,7 @@
     if ((s.level || /수평/.test(tip)) && ['aim', 'fit'].includes(st)) s.roll *= .97;
     const k = s.w / s.zoom; s.x += s.vx * k * dt * 1.3; s.y += s.vy * k * dt * 1.3 * s.img.naturalWidth / s.img.naturalHeight;
   }
-  setInterval(() => { if (!s.img) return; human(); paint(x, W, H); if (CFG.grainy) { const d = x.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) { const v = (Math.random() - .5) * CFG.grainy; d.data[i] += v; d.data[i + 1] += v; d.data[i + 2] += v; } x.putImageData(d, 0, 0); } }, CFG.tick ?? 33);
+  let was = 0; setInterval(() => { if (!s.img) return; const now = performance.now(); for (const q of s.items ?? []) if (q.v) q.x += q.v * Math.min(.2, (now - was) / 1000); was = now; /* v: 1초에 걷는 픽셀 */ human(); paint(x, W, H); if (CFG.grainy) { const d = x.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) { const v = (Math.random() - .5) * CFG.grainy; d.data[i] += v; d.data[i + 1] += v; d.data[i + 2] += v; } x.putImageData(d, 0, 0); } }, CFG.tick ?? 33);
   const R = Math.PI / 180, mul = (A, B) => A.map(r => B[0].map((_, j) => r.reduce((q, v, k) => q + v * B[k][j], 0))), X = a => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], Z = a => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]];
   if (!CFG.nosensor) setInterval(() => { // 자세 → beta/gamma
     const M = mul(Z(-s.heading * R), mul(X((90 - s.down) * R), Z(-s.roll * R))); let b = Math.asin(Math.max(-1, Math.min(1, M[2][1]))), g = Math.atan2(-M[2][0], M[2][2]), al = Math.atan2(-M[0][1], M[1][1]); if (Math.abs(g) > Math.PI / 2) { b = (b >= 0 ? Math.PI : -Math.PI) - b; g = Math.atan2(M[2][0], -M[2][2]); al = Math.atan2(M[0][1], -M[1][1]); }
