@@ -26,9 +26,9 @@ export const ai = {
     const dw = Math.round(ar >= 1 ? 416 : 416 * ar), dh = Math.round(ar >= 1 ? 416 / ar : 416); paint(halfPen, dw * 2, dh * 2); ai.seen = [half, dw * 2, dh * 2]; // 추천 컷의 작은 사진을 여기서 오려 낸다
     detPen.fillStyle = 'rgb(114,114,114)'; detPen.fillRect(0, 0, 416, 416); detPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, dw, dh); return [detPen.getImageData(0, 0, 416, 416).data, dw, dh];
   },
-  up(paint, ar) { const [det] = ai.show(paint, ar); return send('up', { det, ar }, [det.buffer]); }, // 어떤 곳인지, 어느 쪽이 위인지
-  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false, scales = null, kinds = null } = {}) { // scales: 당겨도 화질이 떨어지지 않는 틀 크기. kinds: 방금 알아낸 장소
-    const [det, dw, dh] = ai.show(paint, ar), snap = v => Math.round(v / 32) * 32, q = { det, ar, live, mode, pick, was, body, scales, kinds };
+  up(paint, ar) { const [det] = ai.show(paint, ar); return send('up', { det, ar }, [det.buffer]); }, // 어느 쪽이 위인지
+  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false, scales = null } = {}) { // scales: 당겨도 화질이 떨어지지 않는 틀 크기
+    const [det, dw, dh] = ai.show(paint, ar), snap = v => Math.round(v / 32) * 32, q = { det, ar, live, mode, pick, was, body, scales };
     if (full) {
       small.width = snap(ar >= 1 ? 256 * ar : 256); small.height = snap(ar >= 1 ? 256 : 256 / ar); smallPen.imageSmoothingQuality = 'high';
       smallPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, small.width, small.height);

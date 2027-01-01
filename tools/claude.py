@@ -11,7 +11,7 @@ def leb(n):
 os.makedirs(f'{OUT}/models', exist_ok=True)
 for f in sorted(os.listdir(f'{SRC}/models')): # 모델을 빈 wasm 모듈의 딸린 자료로 싼다. 클로드의 화면은 .onnx와 .bin을 내주지 않는다
     d = open(f'{SRC}/models/{f}', 'rb').read(); body = leb(5) + b'model' + d; open(f'{OUT}/models/{f.rsplit(".", 1)[0]}.wasm', 'wb').write(b'\0asm\x01\0\0\0' + b'\0' + leb(len(body)) + body)
-b = open(f'{OUT}/js/brain.js', encoding='utf-8').read(); n = b.count(".onnx', ") + b.count("scene2.bin', "); assert n == 11, n
+b = open(f'{OUT}/js/brain.js', encoding='utf-8').read(); n = b.count(".onnx', ") + b.count("scene2.bin', "); assert n == 10, n
 open(f'{OUT}/js/brain.js', 'w', encoding='utf-8').write(b.replace(".onnx', ", ".wasm', ").replace("scene2.bin', ", "scene2.wasm', "))
 shutil.copy(f'{SRC}/style.css', f'{OUT}/style.css'); shutil.copy(f'{SRC}/THIRD_PARTY.md', f'{OUT}/third_party.txt'); # 쓴 모델과 라이브러리의 허락 글
 s = open(f'{SRC}/index.html', encoding='utf-8').read()

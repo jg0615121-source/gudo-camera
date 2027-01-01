@@ -61,6 +61,10 @@ async function spread(rec) { // 파일을 풀고, 화면에서 보고 찍은 자
   const k = pic.width / v.w; pp.translate(-v.x * k + k / 2, -v.y * k + k / AR / 2); pp.rotate(q * Math.PI / 180); odd ? pp.drawImage(img, -k / AR / 2, -k / 2, k / AR, k) : pp.drawImage(img, -k / 2, -k / AR / 2, k, k / AR);
   return { rec, img, q, odd, W0, H0, AR, view: v, pic, main: n ? null : unflip(at?.main, at?.front) };
 }
+async function raise(rec) { // 안내를 끈 채, 화면 회전을 잠그고 눕혀 찍은 사진을 세운다. 안내를 켜 두었으면 찍기 전에 이미 알았다. 1.6과 .93은 세워 찍은 사진을 잘못 눕히지 않게 넉넉히 잡은 값
+  const at = rec.at; if (!at?.blind || at.pose || at.front || at.spin || rec.turn != null || ai.state !== 'ready') return; at.blind = false; const { pic } = await spread(rec), { up } = await ai.up((c, w, h) => c.drawImage(pic, 0, 0, w, h), pic.width / pic.height), p = up.map((v, i) => v * (i ? Math.exp(-1.6) : 1)), k = p.indexOf(Math.max(...p)); pic.width = 0;
+  if (k && p[k] / (p[0] + p[1] + p[2]) > .93) at.spin = [0, 90, -90][k];
+}
 async function build(rec) { // 보정할 준비
   const s = await spread(rec), at = felt(rec), L = engine(), k = Math.min(1, Math.min(4096, L.max) / Math.max(s.W0, s.H0)), W = s.W = Math.round(s.W0 * k), H = s.H = Math.round(s.H0 * k);
   Object.assign(s, done.get(rec)); if (!s.tone) await tone(s); L.load(L.flat(s.img, W, H, s.q), W, H, s.ground); L.fold();
@@ -190,11 +194,11 @@ function reasons(s, pick = null) { // 왜 이렇게 찍으라고 했는지, 왜 
   return pick?.why || P.tab === 'review' && (felt(s.rec)?.why || s.look.plan.cuts) ? [el('button', { type: 'button', className: 'why', ariaHasPopup: 'dialog', onclick: () => { tick(); explain(s, pick); } }, '근거', icon('next'))] : [];
 }
 async function explain(s, pick) {
-  const c = s.look.plan.cuts, w = !pick && felt(s.rec)?.why, now = c?.now, face = (r, high = 224) => { const q = place(s, r), d = Math.min(3, devicePixelRatio || 1), n = [Math.round(high * q.ar * d), Math.round(high * d)], [k, p] = sheet(...n); lab.develop(n, { ...dress(s, s.edit.look, s.edit, 17), grain: 0 }, matrix({ ...q, ar: n[0] / n[1] }, s.AR)); p.drawImage(lab.canvas, 0, 0, ...n); return { pic: k, size: n }; };
-  if (pick) { const a = face(s.full), b = face(pick.r), q = pick.why; draw(); return showWhy({ title: pick.name, left: { ...a, frame: pick.frame, mark: q.mark, name: '찍은 사진', rank: now.why.rank }, right: { ...b, lines: linesIn(pick.o), mark: q.to && { x: q.to.x, y: q.to.y }, name: '자른 모습', rank: q.rank }, rows: [['지금', q.seen], ['추천', q.made], ['까닭', q.rule], ['점수', scoreOf(q, now.why)]] }); }
-  const shot = face(s.crop); draw(); if (!w) return showWhy({ title: now.name || '이 사진', left: { ...shot, lines: linesIn(now.o), mark: now.why.mark, name: '찍은 사진', rank: now.why.rank }, rows: [['지금', now.why.seen], ['구도', now.why.made], ['까닭', now.why.rule], ['점수', scoreOf(now.why, now.why)]] });
-  const old = new Image(); old.src = w.pic; try { await old.decode(); } catch { return; } const end = landed(w, c?.read), after = { ...shot, lines: linesIn(w.o), mark: end?.mark, name: '찍은 사진' };
-  showWhy({ title: w.name || '이 사진', left: { pic: old, size: w.size, mark: w.mark, ...(w.self ? { lines: linesIn(w.o) } : { frame: w.frame }), name: '찍기 전', rank: w.now.rank }, right: after, rows: [['찍기 전', w.seen], [w.self ? '구도' : '추천', w.made], ['찍은 뒤', end?.text], ['까닭', w.rule], ['점수', scoreOf(w.self ? w.now : w, w.now)]] });
+  const c = s.look.plan.cuts, w = !pick && felt(s.rec)?.why, now = c?.now, read = c?.read ?? { points: s.look.subjects.map(t => ({ who: t.name, x: (t.box[0] + t.box[2]) / 2 })) }, face = (r, high = 224) => { const q = place(s, r), d = Math.min(3, devicePixelRatio || 1), n = [Math.round(high * q.ar * d), Math.round(high * d)], [k, p] = sheet(...n); lab.develop(n, { ...dress(s, s.edit.look, s.edit, 17), grain: 0 }, matrix({ ...q, ar: n[0] / n[1] }, s.AR)); p.drawImage(lab.canvas, 0, 0, ...n); return { pic: k, size: n }; };
+  if (pick) { const a = face(s.full), b = face(pick.r), q = pick.why; draw(); return showWhy({ title: pick.name || '잘라 본 모습', left: { ...a, frame: pick.frame, mark: q.mark, name: '찍은 사진', rank: now.why.rank }, right: { ...b, lines: linesIn(pick.o), mark: q.to && { x: q.to.x, y: q.to.y }, name: '자른 모습', rank: q.rank }, rows: [['지금', q.seen], ['추천', q.made], ['까닭', q.rule], ['점수', scoreOf({ ...q, now: now.why })]] }); }
+  const shot = face(s.crop); draw(); if (!w) return showWhy({ title: now.name || '이 사진', left: { ...shot, lines: linesIn(now.o), mark: now.why.mark, name: '찍은 사진', rank: now.why.rank }, rows: [['지금', now.why.seen], ['구도', now.why.made], ['까닭', now.why.rule], ['점수', scoreOf({ ...now.why, self: true })]] });
+  const old = new Image(); old.src = w.pic; try { await old.decode(); } catch { return; } const end = landed(w, read), lines = w.lines ?? linesIn(w.o);
+  showWhy({ title: w.name || '이 사진', left: { pic: old, size: w.size, mark: w.mark, ...(w.self ? { lines } : { frame: w.frame }), name: '찍기 전', rank: w.of && w.now.rank }, right: { ...shot, lines, mark: end?.mark, name: '찍은 사진' }, rows: [['찍기 전', w.seen], [w.self ? '구도' : '추천', w.made], ['찍은 뒤', end?.text], ['까닭', w.rule], ['점수', scoreOf(w)]] });
 }
 const titled = l => !l.name ? KINDS[l.kind] ?? '' : l.kind !== 'own' ? l.name === '내 사진' ? '사진 속 포즈' : `${l.name} 포즈` : /구도$/.test(l.name) ? l.name : `${l.name} 구도`; // 구도나 포즈의 이름
 const nowOf = s => { const q = s.crops?.find(q => q.id === s.cropId); return q ? q.rule ? { kind: 'own', name: q.name, lines: linesIn(q.o), at: {}, items: [] } : null : s.now ?? composed0(s); }; // 지금 자른 모습의 구도
@@ -415,7 +419,7 @@ export const photo = {
     L.study(ground({ data: new Uint8ClampedArray(16 * 16 * 4).fill(128), width: 16, height: 16 })); L.setLut(bake('none')); const c = L.develop([W, H], {}), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .97)); L.drop(); return blob?.size > 6000 ? { blob, used } : null;
   },
   async check(rec) { // 찍자마자: 작은 그림을 만들고 흐린지 본다
-    const s = await spread(rec), { pic, main } = s, [t, tp] = sheet(240, 240), n = Math.min(pic.width, pic.height); if (rec.at?.front && opt.mirror) { tp.translate(240, 0); tp.scale(-1, 1); } tp.drawImage(pic, (pic.width - n) / 2, (pic.height - n) / 2, n, n, 0, 0, 240, 240); lift(tp, rec.edit?.ev);
+    await raise(rec).catch(() => {}); const s = await spread(rec), { pic, main } = s, [t, tp] = sheet(240, 240), n = Math.min(pic.width, pic.height); if (rec.at?.front && opt.mirror) { tp.translate(240, 0); tp.scale(-1, 1); } tp.drawImage(pic, (pic.width - n) / 2, (pic.height - n) / 2, n, n, 0, 0, 240, 240); lift(tp, rec.edit?.ev);
     const f = focusOf(pic, main, rec.info, seenAt(rec)); rec.soft = f?.issue ?? null; rec.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); if (rec.url) { URL.revokeObjectURL(rec.url); rec.url = null; } roll.put(rec); return { s, f };
   },
   async ready(rec, s) { // 찍은 뒤 쉬는 틈에 보정값까지 구해 둔다. 사진을 열면 바로 보정된 모습이 나온다

@@ -180,6 +180,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   #app{max-width:none}
   #cam,#cam:has(#task:not([hidden])){grid-template:"a c" 44px "a t" auto "a s" 44px "a r" 92px "a b" 1fr/minmax(0,1fr) 320px}
   #cam>header{grid-area:c}#cam>main{grid-area:a}#card{grid-area:s}#task{grid-area:t}#bar{grid-area:b;padding:0}#rows{grid-area:r}
+  #why{max-width:none}#why[open]{display:grid;grid-template:"a b" auto "a d" auto "a p" auto "a c" auto/auto minmax(0,1fr);gap:0 20px}#why>b{grid-area:b}#whyPics{grid-area:a;align-self:start;padding-top:12px}#whyRows{grid-area:d;margin-top:0}#why>p{grid-area:p}#whyClose{grid-area:c}
   #photo{grid-template:"a c" 48px "a n" auto "a t" auto "a f" 1fr/minmax(0,1fr) 300px}
   #photo>header{grid-area:c}#view{grid-area:a}#note{grid-area:n}#tray{grid-area:t}#photo>footer{grid-area:f;align-self:end}
 }
