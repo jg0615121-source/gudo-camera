@@ -14,7 +14,7 @@ import { practice } from './practice.js';
 import { catalog } from './catalog.js';
 import { opt, set, MODES, RATIOS, nativeSteps, lastStep, sharpest, scalesFor, snapStep, learnPhone, drawMenu, drawAsks } from './setup.js';
 import { lean as leanOf } from './scene.js';
-import { EDGE, linesIn } from './land.js';
+import { linesIn } from './land.js';
 import { basisOf, paste, scoreOf, showWhy } from './why.js';
 import { Act, drop, learn, mine, read as bodyOf, suggest } from './act.js';
 import { card as drawPose } from './poses.js';
@@ -255,7 +255,7 @@ function drawCuts() {
     return el('button', { type: 'button', role: 'radio', 'data-i': i, 'aria-checked': String(i === S.cut), onclick: () => { if (S.cut !== i) { tick(); pickCut(i); } }, ariaLabel: i ? q.name : '지금 화면' }, k, i ? null : el('small', { textContent: '지금' })); }), el('button', { type: 'button', className: 'own', ariaLabel: '구도 직접 고르기', onclick: () => row('kinds') }, icon('lines'), el('small', { textContent: '직접' })));
 }
 function offerCuts() { // 뚜렷이 나은 컷이 있으면 그것부터, 없으면 지금 화면 그대로
-  const c = S.seen.plan.cuts, far = S.aimed; if (far && c.list[0]?.aim && !(far.n < 3 && c.list[0].gain > .45 && c.list[0].frame[0] * far.x >= 0 && c.list[0].frame[1] * far.y >= 0)) { c.list.shift(); if (!c.list.some(q => q.v > c.now.v + EDGE)) c.now.say = c.now.calm; } /* 방금 돌린 참이면, 같은 쪽으로 뚜렷이 더 가야 할 때만 이어서 권한다 */ const good = c.list.findIndex(q => !q.turn && q.v > c.now.v + EDGE); let i = good < 0 && c.list[0]?.v > c.now.v + EDGE + .1 ? 1 : good + 1; // 눕혀야 하는 컷은 그것만 뚜렷이 나을 때 먼저 권한다
+  const c = S.seen.plan.cuts, far = S.aimed; if (far && c.list[0]?.aim && !(far.n < 3 && c.list[0].gain > .45 && c.list[0].frame[0] * far.x >= 0 && c.list[0].frame[1] * far.y >= 0)) { c.list.shift(); if (!c.list.some(q => q.v > c.now.v + c.edge)) c.now.say = c.now.calm; } /* 방금 돌린 참이면, 같은 쪽으로 뚜렷이 더 가야 할 때만 이어서 권한다 */ const good = c.list.findIndex(q => !q.turn && q.v > c.now.v + c.edge); let i = good < 0 && c.list[0]?.v > c.now.v + c.edge + .1 ? 1 : good + 1; // 눕혀야 하는 컷은 그것만 뚜렷이 나을 때 먼저 권한다
   if (S.want) { let best = .55; const all = [S.snap, S.snap.width, S.snap.height]; c.list.concat(c.now).forEach((q, n) => { const g = gray(all, q.frame), r = alike0(g, S.want); if (r > best) { best = r; i = n === c.list.length ? 0 : n + 1; } }); S.want = null; } // 방금 눕혔으면 고르던 그 컷으로
   S.cut = i; S.from = cam.zoom; drawCuts(); strip(); tick(); pickCut(i);
 }
@@ -264,7 +264,7 @@ async function pickCut(i) {
   const c = S.seen?.plan?.cuts; if (!c) return; const q = i ? c.list[i - 1] : c.now, [a, b, x, y] = q.frame, all = 1 / S.seen.ar, turn = S.turn; S.cut = i; for (const k of $('cuts').querySelectorAll('[data-i]')) { const on = +k.dataset.i === i; k.setAttribute('aria-checked', String(on)); if (on) k.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
   Object.assign(S.seen.plan, { x: (a + x) / 2, y: (b + y) / 2 * all, w: x - a, h: (y - b) * all, r: [a, b * all, x, y * all], kept: !i, turned: !!q.turn && !!i, now: q }); S.want = q.turn && i ? gray([S.snap, S.snap.width, S.snap.height], q.frame) : null; S.wantW = x - a;
   if (Math.abs(cam.zoom - S.from) > .03) { stage('zoom'); S.goal = S.from; slide(S.from, 320); while (S.glide && turn === S.turn) await sleep(40); if (turn !== S.turn || S.cut !== i) return; if (S.cur?.solid && S.cur.tr.lost) return begin(true); } // 다른 컷에 맞추느라 당겨 두었으면 처음 배율로 돌아가서
-  const g = target(), off = Math.hypot(g.x - .5, g.y - .5 / S.seen.ar) * cam.digital, z = snapStep(cam, clamp(cam.zoom / g.w, cam.limits[0], Math.max(cam.zoom, sharpest(cam)))); S.wide = false; S.moved = true; S.goal = !i || q.turn || Math.abs(z / cam.zoom - 1) < .04 ? 0 : z; if (!i || !q.turn && !S.goal && off < .04) enter(); else stage('aim');
+  const g = target(), off = Math.hypot(g.x - .5, g.y - .5 / S.seen.ar) * cam.digital, z = snapStep(cam, clamp(cam.zoom / g.w, cam.limits[0], Math.max(cam.zoom, sharpest(cam)))); S.wide = false; S.moved = true; S.goal = !i || q.turn || Math.abs(z / cam.zoom - 1) < .04 ? 0 : z; $('goZoom').hidden = !S.goal; if (!i || !q.turn && !S.goal && off < .04) enter(); else stage('aim');
 }
 const cutLay = q => { // 고른 컷에 들어온 뒤: 맞춰야 할 줄과, 벗어났는지 볼 가운데 점
   const [a, b, x, y] = q.frame;

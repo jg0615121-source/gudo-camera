@@ -13,7 +13,7 @@ import { roll } from './roll.js';
 import { saved, passed } from './store.js';
 import { judge } from './lessons.js';
 import { teach } from './teach.js';
-import { EDGE, linesIn } from './land.js';
+import { linesIn } from './land.js';
 import { landed, scoreOf, shifted, showWhy } from './why.js';
 import { opt, learnPhone } from './setup.js';
 import { ask as askPro, inside, wake as wakePro, why } from './pro.js';
@@ -188,7 +188,7 @@ function comment(s) { // 고칠 점 하나, 없으면 촬영 정보
   if (!s.score) { n.textContent = s.rec.merged > 1 ? `${s.rec.merged}장을 합쳤어요.   ${facts}` : facts; return; }
   const pick = P.tab === 'review' && s.crops?.find(q => q.id === s.cropId); n.classList.toggle('cap', !!pick); if (pick) return n.replaceChildren(...(pick.name ? [el('b', { textContent: pick.name })] : []), `${pick.say}.`, ...reasons(s, pick));
   const v = s.score.v, p = s.look.plan, good = PRAISE.filter(([k]) => v[k]?.v >= 78 && !v[k].issue).sort((a, b) => v[b[0]].v - v[a[0]].v)[0], tip = p.cuts?.ahead ?? p.teach?.moves.find(m => m.do !== 'place');
-  const next = s.score.notes[0] ? ['고칠 점', s.score.notes[0]] : p.cuts && s.crops[0]?.v > p.cuts.now.v + EDGE ? [(v.comp?.v ?? 0) >= 78 ? '다르게' : '고칠 점', s.crops[0].rule && s.crops[0].rule === p.cuts.now.id ? '조금 더 당겨 잡으면 또렷해요.' : `${s.crops[0].say}.`] : tip ? ['다음엔', `${tip.say}.`] : []; n.replaceChildren(...[['좋은 점', s.now && (v.comp?.v ?? 0) >= 78 && titled(s.now) ? `${titled(s.now)}로 잘 담았어요.` : good?.[1]], next].filter(q => q[1]).map(([a, b]) => el('span', {}, el('b', { textContent: a }), b)), ...reasons(s));
+  const next = s.score.notes[0] ? ['고칠 점', s.score.notes[0]] : p.cuts && s.crops[0]?.v > p.cuts.now.v + p.cuts.edge ? [(v.comp?.v ?? 0) >= 78 ? '다르게' : '고칠 점', s.crops[0].rule && s.crops[0].rule === p.cuts.now.id ? '조금 더 당겨 잡으면 또렷해요.' : `${s.crops[0].say}.`] : tip ? ['다음엔', `${tip.say}.`] : []; n.replaceChildren(...[['좋은 점', s.now && (v.comp?.v ?? 0) >= 78 && titled(s.now) ? `${titled(s.now)}로 잘 담았어요.` : good?.[1]], next].filter(q => q[1]).map(([a, b]) => el('span', {}, el('b', { textContent: a }), b)), ...reasons(s));
 }
 function reasons(s, pick = null) { // 왜 이렇게 찍으라고 했는지, 왜 이렇게 자르라는지 보는 단추
   return pick?.why || P.tab === 'review' && (felt(s.rec)?.why || s.look.plan.cuts) ? [el('button', { type: 'button', className: 'why', ariaHasPopup: 'dialog', onclick: () => { tick(); explain(s, pick); } }, '근거', icon('next'))] : [];
