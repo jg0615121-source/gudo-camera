@@ -229,7 +229,7 @@ function seat(kind, c, free) { // 물건들을 자리에 앉히는 가장 덜 �
 // s: 지금 화면 속 주인공들 {name, kind, box, face(눈높이 eye, 얼굴 box, 고개 turn)}. plan: AI가 고른 틀의 성격. force: 직접 고른 구도. zoomed: 방금 당긴 배율
 export function compose(s, plan, { force = null, zoomed = 1, place = false, top = false } = {}) { // place: 사람보다 배경을 보여 줄 때. top: 바로 위에서 내려다볼 때
   s = s.slice(0, 3); const n = s.length, m = s[0], lead = zoomed > 1.04 && n ? m.name ? `조금 당겨서 ${group(s)}에 집중하고, ` : '조금 당기고, ' : zoomed < .96 ? '조금 넓혀서 둘레까지 담고, ' : '';
-  if (!n) return scenery(plan, force, lead); const easy = plan.kept && !force && !place; // easy: 잡은 화면이 이미 좋으면 조금 벗어난 것은 그냥 둔다
+  if (!n) return plan.teach && !force ? own(plan.teach) : scenery(plan, force, lead); const easy = plan.kept && !force && !place; // easy: 잡은 화면이 이미 좋으면 조금 벗어난 것은 그냥 둔다
   if (m.kind === 'person' && !m.many && !s.slice(1).some(q => q.kind === 'person') && (!force || /third|center|symmetry/.test(force))) return portrait(m, force, n > 1 && zoomed > 1.04 ? '조금 당겨서 사람에 집중하고, ' : lead, place, easy);
   const c = s.map(q => mid(q.box)), names = called(s), wide = m.box[2] - m.box[0], free = n > 1 && s.every(t => MOVES.has(t.kind) && !FIXED.has(t.name)) && s.every((a, i) => size(a.box) < .3 && s.every((b, j) => { if (i >= j) return true; const w = Math.min(a.box[2], b.box[2]) - Math.max(a.box[0], b.box[0]), h = Math.min(a.box[3], b.box[3]) - Math.max(a.box[1], b.box[1]); return w <= 0 || h <= 0 || w * h < .3 * Math.min(size(a.box), size(b.box)); })); // 그릇에 담긴 음식이나 자동차는 옮기라고 하지 않는다
   const heads = n > 1 && s.every(t => t.kind === 'person'), high = s.map((t, i) => heads ? t.face?.eye ?? t.box[1] + (t.box[3] - t.box[1]) * .1 : c[i][1]), span = l => Math.max(...l) - Math.min(...l);
@@ -250,6 +250,10 @@ export function compose(s, plan, { force = null, zoomed = 1, place = false, top 
   const gap = to.map((b, i) => { const [x, y] = mid(b); return Math.hypot(x - c[i][0], y - c[i][1]); }), far = Math.max(...gap); to = to.map((b, i) => (free ? gap[i] : far) < (easy ? .075 : .045) && k < (easy ? 1.16 : 1.06) ? s[i].box : b); // 옮길 수 없는 것들은 폰만 움직이니 다 같이
   const high1 = to.reduce((a, b) => b[1] < a[1] ? b : a), at = kind === 'triangle' ? { x: clamp(mid(high1)[0], .3, .7), y: clamp(high1[1] + .005, .06, .42) } : {};
   return { kind, at, free, items: s.map((t, i) => ({ name: names[i], kind: t.kind, now: t.box, to: to[i], ok: false })), text: say(kind, s, at, lead, free) };
+}
+export function own(t) { // 풍경 선생(land.js)이나 클로드가 고른 구도: 담을 틀을 화면으로 보고, 선과 표시와 맞출 곳을 그 안의 자리로 옮긴다
+  const [a, b, c, d] = t.aim?.box ?? [0, 0, 1, 1], at = ([x, y]) => [(x - a) / (c - a), (y - b) / (d - b)], dot = ([u, v]) => [u - .02, v - .02, u + .02, v + .02];
+  return { kind: 'own', name: t.name, text: t.why, tip: t.tip ?? null, at: {}, view: true, lines: t.lines.map(l => l.map(at)), spots: t.spots.map(s => ({ label: s.label, box: [...at([s.box[0], s.box[1]]), ...at([s.box[2], s.box[3]])] })), items: (t.marks ?? []).map(q => ({ name: '', mark: q.mark, from: q.at, now: dot(at(q.at)), to: dot(at(q.at)), ok: false })) };
 }
 function scenery(plan, force, lead) { // 풍경: 잡은 화면을 먼저 믿는다. 옮길 까닭이 뚜렷할 때만(kept가 아닐 때) 화면 속 선(지평선, 소실점, 솟은 것)을 구도 선에 맞추게 한다
   const { vanish, line, post, kept } = plan, side = post && (Math.abs(post.x - .5) < .1 ? .5 : post.x < .5 ? T1 : T2), stand = side === .5 ? 'center' : side === T1 ? 'third_l' : 'third_r', there = post && Math.abs(post.x - side) < .06;

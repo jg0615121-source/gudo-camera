@@ -95,5 +95,10 @@ NeurOp · https://github.com/amberwangyili/neurop · Copyright (c) 2022 YILI WAN
 인물 사진 모음 PPR10K(https://github.com/csjliang/PPR10K)에서 보정가 a, b, c가 고친 사진으로 학습된 가중치 셋이다. 사진 모음 자체의 이용 조건은 따로 있다.
 바꾼 점: PyTorch 가중치를 ONNX로 옮기고, 결과를 33칸 색 표로 바꿔 셋을 평균 냈다. 들어온 색과의 차이만 내보내게 했고 16비트로 저장했다.
 
+## MobileNetV3-Large 0.75 — `models/place.onnx`
+https://github.com/d-li14/mobilenetv3.pytorch · Copyright (c) 2019 Duo LI · MIT License (위 GAIC과 같은 문구)
+어떤 풍경인지(바다, 호수, 폭포, 산, 숲, 들판, 길, 거리, 건물, 도시, 밤, 하늘, 노을, 눈, 꽃과 풀, 벽, 방) 가르는 데 쓴다.
+바꾼 점: ImageNet으로 학습된 가중치의 마지막 층을 떼고, 17가지를 가르는 층을 새로 학습해 붙였다. 답은 공개 모델 CLIP(https://github.com/openai/CLIP · MIT License)이 붙인 이름을 썼고, 사진은 COCO와 LNSIM의 것을 학습에만 썼다. 사진은 여기 들어 있지 않다. 16비트로 저장했다. `models/scene2.bin`도 같은 사진으로 학습한 작은 표다.
+
 ## ONNX Runtime Web 1.31.1 — `lib/`
 https://github.com/microsoft/onnxruntime · Copyright (c) Microsoft Corporation · MIT License

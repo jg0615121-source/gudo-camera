@@ -25,24 +25,18 @@ export function learnPhone(info) { if (info?.model && /iPhone/.test(info.model))
 const seg = (k, list, then) => el('div', { className: 'seg', role: 'radiogroup' }, ...list.map(([v, name]) => el('button', { type: 'button', role: 'radio', textContent: name, 'aria-checked': String(opt[k] === v), onclick: e => { set(k, v); for (const b of e.target.parentNode.children) b.setAttribute('aria-checked', String(b === e.target)); then?.(); } })));
 const flip = (k, then) => { const i = el('input', { type: 'checkbox', className: 'sw', checked: opt[k] }); i.setAttribute('role', 'switch'); i.addEventListener('change', () => { set(k, i.checked); then?.(i.checked); }); return i; };
 const row = (name, box, note) => el('label', { className: 'set' }, el('span', { textContent: name }), box, note ? el('small', { textContent: note }) : null);
-export function drawMenu() { // 더 보기
+const group = (name, ...rows) => el('section', { className: 'group' }, name ? el('b', { textContent: name }) : null, ...rows);
+const pick = (list, now, go) => el('div', { className: 'seg', role: 'radiogroup' }, ...list.map(([v, name]) => el('button', { type: 'button', role: 'radio', textContent: name, 'aria-checked': String(v === now), onclick: e => { for (const b of e.target.parentNode.children) b.setAttribute('aria-checked', String(b === e.target)); go(v); } })));
+export function drawMenu({ ratio, setRatio, then, redo }) { // 설정 한 장
   $('menuBody').replaceChildren(
-    row('어두울 때 겹쳐 찍기', flip('night'), '다섯 장을 합쳐 잡티를 줄여요. 찍는 동안 가만히 들고 계세요.'),
-    row('셀카 좌우 반전', flip('mirror')),
-    row('저장할 때 원본도 함께', flip('keep')));
-}
-export function drawTools(then, book) { // 도구
-  $('panelName').textContent = '도구'; $('panelBody').replaceChildren(
-    el('button', { type: 'button', className: 'go', onclick: book }, '구도 도감', icon('next')),
-    row('격자', flip('grid', then)), row('수평과 각도 재기', flip('tilt', v => { if (v) pose.ask(); then?.(); }), asks ? '켜 두면 앱을 열 때마다 아이폰이 한 번씩 물어봐요.' : ''), row('타이머', seg('timer', [[0, '끔'], [3, '3초'], [10, '10초']], then)),
-    row('소리로 안내', flip('voice', v => { if (v && globalThis.speechSynthesis) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance('소리로 안내할게요.'), { lang: 'ko-KR' })); then?.(); })));
+    group('', row('비율', pick(Object.keys(RATIOS).map(k => [k, k]), ratio, setRatio)), row('타이머', seg('timer', [[0, '끔'], [3, '3초'], [10, '10초']], then))),
+    group('구도 안내', row('맞으면 저절로 찍기', flip('auto', then)), row('사람이면 포즈 추천', flip('pose', redo)), row('구도 선', flip('line', then)), row('설명 한 줄', flip('tell', then)), row('소리로 안내', flip('voice', v => { if (v && globalThis.speechSynthesis) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance('소리로 안내할게요.'), { lang: 'ko-KR' })); then(); }))),
+    group('화면', row('격자', flip('grid', then)), row('수평과 각도 재기', flip('tilt', v => { if (v) pose.ask(); then(); }), asks ? '켜 두면 앱을 열 때마다 아이폰이 한 번씩 물어봐요.' : '')),
+    group('사진', row('어두울 때 다섯 장 겹쳐 찍기', flip('night'), '찍는 동안 가만히 들고 계세요.'), row('셀카 좌우 반전', flip('mirror')), row('저장할 때 원본도 함께', flip('keep'))));
 }
 export function drawAsks() { // 아이폰이 켤 때마다 카메라를 물을 때
   const steps = (...l) => el('ol', { className: 'steps' }, ...l.map(t => el('li', { textContent: t }))), p = t => el('p', { textContent: t });
   $('panelName').textContent = '카메라 허용 창 안 뜨게 하기'; $('panelBody').replaceChildren(
     p('아이폰은 홈 화면 앱을 켤 때마다 카메라를 다시 물어요. 설정을 한 번만 바꾸면 안 물어봐요.'), steps('설정 앱을 열고 맨 아래 앱 → Safari로 들어가요.', '아래로 내려 카메라를 누르고 허용을 골라요.'),
     p('이러면 다른 사이트도 묻지 않고 카메라를 켤 수 있어요. 이 사이트만 허용하려면 이렇게 하세요.'), steps('사파리로 구도 카메라를 열고 주소창 메뉴에서 웹사이트 설정으로 들어가요.', '카메라를 허용으로 바꿔요.', "홈 화면 아이콘을 지우고, '웹 앱으로 열기'를 끈 채 다시 추가해요."));
-}
-export function drawOptions(then) { // 가이드 옵션
-  $('panelName').textContent = '가이드 옵션'; $('panelBody').replaceChildren(row('구도 선', flip('line', then)), row('물건 자리', flip('box', then)), row('한마디 설명', flip('tell', then)), row('포즈 추천', flip('pose', () => then?.(true)), '사람을 찍을 때 따라 할 포즈를 보여 줘요.'));
 }

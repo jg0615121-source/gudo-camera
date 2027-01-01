@@ -5,7 +5,7 @@ const wait = new Map();
 let worker = null, seq = 0;
 
 export const ai = {
-  state: 'off', part: 0, change: () => {}, // off 꺼짐, load 받는 중, ready 준비됨, dead 못 씀
+  state: 'off', part: 0, seen: null, change: () => {}, // off 꺼짐, load 받는 중, ready 준비됨, dead 못 씀
   wake() {
     if (worker) return;
     ai.state = 'load'; ai.part = 0;
@@ -24,7 +24,7 @@ export const ai = {
   // paint(펜, 가로, 세로): 볼 화면을 그려준다. full이면 추천 구도까지, 아니면 무엇이 있는지만
   look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false, scales = null } = {}) { // scales: 당겨도 화질이 떨어지지 않는 틀 크기
     const dw = Math.round(ar >= 1 ? 416 : 416 * ar), dh = Math.round(ar >= 1 ? 416 / ar : 416), snap = v => Math.round(v / 32) * 32;
-    paint(halfPen, dw * 2, dh * 2);
+    paint(halfPen, dw * 2, dh * 2); ai.seen = [half, dw * 2, dh * 2]; // 방금 AI에게 보여 준 그림. 추천 컷의 작은 사진을 여기서 오려 낸다
     detPen.fillStyle = 'rgb(114,114,114)'; detPen.fillRect(0, 0, 416, 416); detPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, dw, dh);
     const q = { det: detPen.getImageData(0, 0, 416, 416).data, ar, live, mode, pick, was, body, scales };
     if (full) {
