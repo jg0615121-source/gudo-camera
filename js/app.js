@@ -74,7 +74,9 @@ function sample() { // 움직임과 빛을 잴 작은 화면
 const [plain, plainPen] = sheet(216, 288, true);
 function readLean() { // 화면 속 세로선과 수평선으로 폰이 기운 각도를 잰다. 세 번 이어서 읽힐 때만 믿는다
   const mid = mids[counted < 20 ? 0 : way][0], w = Math.round(tw * 1.5), h = Math.round(th * 1.5); if (mid.width < 2) return; if (plain.width !== w || plain.height !== h) { plain.width = w; plain.height = h; } plainPen.drawImage(mid, 0, 0, w, h);
-  S.leans = [...S.leans ?? [], leanOf(plainPen.getImageData(0, 0, w, h).data, w, h)?.deg ?? null].slice(-3); S.lean = S.leans.length === 3 && S.leans.every(v => v != null) ? S.leans.slice().sort((a, b) => a - b)[1] : null;
+  const seen = S.seen?.plan?.cuts?.read, r = leanOf(plainPen.getImageData(0, 0, w, h).data, w, h, seen?.sea); let deg = r?.deg ?? null;
+  if (r?.by === 'v' && seen?.sea) { if (S.leanFor !== S.seen) { const T = S.cur?.solid && !S.cur.tr.lost ? S.cur.tr.T : [1, 0], off = deg + seen.tilt + Math.atan2(T[1], T[0]) * 180 / Math.PI; S.leanFor = S.seen; S.leanFix = Math.abs(off) > 1 ? off : 0; } deg -= S.leanFix; } // 바다에 선 말뚝이나 나무가 기울어 있으면, 수평선과 견줘 그만큼 뺀다
+  S.leans = [...S.leans ?? [], deg].slice(-3); S.lean = S.leans.length === 3 && S.leans.every(v => v != null) ? S.leans.slice().sort((a, b) => a - b)[1] : null;
 }
 const still = () => pose.on ? pose.shake < 12 && S.move < 14 : S.move < 4.5 || S.slip < 1; // 화면이 끊기거나 잡티가 있어도 폰이 안 움직이면 가만히 있는 것
 
@@ -188,7 +190,7 @@ function stage(s) {
 }
 function begin(again = false, keep = false) { // again: 같은 장면을 다시 본다(당겨 둔 배율은 그대로). 고른 포즈는 사람을 놓치고 20초까지 기억한다. keep: 방금 누른 주인공을 그대로
   if (Math.abs(S.sway) > .75) { S.carry = S.sway < 0 ? 90 : -90; S.carryAt = performance.now(); } S.sway = 0; // 추적이 끊기기 전까지 돈 쪽을 기억한다
-  ai.wake(); S.turn++; S.asking = false; S.seen = S.cur = S.next = S.main = null; if (!again) { S.want = null; S.intent = 'who'; S.evDone = false; if (S.ev) setEv(0); undock(); } S.wish = S.wishWas = 0; S.leans = []; S.lean = null; if (!again && !(performance.now() - S.actAt < 20000)) S.actId = null; if (!keep && !again) S.pick = null; S.mark = S.far = null; S.goneAt = S.closeAt = S.men = 0; if (!again) { S.guests = 0; S.aimed = S.before = null; } S.asked = S.moved = S.redo = S.auto = false; S.told.clear(); focus.again(); card();
+  ai.wake(); S.turn++; S.asking = false; S.seen = S.cur = S.next = S.main = null; if (!again) { S.want = null; S.intent = 'who'; S.evDone = false; if (S.ev) setEv(0); undock(); } S.wish = S.wishWas = 0; S.leans = []; S.lean = null; S.leaning = S.level = false; if (!again && !(performance.now() - S.actAt < 20000)) S.actId = null; if (!keep && !again) S.pick = null; S.mark = S.far = null; S.goneAt = S.closeAt = S.men = 0; if (!again) { S.guests = 0; S.aimed = S.before = null; } S.asked = S.moved = S.redo = S.auto = false; S.told.clear(); focus.again(); card();
   if (ai.state === 'dead') { stage('off'); return say(navigator.onLine ? '이 폰에서는 가이드를 쓸 수 없어요' : '인터넷에 연결하고 다시 열어 주세요'); }
   if (ai.state !== 'ready') return stage('load');
   if (!again && Math.abs(cam.zoom - S.base) > .03) slide(S.base); // 가이드가 당겨 둔 배율은 내가 고른 배율로 되돌리고 새로 본다. 안 그러면 볼 때마다 더 당겨서 10배까지 간다
@@ -255,7 +257,7 @@ function drawCuts() {
     return el('button', { type: 'button', role: 'radio', 'data-i': i, 'aria-checked': String(i === S.cut), onclick: () => { if (S.cut !== i) { tick(); pickCut(i); } }, ariaLabel: i ? q.name : '지금 화면' }, k, i ? null : el('small', { textContent: '지금' })); }), el('button', { type: 'button', className: 'own', ariaLabel: '구도 직접 고르기', onclick: () => row('kinds') }, icon('lines'), el('small', { textContent: '직접' })));
 }
 function offerCuts() { // 뚜렷이 나은 컷이 있으면 그것부터, 없으면 지금 화면 그대로
-  const c = S.seen.plan.cuts, far = S.aimed; if (far && c.list[0]?.aim && !(far.n < 3 && c.list[0].gain > .45 && c.list[0].frame[0] * far.x >= 0 && c.list[0].frame[1] * far.y >= 0)) { c.list.shift(); if (!c.list.some(q => q.v > c.now.v + c.edge)) c.now.say = c.now.calm; } /* 방금 돌린 참이면, 같은 쪽으로 뚜렷이 더 가야 할 때만 이어서 권한다 */ const good = c.list.findIndex(q => !q.turn && q.v > c.now.v + c.edge); let i = good < 0 && c.list[0]?.v > c.now.v + c.edge + .1 ? 1 : good + 1; // 눕혀야 하는 컷은 그것만 뚜렷이 나을 때 먼저 권한다
+  const c = S.seen.plan.cuts, far = S.aimed; if (far && c.list[0]?.aim && !(far.n < 3 && c.list[0].gain > .3 && c.list[0].frame[0] * far.x >= 0 && c.list[0].frame[1] * far.y >= 0)) { c.list.shift(); if (!c.list.some(q => q.v > c.now.v + c.edge)) c.now.say = c.now.calm; } /* 방금 돌린 참이면, 같은 쪽으로 뚜렷이 더 가야 할 때만 이어서 권한다 */ const good = c.list.findIndex(q => !q.turn && q.v > c.now.v + c.edge); let i = good < 0 && c.list[0]?.v > c.now.v + c.edge + .1 ? 1 : good + 1; // 눕혀야 하는 컷은 그것만 뚜렷이 나을 때 먼저 권한다
   if (S.want) { let best = .55; const all = [S.snap, S.snap.width, S.snap.height]; c.list.concat(c.now).forEach((q, n) => { const g = gray(all, q.frame), r = alike0(g, S.want); if (r > best) { best = r; i = n === c.list.length ? 0 : n + 1; } }); S.want = null; } // 방금 눕혔으면 고르던 그 컷으로
   S.cut = i; S.from = cam.zoom; drawCuts(); strip(); tick(); pickCut(i);
 }
@@ -264,7 +266,7 @@ async function pickCut(i) {
   const c = S.seen?.plan?.cuts; if (!c) return; const q = i ? c.list[i - 1] : c.now, [a, b, x, y] = q.frame, all = 1 / S.seen.ar, turn = S.turn; S.cut = i; for (const k of $('cuts').querySelectorAll('[data-i]')) { const on = +k.dataset.i === i; k.setAttribute('aria-checked', String(on)); if (on) k.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); }
   Object.assign(S.seen.plan, { x: (a + x) / 2, y: (b + y) / 2 * all, w: x - a, h: (y - b) * all, r: [a, b * all, x, y * all], kept: !i, turned: !!q.turn && !!i, now: q }); S.want = q.turn && i ? gray([S.snap, S.snap.width, S.snap.height], q.frame) : null; S.wantW = x - a;
   if (Math.abs(cam.zoom - S.from) > .03) { stage('zoom'); S.goal = S.from; slide(S.from, 320); while (S.glide && turn === S.turn) await sleep(40); if (turn !== S.turn || S.cut !== i) return; if (S.cur?.solid && S.cur.tr.lost) return begin(true); } // 다른 컷에 맞추느라 당겨 두었으면 처음 배율로 돌아가서
-  const g = target(), off = Math.hypot(g.x - .5, g.y - .5 / S.seen.ar) * cam.digital, z = snapStep(cam, clamp(cam.zoom / g.w, cam.limits[0], Math.max(cam.zoom, sharpest(cam)))); S.wide = false; S.moved = true; S.goal = !i || q.turn || Math.abs(z / cam.zoom - 1) < .04 ? 0 : z; $('goZoom').hidden = !S.goal; if (!i || !q.turn && !S.goal && off < .04) enter(); else stage('aim');
+  const g = target(), off = Math.hypot(g.x - .5, g.y - .5 / S.seen.ar) * cam.digital, z = snapStep(cam, clamp(cam.zoom / g.w, cam.limits[0], Math.max(cam.zoom, sharpest(cam)))); S.wide = false; S.moved = true; S.goal = !i || q.turn || q.aim || Math.abs(z / cam.zoom - 1) < .04 ? 0 : z; $('goZoom').hidden = !S.goal; if (!i || !q.turn && !S.goal && off < .04) enter(); else stage('aim');
 }
 const cutLay = q => { // 고른 컷에 들어온 뒤: 맞춰야 할 줄과, 벗어났는지 볼 가운데 점
   const [a, b, x, y] = q.frame;
@@ -431,7 +433,7 @@ function think(t) {
         const ok = l.act && l.items.length > 1 ? C.together(l.items) : C.seated(q); if (ok !== q.ok) { q.ok = ok; if (ok) { S.nudgedAt = t; tick(); } } }
       const bad = l.items.filter(q => !q.ok), gap = bad.reduce((a, q) => { if (q.goal) return a + Math.hypot(q.goal.x - q.head.x, q.goal.y - q.head.y) + Math.abs(Math.log(q.goal.u / q.head.u)) * .3; const [x, y] = middle(q.now), [u, v] = middle(q.to); return a + Math.hypot(u - x, v - y); }, 0); if (gap < S.gapWas - .03) { S.gapWas = gap; S.nudgedAt = t; }
       if (bad.length && t - S.nudgedAt > (l.view ? 4500 : 9000)) { for (const q of l.items) { q.to = q.now; if (q.goal) q.goal = { ...q.head }; } if (!l.act && !l.lines) l.text = '이대로도 좋아요. 수평만 맞춰 주세요.'; } // 더 옮기지 않으면 지금 자리를 받아들인다
-      const roll2 = Math.abs(slant(l) ?? 0), tilted = S.leaning = !things(l).length && roll2 > (pose.on ? 2.5 : S.leaning ? 1 : 1.7) && roll2 < 20, hit = !bad.length && !tilted; if (hit !== S.matched) { S.matched = hit; S.hitAt = t; }
+      const roll2 = Math.abs(slant(l) ?? 0); if (!S.leaning || pose.on) S.sinceTilt = [t, roll2]; else if (t - S.sinceTilt[0] > 6000 && roll2 > S.sinceTilt[1] - .8) S.level = true; /* 한참 맞춰도 그대로면 장면 속의 선이 기운 것이다 */ const tilted = S.leaning = !S.level && !things(l).length && roll2 > (pose.on ? 2.5 : S.leaning ? 1 : 1.7) && roll2 < 20, hit = !bad.length && !tilted; if (hit !== S.matched) { S.matched = hit; S.hitAt = t; }
       if (l.act && !S.glide && t - S.reachAt > 1800 && l.items.every(q => t - q.at < 500) && Math.abs(Math.log(l.items[0].goal.u / l.items[0].head.u)) > .24) reach(); // 사람이 다가오거나 멀어지면 배율을 다시 맞춘다
       const posed = !l.act || S.posedAt && t - S.posedAt > 250 || hit && t - S.hitAt > 9000; // 포즈를 끝까지 못 맞춰도 9초 뒤에는 찍게 한다
       const close = S.tight = l.act && !cam.front && (S.far ?? 9) < (S.tight ? 1.3 : 1.1) && t - (S.closeAt ||= t) < 6000; // 코앞에서 찍으면 얼굴이 늘어난다. 한 장면에서 한 번만 말한다

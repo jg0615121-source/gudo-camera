@@ -47,7 +47,7 @@ export function pool(d, w, h, y) { // 물에 비친 모습: 선 위아래가 거
   const G = 16, at = Math.round(y * h), N = Math.min(at, h - at, Math.round(h * .32)); if (N < h * .14) return 0; const R = 12, cell = k => { const o = new Float32Array(G * R), n = new Float32Array(G * R); for (let v = 2; v < N; v++) for (let u = 0; u < w; u++) { const q = (v * R / N | 0) * G + (u * G / w | 0); o[q] += luma(d, ((at + k * v) * w + u) * 4) || 0; n[q]++; } for (let v = 0; v < R; v++) { let m = 0; for (let u = 0; u < G; u++) m += o[v * G + u] /= n[v * G + u] || 1; m /= G; for (let u = 0; u < G; u++) o[v * G + u] -= m; } return o; };
   const a = cell(-1), b = cell(1); let ab = 0, aa = 0, bb = 0; for (let i = 0; i < G * R; i++) { ab += a[i] * b[i]; aa += a[i] * a[i]; bb += b[i] * b[i]; } return aa / G / R < 60 || bb / G / R < 40 ? 0 : ab / Math.sqrt(aa * bb);
 }
-export function lean(d, w, h) { // 화면만 보고 폰이 기운 각도를 잰다. { deg: 오른쪽으로 기울면 +, by: 'v' 건물·기둥의 세로선, 'h' 수평선, sure }. 뚜렷하지 않으면 null
+export function lean(d, w, h, sea) { // 화면만 보고 폰이 기운 각도를 잰다. sea: 바다나 호수의 수평선이 보이는 곳이면 그것부터 믿는다(말뚝이나 나무는 스스로 기울어 있다). { deg: 오른쪽으로 기울면 +, by: 'v' 건물·기둥의 세로선, 'h' 수평선, sure }. 뚜렷하지 않으면 null
   const L = new Float32Array(w * h), T = (x, y) => L[y * w + x]; for (let i = 0; i < w * h; i++) L[i] = luma(d, i * 4);
   const chains = up => { // 곧은 선 찾기. up이면 세로선: 줄마다 밝기가 가장 급히 바뀌는 자리를 찾아 다음 줄로 잇는다
     const A = up ? h : w, B = up ? w : h, at = (a, b) => up ? T(b, a) : T(a, b), out = []; let open = [];
@@ -70,8 +70,9 @@ export function lean(d, w, h) { // 화면만 보고 폰이 기운 각도를 잰�
     const du = b.u - a.u, m = a === b ? 0 : Math.abs(du) > .22 ? (b.g - a.g) / du : null; if (m == null || Math.abs(m) > 34) continue; const r = a.g - m * a.u; if (Math.abs(r) > 12) continue;
     let s = 0; for (const q of V) if (Math.abs(q.g - r - m * q.u) < .8) s += q.k; s -= Math.abs(m) * .004; if (!best || s > best.s) best = { s, r, m };
   }
-  if (best) { const on = V.filter(q => Math.abs(q.g - best.r - best.m * q.u) < .8), all = V.reduce((a, q) => a + q.k, 0), sum = on.reduce((a, q) => a + q.k, 0), deg = on.reduce((a, q) => a + (q.g - best.m * q.u) * q.k, 0) / sum; if (on.length > 2 && sum > .75 && sum > .52 * all) return { deg, by: 'v', sure: sum }; }
-  const H = lines(chains(false), Math.round(w * .1)).filter(q => Math.abs(q.t) < .22).sort((a, b) => b.n - a.n).slice(0, 60); let top = null; // 수평선은 화면을 거의 다 가로지르는 한 줄이다
-  for (const a of H) { const on = H.filter(q => Math.abs(q.t - a.t) < .03 && Math.abs(q.c + q.t * q.mid - a.c - a.t * q.mid) < 1.6), sum = on.reduce((s, q) => s + q.n, 0) / w; if (!top || sum > top.s) top = { s: sum, t: on.reduce((s, q) => s + q.t * q.n, 0) / on.reduce((s, q) => s + q.n, 0), y: a.c + a.t * w / 2 }; }
-  return top && top.s > .68 && Math.abs(top.t) < .09 && top.y > h * .1 && top.y < h * .9 && sky(d, w, h, top.y / h) ? { deg: -Math.atan(top.t) * D, by: 'h', sure: top.s } : null;
+  const level = () => { const H = lines(chains(false), Math.round(w * .1)).filter(q => Math.abs(q.t) < .22).sort((a, b) => b.n - a.n).slice(0, 60); let top = null; // 수평선은 화면을 거의 다 가로지르는 한 줄이다
+    for (const a of H) { const on = H.filter(q => Math.abs(q.t - a.t) < .03 && Math.abs(q.c + q.t * q.mid - a.c - a.t * q.mid) < 1.6), sum = on.reduce((s, q) => s + q.n, 0) / w; if (!top || sum > top.s) top = { s: sum, t: on.reduce((s, q) => s + q.t * q.n, 0) / on.reduce((s, q) => s + q.n, 0), y: a.c + a.t * w / 2 }; }
+    return top && top.s > (sea ? .5 : .68) && Math.abs(top.t) < .09 && top.y > h * .1 && top.y < h * .9 && sky(d, w, h, top.y / h) ? { deg: -Math.atan(top.t) * D, by: 'h', sure: top.s } : null; };
+  const first = sea && level(); if (first) return first; if (best) { const on = V.filter(q => Math.abs(q.g - best.r - best.m * q.u) < .8), all = V.reduce((a, q) => a + q.k, 0), sum = on.reduce((a, q) => a + q.k, 0), deg = on.reduce((a, q) => a + (q.g - best.m * q.u) * q.k, 0) / sum; if (on.length > 2 && sum > .75 && sum > .52 * all) return { deg, by: 'v', sure: sum }; }
+  return level();
 }

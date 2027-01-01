@@ -18,17 +18,18 @@ export class Live {
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     this.src = gl.createTexture(); this.lut = gl.createTexture(); this.fresh = true;
   }
+  renew() { const c = this.canvas.cloneNode(); this.canvas.replaceWith(c); this.canvas = c; this.gl = null; } // 그리기 칸을 통째로 새로 만든다. 아이폰은 사진을 만지고 돌아오면 그리기 권한을 거둬 가는데, 쓰던 칸으로는 다시 얻지 못한다
   draw(video, v, w, h) { // v: 영상에서 보이는 자리(픽셀)
-    if (!this.on) return;
+    if (!this.on || performance.now() < (this.rest ?? 0)) return;
     try {
-      if (!this.gl || this.gl.isContextLost()) this.start(); const gl = this.gl;
+      if (this.gl?.isContextLost()) this.renew(); if (!this.gl) this.start(); const gl = this.gl;
       if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; } gl.viewport(0, 0, w, h);
       if (this.fresh) { const d = bake(this.look, {}, false, 17); this.fresh = false; gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_3D, this.lut); gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGBA16F, 17, 17, 17, 0, gl.RGBA, gl.FLOAT, d); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_3D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, k, gl.CLAMP_TO_EDGE); }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.src); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
       for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
       const W = video.videoWidth, H = video.videoHeight; gl.uniform1i(this.u('src'), 0); gl.uniform1i(this.u('lut'), 1); gl.uniform4f(this.u('part'), v.x / W, v.y / H, v.w / W, v.h / H); gl.uniform1f(this.u('cube'), 17); gl.uniform1f(this.u('grain'), (LOOKS[this.look].grain ?? 0) * 1.6); gl.uniform1f(this.u('seed'), Math.random() * 40);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      const e = gl.getError(); if (e && ++this.bad > 5) throw new Error('gl ' + e); if (!e) { this.bad = 0; this.canvas.hidden = false; } // 카메라가 막 켜진 순간의 한두 번은 넘긴다
-    } catch (e) { console.warn('색감 미리보기', e); this.dead = true; this.canvas.hidden = true; } // 안 되는 폰이면 미리보기만 빼고 저장할 때는 그대로 입힌다
+      const e = gl.getError(); if (e && ++this.bad > 5) throw new Error('gl ' + e); if (!e) { this.bad = this.fell = 0; this.canvas.hidden = false; } // 카메라가 막 켜진 순간의 한두 번은 넘긴다
+    } catch (e) { this.canvas.hidden = true; this.bad = 0; this.fell = (this.fell ?? 0) + 1; if (this.fell > 3) { console.warn('색감 미리보기', e); this.dead = true; } else { this.renew(); this.rest = performance.now() + 400 * this.fell; } } // 세 번 새로 해도 안 되는 폰이면 미리보기만 빼고 저장할 때는 그대로 입힌다
   }
 }
