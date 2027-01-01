@@ -5,9 +5,12 @@ const jo = (s, a, b) => s + ((s.charCodeAt(s.length - 1) - 44032) % 28 > 0 ? a :
 
 const glue = t => t.replace(/%(?=[가-힣])/g, '%\u2060'); // '65%로'가 숫자와 글자 사이에서 줄이 바뀌지 않게
 // pane: { pic, size: [가로, 세로], crop: 보여 줄 자리, frame: 추천 틀, lines: 맞출 줄, mark: 잰 것, tags: 무엇이 얼마나 있는지, name, rank }. 자리는 모두 그림에 대한 비율
+export function paste(p, pic, [a, b, c, d], [x, y, w, h]) { // 그림에서 그 자리를 그린다. 그림 밖은 비워 둔다
+  const [u0, v0, u1, v1] = [Math.max(0, a), Math.max(0, b), Math.min(1, c), Math.min(1, d)], X = u => x + (u - a) / (c - a) * w, Y = v => y + (v - b) / (d - b) * h; if (u1 > u0 && v1 > v0) p.drawImage(pic, u0 * pic.width, v0 * pic.height, (u1 - u0) * pic.width, (v1 - v0) * pic.height, X(u0), Y(v0), X(u1) - X(u0), Y(v1) - Y(v0));
+}
 function draw({ pic, size: [w, h], crop = [0, 0, 1, 1], frame, lines = [], mark, tags, name, rank }, high) { // rank가 없으면 등수를 적지 않는다
   const [a, b, c, d] = crop, cw = (c - a) * w, ch = (d - b) * h, W = high * cw / ch, k = Math.min(3, devicePixelRatio || 1), v = el('canvas', { width: Math.round(W * k), height: Math.round(high * k) }), p = v.getContext('2d'), X = x => (x - a) / (c - a) * W, Y = y => (y - b) / (d - b) * high;
-  v.style.width = W + 'px'; p.scale(k, k); p.imageSmoothingQuality = 'high'; p.drawImage(pic, a * w, b * h, cw, ch, 0, 0, W, high); p.lineJoin = p.lineCap = 'round';
+  v.style.width = W + 'px'; p.scale(k, k); p.imageSmoothingQuality = 'high'; if (a < 0 || b < 0 || c > 1 || d > 1) { p.fillStyle = '#3a3a3c'; p.fillRect(0, 0, W, high); } p.drawImage(pic, Math.max(0, a) * w, Math.max(0, b) * h, (Math.min(1, c) - Math.max(0, a)) * w, (Math.min(1, d) - Math.max(0, b)) * h, X(Math.max(0, a)), Y(Math.max(0, b)), X(Math.min(1, c)) - X(Math.max(0, a)), Y(Math.min(1, d)) - Y(Math.max(0, b))); p.lineJoin = p.lineCap = 'round';
   const line = (pts, color, wide) => { p.beginPath(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.strokeStyle = 'rgba(0,0,0,.4)'; p.lineWidth = wide + 1.6; p.stroke(); p.strokeStyle = color; p.lineWidth = wide; p.stroke(); };
   if (frame) { const [x0, y0, x1, y1] = [X(frame[0]), Y(frame[1]), X(frame[2]), Y(frame[3])]; p.fillStyle = 'rgba(0,0,0,.5)'; p.beginPath(); p.rect(0, 0, W, high); p.rect(x0, y0, x1 - x0, y1 - y0); p.fill('evenodd'); p.strokeStyle = '#fff'; p.lineWidth = 1.5; p.strokeRect(x0 + .75, y0 + .75, x1 - x0 - 1.5, y1 - y0 - 1.5); }
   for (const l of lines) line(l.map(([x, y]) => [x * W, y * high]), 'rgba(255,255,255,.9)', 1);
@@ -39,7 +42,11 @@ export function scoreOf({ self, now, rank, of }) { // 몇 등인지 한 줄로
   return rank < now.rank ? `${head} 지금은 ${now.rank}등, 이\u00a0컷은 ${rank}등이에요.` : `${head} 지금이 ${now.rank}등으로 더 높고 이\u00a0컷은 ${rank}등이에요. 다르게 찍어 보고 싶을 때 쓰세요.`;
 }
 export function landed({ to }, read) { // 찍은 사진에서 그것이 실제로 어디에 왔는지. { text, mark }
-  if (!to || !read) return null; const way = to.y != null ? 'y' : 'x', from = way === 'y' ? '위에서' : '왼쪽에서', same = q => q && { ...q }, got = { 물가: same(read.fold), '선이 모이는 곳': same(read.van), '트인 곳': same(read.gap) }[to.who] ?? (way === 'y' ? read.h != null && { y: read.h } : read.points.filter(p => p.who === to.who).sort((a, b) => Math.abs(a.x - to.x) - Math.abs(b.x - to.x))[0]), v = got?.[way], want = to[way]; if (v == null || want == null) return null;
-  const d = v - want, who = way === 'y' && read.rim && to.who !== '물가' ? read.rim : to.who, head = `${jo(who, '이', '가')} ${from} ${pct(v)}% 지점에 찍혔어요.`; return { mark: { [way]: v }, text: Math.abs(d) < .055 ? `${head} 추천한 ${pct(want)}%와 맞아요.` : `${head} 추천은 ${pct(want)}%였어요. 폰을 ${way === 'y' ? d > 0 ? '더 숙이면' : '더 들면' : d > 0 ? '오른쪽으로 더 돌리면' : '왼쪽으로 더 돌리면'} 맞아요.` };
+  if (!to || !read) return null; const way = to.y != null ? 'y' : 'x', from = way === 'y' ? '위에서' : '왼쪽에서', same = q => q && { ...q }, edge = way === 'y' && /선$|스카이라인|하늘 끝/.test(to.who), got = { 물가: same(read.fold), '선이 모이는 곳': same(read.van), '트인 곳': same(read.gap) }[to.who] ?? (edge ? read.h != null && { y: read.h } : read.points.filter(p => p.who === to.who).sort((a, b) => Math.abs(a[way] - to[way]) - Math.abs(b[way] - to[way]))[0]), v = got?.[way], want = to[way]; if (v == null || want == null) return null;
+  const d = v - want, who = edge && read.rim ? read.rim : to.who, head = `${jo(who, '이', '가')} ${from} ${pct(v)}% 지점에 찍혔어요.`; return { mark: { [way]: v }, text: Math.abs(d) < .055 ? `${head} 추천한 ${pct(want)}%와 맞아요.` : `${head} 추천은 ${pct(want)}%였어요. 폰을 ${way === 'y' ? d > 0 ? '더 숙이면' : '더 들면' : d > 0 ? '오른쪽으로 더 돌리면' : '왼쪽으로 더 돌리면'} 맞아요.` };
+}
+export function shifted(was = [], now = []) { // 시키는 대로 돌려서 찍었더니 무엇이 얼마나 늘고 줄었는지. was, now: 그림에 적은 몫들 [{ t: 이름, v }]
+  const at = (l, t) => l.find(q => q.t === t)?.v, l = [...new Set([...was, ...now].map(q => q.t))].map(t => ({ t, a: at(was, t), b: at(now, t) })).map(q => ({ ...q, d: (q.b ?? .04) - (q.a ?? .04) })).filter(q => q.t && Math.abs(q.d) > .045).sort((p, q) => Math.abs(q.d) - Math.abs(p.d)).slice(0, 2); if (!l.length) return '찍기 전과 거의 같아요.';
+  return l.map(({ t, a, b, d }) => `${jo(t, '이', '가')}${a == null ? '' : ` ${pct(a)}%에서`}${b == null ? '' : ` ${pct(b)}%로`} ${d > 0 ? '늘었어요' : '줄었어요'}.`).join(' ');
 }
 $('whyClose').addEventListener('click', () => $('why').close()); $('why').addEventListener('click', e => e.target === $('why') && e.clientY < $('why').getBoundingClientRect().top && $('why').close()); // 바깥을 눌러도 닫힌다

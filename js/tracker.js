@@ -179,7 +179,18 @@ export function makeTracker(w, h) {
     B[0] * A[0] - B[1] * A[1], B[1] * A[0] + B[0] * A[1],
     B[0] * A[2] - B[1] * A[3] + B[2], B[1] * A[2] + B[0] * A[3] + B[3]];
 
-  let first = null, key = null, K = [1, 0, 0, 0], T = null, prev = null, miss = 0, spin = null, skip = [], at0 = 1, plain = false, hold = false;
+  // 밋밋한 하늘처럼 따라갈 모서리가 모자란 풍경: 작은 화면 전체를 조금씩 밀어 보며 처음 화면과 가장 닮은 자리를 찾는다
+  const grown = (g, k) => { if (Math.abs(k - 1) < .005) return g; const [gw, gh] = size(TOP), o = new Float32Array(gw * gh), cx = (gw - 1) / 2, cy = (gh - 1) / 2; for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) o[y * gw + x] = at(g, gw, gh, (x - cx) / k + cx, (y - cy) / k + cy); return o; };
+  const unlike = (a, b, dx, dy) => { const [gw, gh] = size(TOP); let n = 0, sa = 0, sb = 0, aa = 0, bb = 0, ab = 0; for (let y = Math.max(0, -dy); y < Math.min(gh, gh - dy); y++) for (let x = Math.max(0, -dx); x < Math.min(gw, gw - dx); x++) { const p = a[y * gw + x], q = b[(y + dy) * gw + x + dx]; n++; sa += p; sb += q; aa += p * p; bb += q * q; ab += p * q; } return n < gw * gh * .2 ? 1 : 1 - (ab - sa * sb / n) / Math.sqrt((aa - sa * sa / n) * (bb - sb * sb / n) + n * 4); };
+  const slip = (b, scale) => {
+    const f = flat, k = scale || f.k; if (Math.abs(k / f.k - 1) > .01) { f.x *= k / f.k; f.y *= k / f.k; f.k = k; f.a = grown(first.pyr[TOP], k); }
+    const memo = new Map(), cost = (x, y) => { const i = x * 1e3 + y; if (!memo.has(i)) memo.set(i, unlike(f.a, b, x, y)); return memo.get(i); }, X = Math.round(f.x), Y = Math.round(f.y), r = f.reach; let low = 1 / 0, u = X, v = Y;
+    for (let y = Y - r; y <= Y + r; y++) for (let x = X - r; x <= X + r; x++) { const c = cost(x, y) + 2e-4 * Math.hypot(x - f.x, y - f.y); if (c < low) { low = c; u = x; v = y; } }
+    const part = (l, m, r) => { const d = l + r - 2 * m; return d > 1e-9 ? Math.max(-.5, Math.min(.5, (l - r) / 2 / d)) : 0; }; if (low > .5) { miss++; f.reach = 4; return false; }
+    miss = 0; f.reach = 2; f.x = u + part(cost(u - 1, v), cost(u, v), cost(u + 1, v)); f.y = v + part(cost(u, v - 1), cost(u, v), cost(u, v + 1)); T = [k, 0, (1 - k) * (w - 1) / 2 + f.x * (1 << TOP), (1 - k) * (h - 1) / 2 + f.y * (1 << TOP)]; return true;
+  };
+
+  let flat = null, first = null, key = null, K = [1, 0, 0, 0], T = null, prev = null, miss = 0, spin = null, skip = [], at0 = 1, plain = false, hold = false;
   const kept = (pts, M) => { if (!skip.length) return pts; const d = M[0] ** 2 + M[1] ** 2; return pts.filter(q => { const x = q.x - M[2], y = q.y - M[3], X = (M[0] * x + M[1] * y) / d, Y = (M[0] * y - M[1] * x) / d; return !skip.some(b => X > b[0] && X < b[2] && Y > b[1] && Y < b[3]); }); };
   const zoomed = scale => { const k = scale / at0; if (scale && Math.abs(k - 1) > .002) { at0 = scale; T = after([k, 0, (1 - k) * (w - 1) / 2, (1 - k) * (h - 1) / 2], T); } }; // 못 찾는 동안에도 배율이 바뀐 만큼은 가운데를 기준으로 따라간다
   return {
@@ -189,7 +200,7 @@ export function makeTracker(w, h) {
       return key.pts.length >= 12;
     },
     step(g, scale) { // scale: 렌즈 배율로 짐작한 처음 장면 대비 크기 (모르면 비운다)
-      const cur = pyramid(g), top = cur[TOP]; if (hold) { zoomed(scale); prev = top; miss = 0; return true; }
+      const cur = pyramid(g), top = cur[TOP]; if (flat) return slip(top, scale); if (hold) { zoomed(scale); prev = top; miss = 0; return true; }
       const [dx, dy] = nudge(prev, top); prev = top;
       let r = align(key, cur, [T[0], T[1], T[2] + dx, T[3] + dy]);
       if (!r && (dx || dy)) r = align(key, cur, T);
@@ -225,6 +236,7 @@ export function makeTracker(w, h) {
       }
       return { T: r.T, good: r.good, seen: r.seen, flow: { w: gw, h: gh, d } };
     },
+    whole() { flat = { a: first.pyr[TOP], x: 0, y: 0, k: 1, reach: 6 }; return true; }, // 모서리가 모자란 풍경이면 화면 전체로 따라간다
     ignore(boxes) { // 사람이 옮기는 물건 위의 점은 빼고 배경만 보고 따라간다. 처음 장면 좌표(px)
       skip = boxes; const f = kept(first.pts, [1, 0, 0, 0]), k = kept(key.pts, K); plain = k.length < 14; if (f.length >= 14) first = { ...first, pts: f }; if (!plain) key = { ...key, pts: k };
     },
