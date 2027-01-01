@@ -76,7 +76,7 @@ export async function erase(board, pen, wide, q, { men, line, r }) {
     const k = Math.min(1, FINE / Math.max(w, h)), M = { w: Math.max(8, Math.round(w * k)), h: Math.max(8, Math.round(h * k)), k, x0, y0 }; M.on = new Uint8Array(M.w * M.h); if (men) for (const t of job.men) await person(M, board, t, W, H); else await rubbed(M, board, line.map(px), r * W, W, H);
     const no = new Uint8Array(M.w * M.h); for (const t of all) if (!job.men.includes(t)) oval({ ...M, on: no }, (t[0] + t[2]) / 2, (t[1] + t[3]) / 2, .62 * (t[2] - t[0]), .58 * (t[3] - t[1]), true); // 아직 안 지운 딴 사람을 베껴 오지 않는다
     let src = null; if (f < 1) { const [s, sp] = [document.createElement('canvas'), null]; s.width = pw; s.height = ph; const g = s.getContext('2d', how); g.imageSmoothingQuality = 'high'; g.drawImage(board, x0, y0, w, h, 0, 0, pw, ph); src = g.getImageData(0, 0, pw, ph, how); s.width = 0; } else src = pen.getImageData(x0, y0, w, h, how);
-    const z = await mend({ px: src.data, W: pw, H: ph, low: M.on, no, lw: M.w, lh: M.h }); if (!z || men && z.odd > CLEAN) { left += job.men?.length ?? 1; continue; }
+    const z = await mend({ px: src.data, W: pw, H: ph, low: M.on, no, lw: M.w, lh: M.h, men: job.men?.map(t => [(t[0] - x0) * f, (t[1] - y0) * f, (t[2] - x0) * f, (t[3] - y0) * f]) }); if (!z || men && z.odd > CLEAN) { left += job.men?.length ?? 1; continue; }
     const t = { q, x: (x0 + z.x / f) / W, y: (y0 + z.y / f) / W, w: z.w / f / W, h: z.h / f / W, pw: z.w, ph: z.h, px: z.out, wide, odd: z.odd }; parts.push(t); pen.setTransform(1, 0, 0, 1, 0, 0); lay(pen, [t], W, W / H, q); // 다음 사람은 이 자리까지 메운 사진에서 지운다
   }
   return { parts, left };

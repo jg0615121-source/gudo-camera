@@ -169,8 +169,27 @@ export function fill(px, mask, W, H, ban = null) {
   return { out, odd: q.seam, rim: Math.ceil(RIM * K) };
 }
 
+// 발에서 이어진 그림자를 찾아 지울 곳에 더한다. 같은 높이의 땅보다 고르게 어둡고, 빛깔은 비슷하고, 발에 붙어 있는 덩어리만
+export function shade(px, W, H, low, lw, lh, men) {
+  const kx = W / lw, ky = H / lh, C = new Float32Array(lw * lh * 3); for (let y = 0; y < lh; y++) for (let x = 0; x < lw; x++) { let n = 0, r = 0, g = 0, b = 0; for (let v = 0; v < 3; v++) for (let u = 0; u < 3; u++) { const i = 4 * (Math.min(H - 1, (y + (v + .5) / 3) * ky | 0) * W + Math.min(W - 1, (x + (u + .5) / 3) * kx | 0)); r += px[i]; g += px[i + 1]; b += px[i + 2]; n++; } const o = 3 * (y * lw + x); C[o] = r / n; C[o + 1] = g / n; C[o + 2] = b / n; }
+  for (const [a, b, c, d] of men) {
+    const h = (d - b) / ky, x0 = Math.max(0, Math.floor(a / kx - 1.5 * h)), x1 = Math.min(lw, Math.ceil(c / kx + 1.5 * h)), y0 = Math.max(0, Math.floor(d / ky - .5 * h)), y1 = Math.min(lh, Math.ceil(d / ky + .55 * h)), dark = new Uint8Array(lw * lh); let all = 0, many = 0, body = 0;
+    for (let y = y0; y < y1; y++) { // 줄마다 밝은 땅의 빛깔
+      const row = []; for (let x = x0; x < x1; x++) if (!low[y * lw + x]) { const i = 3 * (y * lw + x); row.push([C[i] + C[i + 1] + C[i + 2], i]); } if (row.length < 12) continue; row.sort((p, q) => p[0] - q[0]); const from = row.length * .45 | 0, to = Math.max(from + 1, row.length * .8 | 0), R = [0, 0, 0]; for (let k = from; k < to; k++) for (let j = 0; j < 3; j++) R[j] += C[row[k][1] + j] / (to - from);
+      for (const [v, i] of row) { const t = v / (R[0] + R[1] + R[2] + 1), r = C[i] / (R[0] + 1), g = C[i + 1] / (R[1] + 1), u = C[i + 2] / (R[2] + 1); all++; if (t > .18 && t < .8 && Math.abs(r - g) < .17 && Math.abs(u - g) < .25) { dark[i / 3] = 1; many++; } }
+    }
+    for (let y = Math.max(0, b / ky | 0); y < Math.min(lh, d / ky); y++) for (let x = Math.max(0, a / kx | 0); x < Math.min(lw, c / kx); x++) if (low[y * lw + x]) body++; if (many > .42 * all) continue; // 땅이 원래 얼룩덜룩하면 그림자를 알 수 없다
+    const full = dark.slice(); for (let y = y0 + 1; y < y1 - 1; y++) for (let x = x0 + 1; x < x1 - 1; x++) { let n = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) n += dark[(y + v) * lw + x + u]; full[y * lw + x] = n > 4 ? 1 : 0; }
+    const seen = new Uint8Array(lw * lh), heap = [], blob = [], near = 3; for (let y = Math.max(y0, Math.floor(d / ky - .32 * h)); y < Math.min(y1, d / ky + .09 * h); y++) for (let x = Math.max(x0, Math.floor(a / kx - .12 * h)); x < Math.min(x1, c / kx + .12 * h); x++) { const i = y * lw + x; if (!full[i] || low[i] || seen[i]) continue; let on = false; for (let v = -near; v <= near && !on; v++) for (let u = -near; u <= near; u++) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < lw && Y < lh && low[Y * lw + X]) { on = true; break; } } if (on) { seen[i] = 1; heap.push(i); } }
+    let rim = 0; while (heap.length) { const i = heap.pop(), x = i % lw, y = i / lw | 0; blob.push(i); if (x <= x0 + 1 || x >= x1 - 2 || y <= y0 || y >= y1 - 1) rim++; for (const j of [i - 1, i + 1, i - lw, i + lw]) { const X = j % lw, Y = j / lw | 0; if (X < x0 || X >= x1 || Y < y0 || Y >= y1 || seen[j] || !full[j] || low[j]) continue; seen[j] = 1; heap.push(j); } }
+    if (blob.length < .03 * body || blob.length > 1.3 * body || rim > .25 * Math.sqrt(blob.length)) continue; const r = Math.max(2, Math.round(.025 * h)); for (const i of blob) { const x = i % lw, y = i / lw | 0; for (let v = -r; v <= r; v++) for (let u = -r; u <= r; u++) { const X = x + u, Y = y + v; if (X >= 0 && Y >= 0 && X < lw && Y < lh) low[Y * lw + X] = 255; } }
+  }
+  return low;
+}
+
 // low: 지울 곳을 작게 그린 것(0~255, lw×lh). 사진 조각 크기로 늘려서 쓰고, 바뀐 자리만 잘라서 돌려준다
-export function mend({ px, W, H, low, no, lw, lh }) {
+export function mend({ px, W, H, low, no, lw, lh, men }) {
+  if (men) shade(px, W, H, low, lw, lh, men);
   const big = a => { const o = new Uint8Array(W * H); for (let y = 0; y < H; y++) { const v = Math.min(lh - 1.001, Math.max(0, (y + .5) * lh / H - .5)), j = v | 0, g = v - j; for (let x = 0; x < W; x++) { const u = Math.min(lw - 1.001, Math.max(0, (x + .5) * lw / W - .5)), i = u | 0, f = u - i, k = j * lw + i; if ((a[k] * (1 - f) + a[k + 1] * f) * (1 - g) + (a[k + lw] * (1 - f) + a[k + lw + 1] * f) * g > 127) o[y * W + x] = 1; } } return o; };
   const mask = big(low), r = fill(px, mask, W, H, no && big(no)); if (!r) return null; let x0 = W, y0 = H, x1 = 0, y1 = 0; for (let i = 0; i < W * H; i++) if (mask[i]) { const x = i % W, y = i / W | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   x0 = Math.max(0, x0 - r.rim); y0 = Math.max(0, y0 - r.rim); x1 = Math.min(W - 1, x1 + r.rim); y1 = Math.min(H - 1, y1 + r.rim);
