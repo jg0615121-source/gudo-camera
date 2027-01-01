@@ -13,7 +13,7 @@ import { roll } from './roll.js';
 import { saved, passed } from './store.js';
 import { judge } from './lessons.js';
 import { teach } from './teach.js';
-import { linesIn } from './land.js';
+import { EDGE, linesIn } from './land.js';
 import { landed, scoreOf, showWhy } from './why.js';
 import { opt, learnPhone } from './setup.js';
 import { ask as askPro, inside, wake as wakePro, why } from './pro.js';
@@ -188,17 +188,17 @@ function comment(s) { // 고칠 점 하나, 없으면 촬영 정보
   if (!s.score) { n.textContent = s.rec.merged > 1 ? `${s.rec.merged}장을 합쳤어요.   ${facts}` : facts; return; }
   const pick = P.tab === 'review' && s.crops?.find(q => q.id === s.cropId); n.classList.toggle('cap', !!pick); if (pick) return n.replaceChildren(...(pick.name ? [el('b', { textContent: pick.name })] : []), `${pick.say}.`, ...reasons(s, pick));
   const v = s.score.v, p = s.look.plan, good = PRAISE.filter(([k]) => v[k]?.v >= 78 && !v[k].issue).sort((a, b) => v[b[0]].v - v[a[0]].v)[0], tip = p.teach?.moves.find(m => m.do !== 'place');
-  const next = s.score.notes[0] ? ['고칠 점', s.score.notes[0]] : p.cuts && s.crops[0]?.v > p.cuts.now.v + .12 ? [(v.comp?.v ?? 0) >= 78 ? '다르게' : '고칠 점', s.crops[0].rule && s.crops[0].rule === p.cuts.now.id ? '조금 더 당겨 잡으면 또렷해요.' : `${s.crops[0].say}.`] : tip ? ['다음엔', `${tip.say}.`] : []; n.replaceChildren(...[['좋은 점', s.now && (v.comp?.v ?? 0) >= 78 && titled(s.now) ? `${titled(s.now)}로 잘 담았어요.` : good?.[1]], next].filter(q => q[1]).map(([a, b]) => el('span', {}, el('b', { textContent: a }), b)), ...reasons(s));
+  const next = s.score.notes[0] ? ['고칠 점', s.score.notes[0]] : p.cuts && s.crops[0]?.v > p.cuts.now.v + EDGE ? [(v.comp?.v ?? 0) >= 78 ? '다르게' : '고칠 점', s.crops[0].rule && s.crops[0].rule === p.cuts.now.id ? '조금 더 당겨 잡으면 또렷해요.' : `${s.crops[0].say}.`] : tip ? ['다음엔', `${tip.say}.`] : []; n.replaceChildren(...[['좋은 점', s.now && (v.comp?.v ?? 0) >= 78 && titled(s.now) ? `${titled(s.now)}로 잘 담았어요.` : good?.[1]], next].filter(q => q[1]).map(([a, b]) => el('span', {}, el('b', { textContent: a }), b)), ...reasons(s));
 }
 function reasons(s, pick = null) { // 왜 이렇게 찍으라고 했는지, 왜 이렇게 자르라는지 보는 단추
   return pick?.why || P.tab === 'review' && (felt(s.rec)?.why || s.look.plan.cuts) ? [el('button', { type: 'button', className: 'why', ariaHasPopup: 'dialog', onclick: () => { tick(); explain(s, pick); } }, '근거', icon('next'))] : [];
 }
 async function explain(s, pick) {
   const c = s.look.plan.cuts, w = !pick && felt(s.rec)?.why, now = c?.now, read = c?.read ?? { points: s.look.subjects.map(t => ({ who: t.name, x: (t.box[0] + t.box[2]) / 2 })) }, face = (r, high = 224) => { const q = place(s, r), d = Math.min(3, devicePixelRatio || 1), n = [Math.round(high * q.ar * d), Math.round(high * d)], [k, p] = sheet(...n); lab.develop(n, { ...dress(s, s.edit.look, s.edit, 17), grain: 0 }, matrix({ ...q, ar: n[0] / n[1] }, s.AR)); p.drawImage(lab.canvas, 0, 0, ...n); return { pic: k, size: n }; };
-  if (pick) { const a = face(s.full), b = face(pick.r), q = pick.why; draw(); return showWhy({ title: pick.name || '잘라 본 모습', left: { ...a, frame: pick.frame, mark: q.mark, name: '찍은 사진', rank: now.why.rank }, right: { ...b, lines: linesIn(pick.o), mark: q.to && { x: q.to.x, y: q.to.y }, name: '자른 모습', rank: q.rank }, rows: [['지금', q.seen], ['추천', q.made], ['까닭', q.rule], ['점수', scoreOf({ ...q, now: now.why })]] }); }
-  const shot = face(s.crop); draw(); if (!w) return showWhy({ title: now.name || '이 사진', left: { ...shot, lines: linesIn(now.o), mark: now.why.mark, name: '찍은 사진', rank: now.why.rank }, rows: [['지금', now.why.seen], ['구도', now.why.made], ['까닭', now.why.rule], ['점수', scoreOf({ ...now.why, self: true })]] });
+  if (pick) { const a = face(s.full), b = face(pick.r), q = pick.why; draw(); return showWhy({ title: pick.name || '잘라 본 모습', left: { ...a, frame: pick.frame, mark: q.mark, tags: q.tags?.[0], name: '찍은 사진', rank: now.why.rank }, right: { ...b, lines: linesIn(pick.o), mark: q.to && { x: q.to.x, y: q.to.y }, tags: q.tags?.[1].map(t => ({ ...t, x: (t.x - pick.frame[0]) / (pick.frame[2] - pick.frame[0]), y: (t.y - pick.frame[1]) / (pick.frame[3] - pick.frame[1]) })), name: '자른 모습', rank: q.rank }, rows: [['지금', q.seen], [q.rank > now.why.rank ? '이 컷' : '추천', q.made], ['까닭', q.rule], ['점수', scoreOf({ ...q, now: now.why })]] }); }
+  const shot = face(s.crop); draw(); if (!w) return showWhy({ title: now.name || '이 사진', left: { ...shot, lines: linesIn(now.o), mark: now.why.mark, tags: now.why.tags?.[0], name: '찍은 사진', rank: now.why.rank }, rows: [['지금', now.why.seen], ['구도', now.why.made], ['까닭', now.why.rule], ['점수', scoreOf({ ...now.why, self: true })]] });
   const old = new Image(); old.src = w.pic; try { await old.decode(); } catch { return; } const end = landed(w, read), lines = w.lines ?? linesIn(w.o);
-  showWhy({ title: w.name || '이 사진', left: { pic: old, size: w.size, mark: w.mark, ...(w.self ? { lines } : { frame: w.frame }), name: '찍기 전', rank: w.of && w.now.rank }, right: { ...shot, lines, mark: end?.mark, name: '찍은 사진' }, rows: [['찍기 전', w.seen], [w.self ? '구도' : '추천', w.made], ['찍은 뒤', end?.text], ['까닭', w.rule], ['점수', scoreOf(w)]] });
+  showWhy({ title: w.name || '이 사진', left: { pic: old, size: w.size, mark: w.mark, tags: w.tags?.[0], ...(w.self ? { lines } : { frame: w.frame }), name: '찍기 전', rank: w.of && w.now.rank }, right: { ...shot, lines, mark: end?.mark, tags: now?.why.tags?.[0], name: '찍은 사진' }, rows: [['찍기 전', w.seen], [w.self ? '구도' : '추천', w.made], ['찍은 뒤', end?.text], ['까닭', w.rule], ['점수', scoreOf(w)]] });
 }
 const titled = l => !l.name ? KINDS[l.kind] ?? '' : l.kind !== 'own' ? l.name === '내 사진' ? '사진 속 포즈' : `${l.name} 포즈` : /구도$/.test(l.name) ? l.name : `${l.name} 구도`; // 구도나 포즈의 이름
 const nowOf = s => { const q = s.crops?.find(q => q.id === s.cropId); return q ? q.rule ? { kind: 'own', name: q.name, lines: linesIn(q.o), at: {}, items: [] } : null : s.now ?? composed0(s); }; // 지금 자른 모습의 구도

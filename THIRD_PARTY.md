@@ -95,13 +95,14 @@ NeurOp · https://github.com/amberwangyili/neurop · Copyright (c) 2022 YILI WAN
 인물 사진 모음 PPR10K(https://github.com/csjliang/PPR10K)에서 보정가 a, b, c가 고친 사진으로 학습된 가중치 셋이다. 사진 모음 자체의 이용 조건은 따로 있다.
 바꾼 점: PyTorch 가중치를 ONNX로 옮기고, 결과를 33칸 색 표로 바꿔 셋을 평균 냈다. 들어온 색과의 차이만 내보내게 했고 16비트로 저장했다.
 
-## MobileNetV3-Large 0.75 — `models/place2.onnx`
+## MobileNetV3-Large 0.75 — `models/place3.onnx`
 https://github.com/d-li14/mobilenetv3.pytorch · Copyright (c) 2019 Duo LI · MIT License (위 GAIC과 같은 문구)
-어떤 풍경인지(바다, 호수, 폭포, 산, 숲, 들판, 길, 거리, 건물, 도시, 밤, 하늘, 노을, 눈, 꽃과 풀, 벽, 방), 어느 쪽이 위인지, 하늘과 눈에 띄는 곳이 어디인지 아는 데 쓴다.
-바꾼 점: ImageNet으로 학습된 가중치의 마지막 층을 떼고, 세 갈래를 새로 학습해 붙였다. 16비트로 저장했다. 학습할 때 쓴 답은 공개 모델이 적어 준 것이다.
+어떤 풍경인지(바다, 호수, 폭포, 산, 숲, 들판, 길, 거리, 건물, 도시, 밤, 하늘, 노을, 눈, 꽃과 풀, 벽, 방), 어느 쪽이 위인지, 하늘과 눈에 띄는 곳이 어디인지, 곳곳이 무엇인지(하늘, 물, 산, 나무, 풀, 흙, 눈, 바위, 길, 건물) 아는 데 쓴다.
+바꾼 점: ImageNet으로 학습된 가중치의 마지막 층을 떼고, 네 갈래를 새로 학습해 붙였다. 16비트로 저장했다. 학습할 때 쓴 답은 공개 모델이 적어 준 것이다.
 - 어떤 풍경인지: CLIP(https://github.com/openai/CLIP · MIT License)
 - 하늘: xiongzhu666의 U²-Netp 하늘 모델(https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing · Copyright (c) 2021 xiongzhu666 · MIT License, 위 GAIC과 같은 문구)
 - 눈에 띄는 곳: 위의 U²-Netp
+- 곳곳이 무엇인지, 하늘: COCO-Stuff 164k로 학습된 DeepLabV2(https://github.com/kazuto1011/deeplab-pytorch · Copyright (c) 2017 Kazuto Nakashima · MIT License, 위 GAIC과 같은 문구). COCO-Stuff의 표시는 Holger Caesar, Jasper Uijlings, Vittorio Ferrari의 것으로 CC BY 4.0이다. 이 모델 자체는 여기 들어 있지 않다
 
 사진은 COCO와 LNSIM의 것을 학습에만 썼다. 사진은 여기 들어 있지 않다. `models/scene2.bin`도 같은 사진으로 학습한 작은 표다.
 

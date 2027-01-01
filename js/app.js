@@ -14,7 +14,7 @@ import { practice } from './practice.js';
 import { catalog } from './catalog.js';
 import { opt, set, MODES, RATIOS, nativeSteps, lastStep, sharpest, scalesFor, snapStep, learnPhone, drawMenu, drawAsks } from './setup.js';
 import { lean as leanOf } from './scene.js';
-import { linesIn } from './land.js';
+import { EDGE, linesIn } from './land.js';
 import { basisOf, scoreOf, showWhy } from './why.js';
 import { Act, drop, learn, mine, read as bodyOf, suggest } from './act.js';
 import { card as drawPose } from './poses.js';
@@ -255,7 +255,7 @@ function drawCuts() {
     return el('button', { type: 'button', role: 'radio', 'data-i': i, 'aria-checked': String(i === S.cut), onclick: () => { if (S.cut !== i) { tick(); pickCut(i); } }, ariaLabel: i ? q.name : '지금 화면' }, k, i ? null : el('small', { textContent: '지금' })); }), el('button', { type: 'button', className: 'own', ariaLabel: '구도 직접 고르기', onclick: () => row('kinds') }, icon('lines'), el('small', { textContent: '직접' })));
 }
 function offerCuts() { // 뚜렷이 나은 컷이 있으면 그것부터, 없으면 지금 화면 그대로
-  const c = S.seen.plan.cuts, good = c.list.findIndex(q => !q.turn && q.v > c.now.v + .12); let i = good < 0 && c.list[0]?.v > c.now.v + .3 ? 1 : good + 1; // 눕혀야 하는 컷은 그것만 뚜렷이 나을 때 먼저 권한다
+  const c = S.seen.plan.cuts, good = c.list.findIndex(q => !q.turn && q.v > c.now.v + EDGE); let i = good < 0 && c.list[0]?.v > c.now.v + EDGE + .1 ? 1 : good + 1; // 눕혀야 하는 컷은 그것만 뚜렷이 나을 때 먼저 권한다
   if (S.want) { let best = .55; const all = [S.snap, S.snap.width, S.snap.height]; c.list.concat(c.now).forEach((q, n) => { const g = gray(all, q.frame), r = alike0(g, S.want); if (r > best) { best = r; i = n === c.list.length ? 0 : n + 1; } }); S.want = null; } // 방금 눕혔으면 고르던 그 컷으로
   S.cut = i; S.from = cam.zoom; drawCuts(); strip(); tick(); pickCut(i);
 }
@@ -277,7 +277,7 @@ function basis() { // 지금 권하는 것의 까닭. 풍경의 컷이든 물건
 }
 function why() { // 근거: 지금 화면과 추천을 나란히 놓고 잰 것을 보여 준다
   const w = basis(); if (!w) return; const pic = S.snap, size = [pic.width, pic.height], left = { pic, size, mark: w.mark, name: '지금', rank: w.of && w.now.rank };
-  tick(); showWhy({ title: w.name || '지금 화면', left: w.frame ? { ...left, frame: w.frame } : { ...left, lines: w.self ? w.lines : [] }, right: w.frame && { pic, size, crop: w.frame, mark: w.mark, lines: w.lines, name: '추천', rank: w.rank }, rows: [['지금', w.seen], [w.self ? '구도' : '추천', w.made], ['까닭', w.rule], ['점수', scoreOf(w)]] });
+  tick(); showWhy({ title: w.name || '지금 화면', left: w.frame ? { ...left, frame: w.frame, tags: w.tags?.[0] } : { ...left, lines: w.self ? w.lines : [], tags: w.tags?.[0] }, right: w.frame && { pic, size, crop: w.frame, mark: w.mark, tags: w.tags?.[1], lines: w.lines, name: w.of && w.rank > w.now.rank ? '이 컷' : '추천', rank: w.rank }, rows: [['지금', w.seen], [w.self ? '구도' : w.of && w.rank > w.now.rank ? '이 컷' : '추천', w.made], ['까닭', w.rule], ['점수', scoreOf(w)]] });
 }
 for (const id of ['whyOpen', 'sub']) $(id).addEventListener('click', why); $('cardText').parentNode.addEventListener('click', why);
 function asIs() { if (S.seen.plan.cuts) return pickCut(0); S.seen.plan.kept = true; S.from = cam.zoom; S.goal = 0; S.wide = false; enter(); } // 옮기지 않고 지금 화면 그대로 간다

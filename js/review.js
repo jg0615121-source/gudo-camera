@@ -1,6 +1,7 @@
 // 찍은 사진을 항목별로 재고, 다음 컷에서 고칠 것 하나를 말해준다.
 import { sheet } from './ai.js';
 import { lean } from './scene.js';
+import { EDGE } from './land.js';
 import { measure, pole, lightCheck, backCheck, rangeCheck, angleCheck, ruleOf, company, clamp, its } from './coach.js';
 
 const gray = (d, n) => { const g = new Float32Array(n); for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11; return g; };
@@ -38,7 +39,7 @@ export function review({ img, look, pose = null, zoom = 1, info = null, front = 
     if (side) v.comp = { v: 40, issue: 'cut', msg: `${its(main)}${side} 끝에서 잘렸어요.` };
     else if (plan.gap > .22 && (plan.w < .88 || Math.hypot(dx, dy) > .06)) v.comp = { v: Math.round(clamp(74 - 24 * clamp((plan.gap - .1) / 1.1, 0, 1), 50, 72)), issue: 'frame', msg: near ? "조금 더 크게 담으면 좋아요. 자르기의 '추천'을 눌러 보세요." : "자리를 조금 옮기면 더 안정돼 보여요. 자르기의 '추천'을 눌러 보세요." };
   }
-  const c = plan?.cuts; if (c && !v.comp) { const lack = Math.max(0, (c.list[0]?.v ?? -9) - c.now.v), k = c.now.id ? c.now.k : 0; v.comp = { v: Math.round(clamp(80 + 13 * k + 5 * clamp(c.now.g, -1, 1.2) - 20 * Math.max(0, lack - .12), 55, 97)), issue: null, msg: lack > .12 ? `${c.list[0].say}.` : k > .5 ? `${c.now.name} 구도가 잡혔어요.` : '지금 구도가 좋아요.' }; } // 풍경: 잘라 본 컷들과 견준다
+  const c = plan?.cuts; if (c && !v.comp) { const lack = Math.max(0, (c.list[0]?.v ?? -9) - c.now.v), k = c.now.id ? c.now.k : 0; v.comp = { v: Math.round(clamp(80 + 13 * k + 5 * clamp(c.now.g, -1, 1.2) - 25 * Math.max(0, lack - .12), 55, 97)), issue: null, msg: lack > EDGE ? `${c.list[0].say}.` : k > .5 ? `${c.now.name} 구도가 잡혔어요.` : '지금 구도가 좋아요.' }; } // 풍경: 잘라 본 컷들과 견준다
   v.comp ??= { v: Math.round(clamp(96 - (plan?.gap ?? .1) / .22 * 14, 78, 96)), issue: null, msg: '구도가 좋아요.' };
   const notes = Object.keys(PART).filter(k => v[k]?.issue && !['flat', 'level'].includes(v[k].issue)).sort((a, b) => (v[a].v - 60) * PART[a] - (v[b].v - 60) * PART[b]).map(k => v[k].msg);
   return { v, notes, rule, tilt, by, name: main?.name ?? null, m };
