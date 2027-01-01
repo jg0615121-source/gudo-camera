@@ -204,7 +204,7 @@ async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈�
 }
 const HERD = new Set(['말', '양', '소', '코끼리', '곰', '얼룩말', '기린']), GEAR = new Set(['라켓', '방망이', '글러브', '공', '원반', '보드', '스키', '연']), RIDE = new Set(['오토바이', '자전거', '말']);
 function tidy(things) { // 겹쳐 읽은 것과 잘못 읽은 이름을 바로잡는다
-  for (const t of things) if (t.kind === 'person' && !t.face && t.p < .66) Object.assign(t, { name: '물건', kind: 'etc', p: Math.min(t.p, .6) }); // 베개나 신발을 사람으로 읽을 때가 많다
+  for (const t of things) if (t.kind === 'person' && !t.face && t.p < .66) Object.assign(t, { name: '물건', kind: 'etc', man: true, p: Math.min(t.p, .6) }); // 베개나 신발을 사람으로 읽을 때가 많다
   things = things.filter(t => t.kind !== 'person' || t.face?.p > .9 || !things.some(q => q.kind === 'pet' && q.p > .4 && area(common(q.box, t.box)) > .85 * area(t.box))); // 얼굴 없이 동물 안에 쏙 들어간 '사람'은 그 동물이다
   const herd = things.filter(t => HERD.has(t.name)); if (new Set(herd.map(t => t.name)).size > 1) { const sum = {}; for (const t of herd) sum[t.name] = (sum[t.name] ?? 0) + t.p; const name = Object.keys(sum).reduce((a, b) => sum[b] > sum[a] ? b : a); for (const t of herd) if (t.p < .85) t.name = name; } // 한 무리에 섞인 딴 이름은 많은 쪽을 따른다
   return things;

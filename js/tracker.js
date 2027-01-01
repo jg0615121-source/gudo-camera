@@ -87,7 +87,7 @@ export function makeTracker(w, h) {
           a += gx[j] * gx[j]; b += gx[j] * gy[j]; d += gy[j] * gy[j]; tt += t[j] * t[j];
         }
         const det = a * d - b * b;
-        return det > 1 ? { t, gx, gy, tt, i11: d / det, i12: -b / det, i22: a / det } : null;
+        return det > 1 ? { t, gx, gy, tt, i11: d / det, i12: -b / det, i22: a / det, way: [a, b, d] } : null;
       }),
     })),
   });
@@ -244,6 +244,9 @@ export function makeTracker(w, h) {
     set hold(v) { hold = v; }, // 폰이 가만히 있으니 화면도 그대로라고 본다
     get plain() { return plain; }, // 물건을 빼면 배경에 따라갈 무늬가 없다
     get T() { return after(T, K); },
+    get line() { // 나란한 선뿐인 장면이면 0에 가깝다. 이런 곳에서는 선을 따라 움직인 것이 화면에 나타나지 않는다
+      let a = 0, b = 0, d = 0; for (const p of first.pts) { const L = p.lv[1] ?? p.lv[0]; if (!L) continue; const [x, y, z] = L.way, s = x + z || 1; a += x / s; b += y / s; d += z / s; } const m = (a + d) / 2; return m ? 1 - Math.hypot((a - d) / 2, b) / m : 1;
+    },
     get lost() { return miss > 12; },
   };
 }
