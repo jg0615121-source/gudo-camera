@@ -4,8 +4,9 @@ import { $, el, icon } from './ui.js';
 import { pose } from './pose.js';
 const bool = (k, d) => saved.get(k, d) === '1', asks = typeof globalThis.DeviceOrientationEvent?.requestPermission === 'function'; // 아이폰만 기울기 센서를 쓰려면 물어봐야 하고, 앱을 열 때마다 다시 묻는다
 export const RATIOS = { '3:4': 3 / 4, '1:1': 1, '4:5': 4 / 5, '9:16': 9 / 16 };
-export const opt = { guide: bool('guide', '1'), flash: saved.get('flash', 'off'), timer: 0, grid: bool('grid', '1'), tilt: bool('tilt', asks ? '0' : '1'), kind: 'auto', mode: 'auto', line: bool('line', '1'), box: bool('box', '1'), tell: bool('tell', '1'), auto: bool('auto', '0'), pose: bool('pose', '1'), voice: bool('voice', '0'), night: bool('night', '1'), keep: bool('keep', '0'), mirror: bool('mirror', '1') };
-const ONCE = new Set(['timer', 'kind', 'mode']); // 이 셋은 앱을 새로 열면 처음으로 돌아간다. 지난번에 고른 구도가 말없이 남아 있지 않게
+export const MODES = [['auto', '알아서'], ['view', '풍경'], ['person', '사람'], ['food', '음식'], ['item', '물건'], ['pet', '동물']]; // 무엇을 찍는지. 고르면 다음에 열 때도 그대로다
+export const opt = { guide: bool('guide', '1'), flash: saved.get('flash', 'off'), timer: 0, grid: bool('grid', '1'), tilt: bool('tilt', asks ? '0' : '1'), kind: 'auto', mode: MODES.some(([k]) => k === saved.get('mode', 'auto')) ? saved.get('mode', 'auto') : 'auto', line: bool('line', '1'), box: bool('box', '1'), tell: bool('tell', '1'), auto: bool('auto', '0'), pose: bool('pose', '1'), voice: bool('voice', '0'), night: bool('night', '1'), keep: bool('keep', '0'), mirror: bool('mirror', '1') };
+const ONCE = new Set(['timer', 'kind']); // 이 둘은 앱을 새로 열면 처음으로 돌아간다. 지난번에 고른 구도가 말없이 남아 있지 않게
 export const set = (k, v) => { opt[k] = v; if (!ONCE.has(k)) saved.set(k, typeof v === 'boolean' ? v ? '1' : '0' : String(v)); };
 
 // 렌즈가 바뀌거나 센서 가운데를 그대로 쓰는, 화질이 유지되는 배율. 첫 사진의 촬영 정보로 폰을 알아낸다
@@ -15,7 +16,10 @@ export function nativeSteps(cam) {
   const [lo, hi] = cam.range ?? [1, 3], phone = saved.get('phone', ''), known = PHONES.find(([r]) => r.test(phone))?.[1] ?? [1, 2];
   return [...(lo < .9 ? [Math.round(lo * 10) / 10] : []), ...known].filter(z => z <= Math.max(hi, 2));
 }
-export const spare = () => /iPhone (14 Pro|15|16|17|18|Air)/.test(saved.get('phone', '')) ? 1.5 : 1.2; // 렌즈 배율에서 이만큼은 당겨도 화질이 거의 그대로. 4800만 화소 폰은 여유가 더 있다
+const spare = () => /iPhone (14 Pro|15|16|17|18|Air)/.test(saved.get('phone', '')) ? 1.5 : 1.3; // 렌즈 배율에서 이만큼은 당겨도 화질이 거의 그대로. 4800만 화소 폰은 여유가 더 있다
+export const lastStep = cam => Math.max(...nativeSteps(cam)), sharpest = cam => lastStep(cam) * spare(); // 이보다 당기면 가운데를 잘라서 키우는 거라 뭉개진다
+export const scalesFor = cam => [1, .92, .85, .78, .71, .64, .57, .5].filter(s => s === 1 || cam.zoom / s <= sharpest(cam) * 1.001); // 가이드가 권해도 되는 틀 크기
+export const snapStep = (cam, z) => nativeSteps(cam).find(s => Math.abs(Math.log(z / s)) < .12) ?? z; // 렌즈 배율과 비슷하면 그 배율로
 export function learnPhone(info) { if (info?.model && /iPhone/.test(info.model)) saved.set('phone', info.model); }
 
 const seg = (k, list, then) => el('div', { className: 'seg', role: 'radiogroup' }, ...list.map(([v, name]) => el('button', { type: 'button', role: 'radio', textContent: name, 'aria-checked': String(opt[k] === v), onclick: e => { set(k, v); for (const b of e.target.parentNode.children) b.setAttribute('aria-checked', String(b === e.target)); then?.(); } })));
@@ -39,9 +43,6 @@ export function drawAsks() { // 아이폰이 켤 때마다 카메라를 물을 �
     p('아이폰은 홈 화면 앱을 켤 때마다 카메라를 다시 물어요. 설정을 한 번만 바꾸면 안 물어봐요.'), steps('설정 앱을 열고 맨 아래 앱 → Safari로 들어가요.', '아래로 내려 카메라를 누르고 허용을 골라요.'),
     p('이러면 다른 사이트도 묻지 않고 카메라를 켤 수 있어요. 이 사이트만 허용하려면 이렇게 하세요.'), steps('사파리로 구도 카메라를 열고 주소창 메뉴에서 웹사이트 설정으로 들어가요.', '카메라를 허용으로 바꿔요.', "홈 화면 아이콘을 지우고, '웹 앱으로 열기'를 끈 채 다시 추가해요."));
 }
-export const MODES = [['auto', '자동'], ['food', '음식'], ['person', '사람'], ['view', '풍경'], ['item', '물건'], ['pet', '동물']];
 export function drawOptions(then) { // 가이드 옵션
-  $('panelName').textContent = '가이드 옵션'; $('panelBody').replaceChildren(
-    el('div', { className: 'chips', role: 'radiogroup', ariaLabel: '무엇을 찍나요' }, ...MODES.map(([v, name]) => el('button', { type: 'button', role: 'radio', textContent: name, 'aria-checked': String(opt.mode === v), onclick: e => { set('mode', v); for (const b of e.target.parentNode.children) b.setAttribute('aria-checked', String(b === e.target)); then?.(); } }))),
-    row('구도 선', flip('line', then)), row('물건 자리', flip('box', then)), row('한마디 설명', flip('tell', then)));
+  $('panelName').textContent = '가이드 옵션'; $('panelBody').replaceChildren(row('구도 선', flip('line', then)), row('물건 자리', flip('box', then)), row('한마디 설명', flip('tell', then)), row('포즈 추천', flip('pose', () => then?.(true)), '사람을 찍을 때 따라 할 포즈를 보여 줘요.'));
 }

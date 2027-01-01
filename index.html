@@ -44,6 +44,7 @@
   <symbol id="i-wand" viewBox="0 0 24 24"><path d="M4 20 14.3 9.7M17 2.8v3.4M17 10.8v3.4M11.3 8.5h3.4M19.3 8.5h3.4"/></symbol>
   <symbol id="i-noman" viewBox="0 0 24 24"><circle cx="12" cy="6.4" r="2.9"/><path d="M6.5 20v-3.2a5.5 5.5 0 0 1 11 0V20M4 4l16 16.5"/></symbol>
   <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
 </defs></svg>
 
 <div id="app" data-page="cam" data-step="off" data-row="">
@@ -86,11 +87,12 @@
   <div id="rows">
     <footer>
       <button id="filter">필터</button>
-      <button id="poseOn" aria-pressed="false">포즈</button>
+      <button id="scene" aria-haspopup="true" aria-label="무엇을 찍나요"><span>장면</span><svg class="i"><use href="#i-up"/></svg></button>
       <button id="auto" aria-pressed="false">자동</button>
       <button id="last" aria-label="찍은 사진과 AI 리뷰"><svg class="i"><use href="#i-album"/></svg><span>AI 리뷰</span></button>
     </footer>
     <div class="row" data-row="looks"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="looks" role="radiogroup" aria-label="필터"><div></div></div></div>
+    <div class="row" data-row="scenes"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="scenes" role="radiogroup" aria-label="무엇을 찍나요"></div></div>
     <div class="row" data-row="kinds"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="kinds" role="radiogroup" aria-label="구도"></div></div>
     <div class="row" data-row="poses"><button class="shut" aria-label="닫기"><svg class="i"><use href="#i-close"/></svg></button><div id="poses" role="radiogroup" aria-label="포즈"></div></div>
   </div>

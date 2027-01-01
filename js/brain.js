@@ -1,13 +1,18 @@
 // 폰 안에서 도는 AI (웹 워커). 사진과 화면은 폰 밖으로 나가지 않는다.
 //  detect.onnx            물체 인식 (YOLOX-Tiny, 물건 80가지)
+//  scene.bin              그 인식기가 속으로 계산한 특징으로 풍경·사람·음식·동물·물건·탈것·실내를 가리는 한 겹
 //  face.onnx              얼굴과 눈·코·입 위치 (YuNet)
 //  salient.onnx           이름을 모르는 물건이라도 눈에 띄는 주인공 찾기 (U²-Netp)
 //  retouch.onnx           전문 보정가의 결과로 학습한 색 보정 (3DLUT, AdaInt, NeurOp의 평균)
 //  view.onnx + rank.onnx  후보 틀마다 구도 점수 (GAIC, 사람들이 고른 '잘 찍은 틀'로 학습)
 // 좌표는 모두 "화면 폭 = 1" 기준.
 import * as ort from '../lib/ort.wasm.min.mjs';
+import { horizon, pool, rich, sky, skyline, vanish } from './scene.js';
 
-const DET = 416;
+const DET = 416, INSIDE = ['746', '772']; // 물체 인식기가 속으로 계산하는 특징 두 겹 (26×26칸, 13×13칸). 장면이 무엇인지 알아보는 데 다시 쓴다
+function open2(f) { // 그 특징도 밖으로 나오게, 모델 파일 끝에 이름만 덧붙인다. 모델을 새로 받지 않아도 된다
+  const more = INSIDE.flatMap(n => { const v = [10, n.length, ...n.split('').map(c => c.charCodeAt(0)), 18, 4, 10, 2, 8, 1]; return [98, v.length, ...v]; }), all = new Uint8Array(f.length + more.length + 2); all.set(f); all.set([58, more.length, ...more], f.length); return open(all);
+}
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // 이름, 종류. 순서는 모델이 배운 순서라 바꾸면 안 된다.
@@ -17,16 +22,16 @@ const WEIGHT = { thing: 1, person: 1.3, pet: 1.3, cake: 1.2, dish: 1.1, fruit: .
 const VAGUE = { 도넛: '빵', 샌드위치: '빵', 케이크: '디저트', 바나나: '과일', 사과: '과일', 오렌지: '과일', 브로콜리: '채소', 당근: '채소' }, SURE = { 강아지: .75, 고양이: .8, 새: .8, 코끼리: .86, 기린: .86, 얼룩말: .9, 말: .9, 소: .9 }; // 이만큼 확실할 때만 그 이름으로 부른다. 이름표가 붙은 사진 1,000장으로 정했다
 const NEAR = new Set(['cup', 'glass', 'dish', 'cake', 'fruit']); // 탁자 위 물건은 자주 찍으니 조금 덜 확실해도 부른다
 function label(t, sure, alone) { // 틀린 이름으로 부르느니 두루뭉술하게
-  if (t.kind === 'person') return t.name; if (t.kind === 'pet') return t.p >= (SURE[t.id] ?? .95) || sure.has(t.id) && t.p > .6 ? t.id : '동물'; if (['변기', '세면대'].includes(t.id)) return '물건'; if (t.p >= (NEAR.has(t.kind) ? .74 : .86) || sure.has(t.id)) return t.id; // 변기, 세면대: 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
-  return ['fruit', 'cake', 'dish'].includes(t.kind) && t.p > .45 ? t.p > .6 && VAGUE[t.id] && t.big < .14 ? VAGUE[t.id] : '음식' : alone ? '주인공' : t.kind === 'car' ? '탈것' : '물건';
+  if (!t.name) return ''; if (t.kind === 'person') return t.name; if (t.kind === 'pet') return t.p >= (SURE[t.id] ?? .95) || sure.has(t.id) && t.p > .6 ? t.id : '동물'; if (['변기', '세면대'].includes(t.id)) return '물건'; if (t.p >= (NEAR.has(t.kind) ? .74 : .86) || sure.has(t.id)) return t.id; // 변기, 세면대: 위에서 본 컵이나 그릇을 이렇게 읽을 때가 많다
+  return ['fruit', 'cake', 'dish'].includes(t.kind) && t.p > .45 ? t.p > .6 && VAGUE[t.id] && t.big < .14 ? VAGUE[t.id] : '음식' : alone ? '' : t.kind === 'car' ? '탈것' : '물건'; // 이름을 모르면 비워 두고, 화면에는 자리만 보여 준다
 }
 const ALIVE = new Set(['person', 'pet']), TABLETOP = new Set(['cake', 'dish', 'fruit', 'cup', 'glass', 'plant', 'desk', 'tool']);
 const MODES = { person: ['person'], food: ['cake', 'dish', 'fruit', 'cup', 'glass'], pet: ['pet'], item: ['etc', 'desk', 'tool', 'cup', 'glass', 'plant', 'cake', 'dish', 'fruit', 'car'], view: [], room: [] };
 
 /* ---------- 받기 ---------- */
-const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3], ['models/portrait.onnx', .4], ['models/pose.onnx', 4.8]];
+const FIRST = [['lib/ort-wasm-simd-threaded.wasm', 14.8], ['models/detect.onnx', 10.1], ['models/view.onnx', 3.6], ['models/rank.onnx', 2.2], ['models/face.onnx', .2], ['models/salient.onnx', 2.3], ['models/retouch.onnx', 3], ['models/portrait.onnx', .4], ['models/pose.onnx', 4.8], ['models/scene.bin', .1]];
 const base = new URL('..', import.meta.url).href;
-let detect, view, rank, face, eye, hand, glow, bones;
+let detect, view, rank, face, eye, hand, glow, bones, sort;
 async function bring(parts, tell) {
   const total = parts.reduce((a, p) => a + p[1], 0), got = parts.map(() => 0), say = () => tell && postMessage({ progress: got.reduce((a, b) => a + b, 0) / total });
   const box = await caches.open('gudo-ai-1').catch(() => null); // 한 번 받으면 폰에 두고 다시 쓴다
@@ -55,15 +60,40 @@ async function load() {
   ort.env.wasm.numThreads = 1;
   ort.env.wasm.wasmBinary = f[0].buffer;
   ort.env.wasm.wasmPaths = base + 'lib/';
-  detect = await open(f[1]); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]); hand = await open(f[6]); glow = await open(f[7]); bones = await open(f[8]);
+  detect = await open2(f[1]).catch(() => open(f[1])); view = await open(f[2]); rank = await open(f[3]); face = await open(f[4]); eye = await open(f[5]); hand = await open(f[6]); glow = await open(f[7]); bones = await open(f[8]); sort = new Float32Array(f[9].buffer);
 }
 
 /* ---------- 물체·얼굴 ---------- */
+const SCENES = ['view', 'person', 'food', 'pet', 'item', 'ride', 'room'];
+function sceneOf(R, ar) { // 사진 전체가 무엇을 담은 것인지. 특징을 위쪽 반 평균, 아래쪽 반 평균, 가장 센 값으로 모아 재 본다
+  const dw = Math.round(ar >= 1 ? DET : DET * ar), dh = Math.round(ar >= 1 ? DET / ar : DET), v = [];
+  for (const name of INSIDE) {
+    const { data: d, dims: [, C, , G] } = R[name], s = DET / G, W = Math.max(1, Math.round(dw / s)), H = Math.max(2, Math.round(dh / s)), m = H >> 1, a = new Float32Array(C), b = new Float32Array(C), c = new Float32Array(C).fill(-1e9);
+    for (let k = 0; k < C; k++) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = d[(k * G + y) * G + x]; if (y < m) a[k] += q / m / W; else b[k] += q / (H - m) / W; if (q > c[k]) c[k] = q; }
+    v.push(a, b, c);
+  }
+  const X = v.flatMap(l => [...l]), n = X.length, K = SCENES.length, z = SCENES.map((_, k) => X.reduce((t, q, i) => t + clamp((q - sort[i]) / sort[n + i], -4, 4) * sort[2 * n + i * K + k], sort[2 * n + n * K + k])), top = Math.max(...z), e = z.map(q => Math.exp(q - top)), sum = e.reduce((p, q) => p + q);
+  return Object.fromEntries(SCENES.map((name, k) => [name, e[k] / sum]));
+}
+function stars(things, P, ar, was) { // 찍히려고 선 사람인지(0보다 크면 그렇다). 풍경에 어쩌다 들어온 사람을 주인공으로 삼지 않으려고 장면, 키, 얼굴, 자리를 같이 본다. 사람 있는 사진 5천 장으로 정했다
+  const men = things.filter(t => t.kind === 'person'), tall = t => (t.box[3] - t.box[1]) * ar, most = Math.max(...men.map(tall)), view = P.view + .5 * P.ride + .5 * P.room;
+  for (const t of men) {
+    const [a, , c] = t.box, H = tall(t), f = t.face, fh = f ? (f.box[3] - f.box[1]) * ar : 0, turn = f ? Math.abs(f.at[2][0] - (f.at[0][0] + f.at[1][0]) / 2) / Math.max(1e-6, Math.hypot(f.at[1][0] - f.at[0][0], f.at[1][1] - f.at[0][1])) : 1, crowd = men.filter(q => tall(q) > .6 * H).length;
+    t.star = 2.2 * (P.person - .45) - 1.3 * Math.max(0, view - .45) + 3.2 * (Math.min(H, .75) - .42) + (H > .55 && P.person > .5 ? .8 : 0) + (f ? 9 * (Math.min(fh, .14) - .045) + .9 * Math.max(0, .32 - turn) : -.35) - 1.6 * Math.max(0, Math.abs((a + c) / 2 - .5) - .3) - .5 * ((a < .012) + (c > .988)) - 1.2 * Math.max(0, .75 - H / most) - .25 * Math.max(0, crowd - 2) - .1;
+    if (was?.kind === 'person' && overlap(t.box, was.box) > .3) t.star += .6; // 방금까지 보던 사람은 조금 돌아서도 놓지 않는다
+  }
+}
+function genre(things, P, ar) { // 무엇부터 볼지. view, room: 풍경이나 실내라서 주인공을 찾지 않는다. auto: 앞에 있는 것을 찾는다
+  if (things.some(t => t.star > 0)) return 'auto';
+  const big = (...l) => Math.max(0, ...things.filter(t => l.includes(t.kind) && t.p > .45).map(t => area(t.box) * ar)), v = P.view, near = P.food + P.item + (P.pet > .5 || big('pet') > .002 ? P.pet : 0); // 풀밭이나 바다를 동물 사진으로 볼 때가 많아서, 동물이 정말 보일 때만 센다
+  if (Math.max(big('pet'), 1.3 * big('dish', 'cake', 'fruit', 'cup', 'glass')) > (v > .5 ? .165 : .055) || big('car') > .2 + .3 * v || v < .5 && big('etc', 'plant', 'desk') > .12 || near > .45) return 'auto';
+  return v + .7 * P.ride + .4 * P.person >= P.room ? 'view' : 'room';
+}
 async function findThings(rgba, ar) { // rgba: 416×416, 그림은 왼쪽 위에 맞춰 줄여 넣고 나머지는 회색
   const n = DET * DET, x = new Float32Array(3 * n);
   for (let i = 0, j = 0; i < n; i++, j += 4) { x[i] = rgba[j + 2]; x[n + i] = rgba[j + 1]; x[2 * n + i] = rgba[j]; }
   const image = new ort.Tensor('float32', x, [1, 3, DET, DET]), unit = ar >= 1 ? DET : DET * ar; // unit: 화면 폭이 차지하는 픽셀
-  const o = (await detect.run({ images: image }))[detect.outputNames[0]].data, found = [];
+  const R = await detect.run({ images: image }), o = R[detect.outputNames[0]].data, found = [];
   const fit = b => b.map((v, i) => clamp(v / unit, 0, i % 2 ? 1 / ar : 1));
   let k = 0;
   for (const s of [8, 16, 32]) for (let gy = 0; gy < DET / s; gy++) for (let gx = 0; gx < DET / s; gx++, k += 85) {
@@ -104,7 +134,7 @@ async function findThings(rgba, ar) { // rgba: 416×416, 그림은 왼쪽 위에
     }
   }
   for (const t of things) if (t.kind === 'person') t.face = faces.filter(f => area(common(t.box, f.box)) > .6 * area(f.box)).sort((a, b) => area(b.box) - area(a.box))[0];
-  return { things, faces };
+  return { things, faces, inside: R[INSIDE[0]] && R };
 }
 const area = b => Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
 const common = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.min(a[3], b[3])];
@@ -133,7 +163,7 @@ async function salient(rgba, ar) { // 눈에 띄는 덩어리들. 큰 것부터
 }
 const only1 = mode => ['food', 'item', 'person', 'pet'].includes(mode);
 async function findMain(q, things, chosen) { // 아는 물건이 없으면 눈에 띄는 것을 주인공으로
-  const main = chosen.subjects[0], name = { food: '음식', item: '제품' }[q.mode] ?? '주인공', kind = { food: 'dish', item: 'etc' }[q.mode] ?? 'thing', all = 1 / q.ar;
+  const main = chosen.subjects[0], name = { food: '음식', item: '제품' }[q.mode] ?? '', kind = { food: 'dish', item: 'etc' }[q.mode] ?? 'thing', all = 1 / q.ar;
   const lost = q.pick && main?.none; // 누른 자리에 아는 물건이 없음
   const vague = main && !q.pick && main.p < .55 && ['fruit', 'cake', 'dish'].includes(main.kind); // 음식 같은데 확실하지 않음 (한식은 거의 여기로 온다)
   if (['view', 'room'].includes(q.mode) && !q.pick || q.mode === 'person' && !q.pick || main && !lost && !vague && main.kind !== 'plant') return chosen;
@@ -177,13 +207,13 @@ function choose(things, ar, mode, pick, was) { // 주인공 최대 셋, 나머�
   }
   if (pick) { // 손가락으로 고른 주인공
     const hit = things.filter(t => pick[0] > t.box[0] && pick[0] < t.box[2] && pick[1] > t.box[1] && pick[1] < t.box[3] && t.kind !== 'table').sort((a, b) => a.big - b.big)[0];
-    const s = hit ?? { name: '주인공', none: true, kind: 'etc', p: 1, box: [clamp(pick[0] - .15, 0, 1), clamp(pick[1] - .15, 0, all), clamp(pick[0] + .15, 0, 1), clamp(pick[1] + .15, 0, all)] };
+    const s = hit ?? { name: '', none: true, kind: 'etc', p: 1, box: [clamp(pick[0] - .15, 0, 1), clamp(pick[1] - .15, 0, all), clamp(pick[0] + .15, 0, 1), clamp(pick[1] + .15, 0, all)] };
     return { subjects: [s], rest: things.filter(t => t !== s), sure };
   }
   const only = MODES[mode];
   if (only && !only.length) return { subjects: [], rest: things.filter(t => !t.legs), sure };
   const onTable = things.some(t => t.p > .42 && t.big > .012 && ['cake', 'dish', 'cup', 'glass'].includes(t.kind));
-  let by = things.filter(t => t.big > .006 && (t.p > .6 || t.big > .025) && (t.p > .45 || t.big > .2 || NEAR.has(t.kind) || ALIVE.has(t.kind)) && t.rate > .035 && !t.legs && !t.hand && t.kind !== 'table').sort((a, b) => b.rate - a.rate);
+  let by = things.filter(t => t.big > .006 && (t.p > .6 || t.big > .025) && (t.p > .45 || t.big > .2 || NEAR.has(t.kind) || ALIVE.has(t.kind)) && t.rate > .035 && !t.legs && !t.hand && !(t.star <= 0) && t.kind !== 'table').sort((a, b) => b.rate - a.rate);
   if (only) by = by.filter(t => only.includes(t.kind));
   else { const indoor = things.filter(t => t.kind === 'room' && t.p > .6).length > 1; by = by.filter(t => t.kind === 'room' ? (!t.cut && t.big > .1 || t.big > .3) && !indoor : ALIVE.has(t.kind) || TABLETOP.has(t.kind) || t.big > (indoor ? .03 : ['배', '비행기'].includes(t.name) ? .006 : t.kind === 'car' ? .015 : .01)); } // 끝에 걸친 의자나 방 안의 작은 시계는 주인공이 아니다
   let main = by[0];
@@ -240,9 +270,10 @@ function poolCrops(feat, fh, fw, crops, sx, sy) { // 틀 안쪽(RoI)과 바깥�
   });
   return out;
 }
-function candidates(ar) {
+const SCALES = [1, .92, .85, .78, .71, .64, .57, .5];
+function candidates(ar, scales = SCALES) { // scales: 화질이 떨어지지 않는 배율만
   const list = [];
-  for (const s of [1, .92, .85, .78, .71, .64, .57, .5]) {
+  for (const s of scales) {
     const m = Math.round((1 - s) / .05);
     for (let i = 0; i <= m; i++) for (let j = 0; j <= m; j++) {
       const x = m ? (1 - s) * i / m : 0, y = m ? (1 - s) * j / m : 0;
@@ -264,45 +295,7 @@ const inCrop = (b, r) => { const s = r[2] - r[0], t = r[3] - r[1]; return [(b[0]
 const middle = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
 const near = (d, w) => Math.exp(-((d / w) ** 2));
 const looks = f => { const [a, b, n] = f.at, d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return (n[0] - (a[0] + b[0]) / 2) / d; }; // 고개를 돌린 쪽 (−왼쪽, +오른쪽)
-function horizon(d, w, h) { // 화면을 가로지르는 선(수평선, 지붕, 탁자 끝)의 높이. 없으면 null. 돌려주는 값은 위에서부터의 비율
-  const S = 16, g = new Float32Array(S * h), L = new Float32Array(S * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) L[y * S + (x * S / w | 0)] += luma(d, (y * w + x) * 4) * S / w;
-  for (let y = 3; y < h - 3; y++) for (let s = 0; s < S; s++) g[y * S + s] = (L[(y + 1) * S + s] + L[(y + 2) * S + s] + L[(y + 3) * S + s] - L[(y - 1) * S + s] - L[(y - 2) * S + s] - L[(y - 3) * S + s]) / 3;
-  let best = 0, at = null; const D = Math.round(h * .022);
-  for (let y = Math.round(h * .12); y < h * .88; y++) for (const k of [1, -1]) { // 줄마다 가장 센 자리를 찾아 곧은 선 하나로 이어지는지 본다. 나뭇잎 같은 무늬는 여기서 걸러진다
-    const P = []; for (let s = 0; s < S; s++) { let m = 0, q = 0; for (let d = -D; d <= D; d++) { const v = k * g[(y + d) * S + s]; if (v > m) { m = v; q = d; } } if (m > 9) P.push([s - 7.5, q, m]); } if (P.length < 13) continue;
-    let xx = 0, xy = 0, my = 0, mx = 0; for (const [a, b] of P) { mx += a / P.length; my += b / P.length; } for (const [a, b] of P) { xx += (a - mx) ** 2; xy += (a - mx) * (b - my); } const t = xy / xx, on = P.filter(([a, b]) => Math.abs(b - my - t * (a - mx)) < 1.6), sum = on.reduce((a, p) => a + Math.min(p[2], 40), 0);
-    if (on.length < 12 || sum <= best) continue; const B = Math.round(h * .055); // 선 위아래가 넓게 봐도 다른 색이어야 진짜 지평선이다
-    const apart = on.filter(([a, q]) => { const s = Math.round(a + 7.5), r = y + q; let up = 0, dn = 0, n = 0; for (let d = 3; d <= B; d++) if (r - d >= 0 && r + d < h) { up += L[(r - d) * S + s]; dn += L[(r + d) * S + s]; n++; } return n && k * (dn - up) / n > 7; }).length; if (apart >= 11) { best = sum; at = y + my - t * mx; }
-  }
-  return at == null ? null : (at + .5) / h;
-}
-function skyline(d, w, h) { // 나무나 산처럼 들쭉날쭉한 경계. 세로줄마다 위아래 색이 가장 다르게 갈리는 높이를 찾고, 그 높이들이 한 줄로 모이는지 본다
-  const S = 16, C = 3, n = w / S, col = new Float32Array(S * h * C), at = [], ok = [];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4, o = (y * S + (x * S / w | 0)) * C, R = d[i], G = d[i + 1], B = d[i + 2]; col[o] += luma(d, i) / n; col[o + 1] += (R - G) / 2 / n; col[o + 2] += (B - (R + G) / 2) / 2 / n; }
-  for (let s = 0; s < S; s++) {
-    const sum = new Float64Array((h + 1) * C); let sq = 0; for (let y = 0; y < h; y++) for (let c = 0; c < C; c++) { const v = col[(y * S + s) * C + c]; sum[(y + 1) * C + c] = sum[y * C + c] + v; sq += v * v; }
-    let all = sq, best = 0, b = 0; for (let c = 0; c < C; c++) all -= sum[h * C + c] ** 2 / h;
-    for (let y = Math.round(h * .1); y < h * .9; y++) { let v = 0; for (let c = 0; c < C; c++) v += (sum[y * C + c] / y - (sum[h * C + c] - sum[y * C + c]) / (h - y)) ** 2; v *= y * (h - y) / h; if (v > best) { best = v; b = y; } }
-    at.push(b); ok.push(best > .45 * all && best * h / (b * (h - b)) > 480);
-  }
-  let top = []; for (let i = 0; i < S; i++) for (let j = i + 5; j < S; j++) { const k = (at[j] - at[i]) / (j - i); if (Math.abs(k) * S > h * .09) continue; const on = []; for (let s = 0; s < S; s++) if (ok[s] && Math.abs(at[s] - at[i] - k * (s - i)) < h * .035) on.push(s); if (on.length > top.length) top = on; }
-  return top.length < 11 ? null : top.reduce((a, s) => a + at[s], 0) / top.length / h;
-}
-function sky(d, w, h, up) { // 그 선 위가 하늘처럼 밝고 매끈한지
-  const at = Math.round(up * h); let a = 0, b = 0, g = 0, n = 0, m = 0, f = 0, k = 0; for (let y = 1; y < h - 1; y += 2) for (let x = 2; x < w - 2; x += 2) { const i = (y * w + x) * 4, v = luma(d, i); if (y < at - 4) { a += v; g += Math.abs(luma(d, i + 8) - luma(d, i - 8)); n++; } else if (y > at + 4) { b += v; m++; } if (y > h * .94) { f += v; k++; } }
-  return n > 60 && m > 60 && g / n < 9 && a / n > b / m + 8 && Math.abs(a / n - f / k) > 8; // 맨 아래가 위와 같은 색이면 흰 종이 위에 놓인 물건이다
-}
-function vanish(d, w, h) { // 길이나 복도처럼 선들이 모이는 곳(화면 비율 0~1). 없으면 null
-  const L = new Float32Array(w * h), E = []; for (let i = 0; i < w * h; i++) L[i] = luma(d, i * 4);
-  for (let y = 2; y < h - 2; y += 2) for (let x = 2; x < w - 2; x += 2) { const i = y * w + x, a = L[i + 1] - L[i - 1] + (L[i + 1 + w] - L[i - 1 + w] + L[i + 1 - w] - L[i - 1 - w]) / 2, b = L[i + w] - L[i - w] + (L[i + w + 1] - L[i - w + 1] + L[i + w - 1] - L[i - w - 1]) / 2, m = Math.hypot(a, b); if (m > 40 && Math.abs(a * b) > .16 * m * m) E.push([x, y, a / m, b / m, Math.min(m, 160)]); } // 비스듬한 선만
-  if (E.length < 90) return null; let all = 0; for (const e of E) all += e[4];
-  const count = (X, Y, near) => { const side = [0, 0, 0, 0]; let v = 0; for (const [x, y, a, b, m] of E) { const dx = x - X, dy = y - Y; if (Math.abs(dx * a + dy * b) < near && dx * dx + dy * dy > 500) { v += m; side[(dx > 0) + 2 * (dy > 0)] += m; } } return { v, side, X, Y }; };
-  const G = 16, H = Math.round(G * h / w), cell = w / G; let best = { v: 0 }; for (let r = 0; r < H; r++) for (let c = 0; c < G; c++) { const q = count((c + .5) * cell, (r + .5) * cell, w * .034); if (q.v > best.v) best = q; }
-  const [X0, Y0] = [best.X, best.Y]; best = { v: 0 }; for (let r = -4; r <= 4; r++) for (let c = -4; c <= 4; c++) { const q = count(X0 + c * cell / 5, Y0 + r * cell / 5, w * .018); if (q.v > best.v) best = q; } best.x = best.X / w; best.y = best.Y / h; // 거칠게 찾고 그 둘레를 촘촘히
-  const [, , l, r2] = best.side, share = best.v / all; return share > .17 && l > .12 * best.v && r2 > .12 * best.v && best.x > .2 && best.x < .8 && best.y > .15 && best.y < .75 ? { x: best.x, y: best.y, share } : null; // 아래 양쪽에서 모여야 길이다
-}
-function fits(subjects, r, line) { // line: 풍경에서 지평선 높이(화면 폭 = 1)
-  if (!subjects.length && line != null) { const v = (line - r[1]) / (r[3] - r[1]); return v < .1 || v > .9 ? 0 : .7 * near(Math.min(Math.abs(v - 1 / 3), Math.abs(v - 2 / 3)), .06); }
+function fits(subjects, r) {
   const m = subjects.map(s => middle(inCrop(s.box, r)));
   if (m.length >= 3) {
     const tri = Math.abs((m[1][0] - m[0][0]) * (m[2][1] - m[0][1]) - (m[2][0] - m[0][0]) * (m[1][1] - m[0][1])) / 2;
@@ -330,9 +323,8 @@ function person(t, r) { // 사람 한 명을 어디에 둘지. u, v: 지금 자�
   if (standing(t)) { const u = t.face ? middle(inCrop(t.face.box, r))[0] : (b[0] + b[2]) / 2; return { u, v: b[3], tu: side(u), tv: .94 }; }
   if (!t.face) return null; const q = inCrop(t.face.box, r), u = (q[0] + q[2]) / 2, eye = ((t.face.at[0][1] + t.face.at[1][1]) / 2 - r[1]) / (r[3] - r[1]); return { u, v: eye, tu: side(u), tv: q[3] - q[1] > .34 ? .4 : .35 };
 }
-function snap(r, kind, s, all, live, line) { // 고른 틀을 주인공이 구도 선에 딱 걸리도록 조금 민다
+function snap(r, kind, s, all, live) { // 고른 틀을 주인공이 구도 선에 딱 걸리도록 조금 민다
   const t = s[0], W = r[2] - r[0], H = r[3] - r[1], move = (x, y) => [r[0] + x, r[1] + y, r[2] + x, r[3] + y], keep = ([x, y]) => [clamp(x, -r[0], 1 - r[2]), clamp(y, -r[1], all - r[3])];
-  if (!t) { if (line == null) return r; const v = (line - r[1]) / H, to = v < .5 ? LINES[0] : LINES[2]; let dy = Math.abs(v - to) < .03 || Math.abs(v - to) > .24 ? 0 : (v - to) * H; if (!live) [, dy] = keep([0, dy]); else dy = clamp(dy, -r[1] - .2 * all, all - r[3] + .2 * all); return move(0, dy); } // 풍경: 지평선을 가까운 가로선에
   const p = s.length === 1 ? person(t, r) : null;
   if (p) { // 사람: 화면 밖으로 옮기는 것도 시킨다. 상반신은 얼굴만 다 들어오면 된다
     let dx = p.u - p.tu, dy = p.v - p.tv; if (Math.abs(dx) < .04 || Math.abs(dx) > .28) dx = 0; if (Math.abs(dy) < .05 || Math.abs(dy) > .36) dy = 0; dx *= W; dy *= H; if (!live) [dx, dy] = keep([dx, dy]);
@@ -351,9 +343,22 @@ function badCut(s, r) { // 사람을 아래에서 자를 때 관절(목·손목�
   return [[.8, 1.5], [3.7, 4.3], [5.2, 6.2], [6.9, 7.6]].some(([a, b]) => at > a && at < b) ? 1 : 0;
 }
 
-async function plan({ small, w, h, ar, live }, { subjects, rest }) {
-  const crops = candidates(ar), up = subjects.length ? null : horizon(small, w, h) ?? skyline(small, w, h), line = up == null ? null : up / ar;
-  const main = subjects[0], whole = main && union(subjects.map(q => q.box)), score = new Float32Array(crops.length);
+async function vista({ small, w, h, ar, live }, { rest, post }, room) { // 풍경과 실내: 잡은 화면을 먼저 믿는다. 당기라고 하지 않고, 흠이 뚜렷할 때만 조금 옮기게 한다
+  const all = 1 / ar, crops = candidates(ar, live ? [1] : SCALES.slice(0, 5)), base = await rateCrops(small, w, h, ar, crops), flat = room ? null : horizon(small, w, h)?.y ?? null, edge = flat ?? (room ? null : skyline(small, w, h)), water = edge != null && pool(small, w, h, edge) > .6, y = edge != null && (water || sky(small, w, h, edge)) ? edge : null, van = vanish(small, w, h), low = y != null && rich(small, w, h, y), mir = mirror(small, w, h, crops[0], ar);
+  const half = crops.map(r => rest.reduce((a, q) => { const k = q.p > .45 && q.kind !== 'table' && q.kind !== 'room' ? area(common(q.box, r)) / area(q.box) : 0; return a + (k > .08 && k < .9 ? .12 : 0); }, 0)); // 반쯤 걸린 사람이나 차
+  let best = 0; for (let i = 1; i < crops.length; i++) if (base[i] - half[i] > base[best] - half[best]) best = i; const gap = base[best] - half[best] - base[0] + half[0]; if (gap < .5) best = 0; // 찍은 사진을 자를 때도 훨씬 나을 때만
+  let r = crops[best]; const W = r[2] - r[0], H = r[3] - r[1], at = v => (v * all - r[1]) / H, across = u => (u - r[0]) / W, over = live ? .2 : 0; let dx = 0, dy = 0;
+  if (van) { const u = across(van.x), c = Math.abs(u - .5); if (c > .035 && c < .13) dx = u - .5; } // 거의 가운데인데 살짝 빗나간 것이 가장 어색하다
+  else { const v = y == null ? null : at(y), u = post && across(post.x), c = post && Math.abs(u - .5); if (water) { if (Math.abs(v - .5) > .05 && Math.abs(v - .5) < .2) dy = v - .5; } else if (v != null && flat != null && Math.abs(v - .5) < .055 && mir < .72) dy = v - (low ? LINES[2] : LINES[0]); if (post && c > .035 && c < .1) dx = u - .5; } // 곧은 지평선이 한가운데를 자르면 위나 아래로. 산등성이처럼 들쭉날쭉한 것은 그대로 둔다
+  const X = clamp(r[0] + dx * W, -over, 1 - W + over), Y = clamp(r[1] + dy * H, -over * all, all - H + over * all); r = [X, Y, X + W, Y + H];
+  const line = y == null ? null : at2(y * all, r[1], H), vx = van && { x: at2(van.x, r[0], W), y: at2(van.y * all, r[1], H), share: van.share }, px = post && { x: at2(post.x, r[0], W) }, seen = v => v > .08 && v < .92;
+  return { x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: false, cut: null, gap, rate: base[0], kept: !best && !dx && !dy, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, view: true, low, pool: water, mirror: mir, eye: null,
+    line: line != null && seen(line) ? line : null, vanish: vx && seen(vx.x) && seen(vx.y) ? vx : null, post: px && seen(px.x) ? px : null, kind: mir > .72 ? 'symmetry' : 'thirds', fit: 0, fitNow: 0 };
+}
+const at2 = (v, a, n) => (v - a) / n;
+async function plan(q, chosen) {
+  if (!chosen.subjects.length) return vista(q, chosen, q.mode === 'room'); const { small, w, h, ar, live, scales } = q, { subjects, rest } = chosen;
+  const crops = candidates(ar, scales ?? SCALES), main = subjects[0], whole = main && union(subjects.map(q => q.box)), score = new Float32Array(crops.length);
   crops.forEach((r, i) => { // 먼저 규칙으로 매기고
     let s = 0;
     subjects.forEach((q, k) => {
@@ -375,7 +380,7 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
       const inside = area(common(q.box, r)) / area(q.box);
       if (q.legs) s -= .8 * inside; else if (inside > .08 && inside < .9) s -= .12;
     }
-    score[i] = s + .75 * fits(subjects, r, line);
+    score[i] = s + .75 * fits(subjects, r);
   });
   const pick = [...crops.keys()].sort((a, b) => a && b ? score[b] - score[a] || a * 7919 % 389 - b * 7919 % 389 : a - b).slice(0, 170), base = await rateCrops(small, w, h, ar, pick.map(i => crops[i])); // 규칙에 맞는 틀만 AI가 본다. 전부 보는 것보다 두 배 빠르다
   let best = 0; pick.forEach((i, k) => { score[i] += base[k]; if (k && score[i] > score[best]) best = i; });
@@ -402,17 +407,12 @@ async function plan({ small, w, h, ar, live }, { subjects, rest }) {
       if (X || Y) r = [X, Y, 1 + X, all + Y];
     }
   }
-  if (!back && r[0] >= 0 && r[1] >= 0 && r[2] <= 1.001 && r[3] <= all + .001) r = snap(r, kindOf(subjects, r, small, w, h, ar), subjects, all, live, line);
-  const W = r[2] - r[0], H = r[3] - r[1], van = subjects.length ? null : vanish(small, w, h);
-  if (van && !back) { // 길이 모이는 곳이 구도 선 위에 오게 틀을 옮긴다. 폰을 움직이면 되니 화면 밖으로 조금 나가도 된다
-    const u = (van.x - r[0]) / W, v = (van.y / ar - r[1]) / H, over = live ? .14 : 0;
-    if (u > .1 && u < .9 && v > .1 && v < .9) { const x = clamp(r[0] + (u - (Math.abs(u - .5) < .12 ? .5 : u < .5 ? 1 / 3 : 2 / 3)) * W, -over, 1 - W + over), y = clamp(r[1] + (v - clamp(v, .33, .6)) * H, -over, all - H + over); r = [x, y, x + W, y + H]; }
-  }
+  if (!back && r[0] >= 0 && r[1] >= 0 && r[2] <= 1.001 && r[3] <= all + .001) r = snap(r, kindOf(subjects, r, small, w, h, ar), subjects, all, live);
+  const W = r[2] - r[0];
   for (const s of subjects) s.cut = s.box[0] < e && r[0] < -e || s.box[2] > 1 - e && r[2] > 1 + e || s.box[1] < e && r[1] < -e || s.box[3] > all - e && r[3] > all + e;
-  const at = van && { x: (van.x - r[0]) / W, y: (van.y / ar - r[1]) / (r[3] - r[1]), share: van.share };
   return {
-    vanish: at && at.x > .1 && at.x < .9 && at.y > .1 && at.y < .9 ? at : null, x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
-    line: line == null ? null : (line - r[1]) / (r[3] - r[1]), kind: kindOf(subjects, r, small, w, h, ar), eye: subjects.length === 1 ? person(subjects[0], r)?.tv ?? null : null, fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),
+    vanish: null, line: null, x: (r[0] + r[2]) / 2, y: (r[1] + r[3]) / 2, w: W, r, back: !!back, partial: r[0] < 0 || r[1] < 0 || r[2] > 1.001 || r[3] > all + .001, cut, gap, rate, kept: r[0] === 0 && r[1] === 0 && W === 1,
+    kind: kindOf(subjects, r, small, w, h, ar), eye: subjects.length === 1 ? person(subjects[0], r)?.tv ?? null : null, fit: fits(subjects, r), fitNow: fits(subjects, crops[0]), mirror: mirror(small, w, h, crops[0], ar),
   };
 }
 
@@ -459,9 +459,13 @@ async function skeleton(rgba, ar, box) { // 사람 하나의 관절 17곳 [x, y,
 /* ---------- 창구 ---------- */
 const JOBS = {
   async look(q) { // 무엇이 있는지. small이 있으면 추천 구도까지
-    const found = await findThings(q.det, q.ar), faces = found.faces, things = tidy(found.things), chosen = await findMain(q, things, chooseSubjects(things, q.ar, q.mode, q.pick, q.was)), p = q.small ? await plan(q, chosen) : null;
-    if (q.body) for (const t of chosen.subjects.filter(t => t.kind === 'person' && !t.many).slice(0, 2)) t.body = await skeleton(q.det, q.ar, t.box); // 포즈를 볼 때만
-    return { ...chosen, faces, ar: q.ar, plan: p };
+    const found = await findThings(q.det, q.ar), faces = found.faces, things = tidy(found.things), P = q.mode === 'auto' && !q.pick && sort && found.inside ? sceneOf(found.inside, q.ar) : null; if (P) stars(things, P, q.ar, q.was); // 고르지 않았으면 장면부터 알아본다
+    let mode = P ? genre(things, P, q.ar) : q.mode; let chosen = chooseSubjects(things, q.ar, mode, q.pick, q.was); if (!P || chosen.subjects.length || P.food + P.item + P.pet > .4) chosen = await findMain({ ...q, mode }, things, chosen);
+    if (P && mode === 'auto' && !chosen.subjects.length) mode = P.room > P.view + P.ride ? 'room' : 'view'; const top = chosen.subjects[0], scene = ['view', 'room'].includes(mode) || !top ? mode : q.mode !== 'auto' ? q.mode : top.kind === 'person' || top.kind === 'pet' ? top.kind : top.kind === 'car' ? 'ride' : ['dish', 'cake', 'fruit', 'cup', 'glass'].includes(top.kind) ? 'food' : 'item';
+    if (q.small && !top && mode === 'view') chosen.post = (await salient(q.det, q.ar)).find(b => !things.some(t => t.kind !== 'room' && t.p > .4 && area(common(t.box, b.box)) > .3 * area(b.box)) && (b.peak || b.box[3] - b.box[1] > 1.9 * (b.box[2] - b.box[0])) && b.size > .025 && (b.box[3] - b.box[1]) * q.ar > .3 && b.box[0] > .02 && b.box[2] < .98); // 탑이나 나무처럼 높이 솟은 것
+    if (chosen.post) chosen.post = { x: (chosen.post.box[0] + chosen.post.box[2]) / 2 };
+    const p = q.small ? await plan({ ...q, mode }, chosen) : null; if (q.body) for (const t of chosen.subjects.filter(t => t.kind === 'person' && !t.many).slice(0, 2)) t.body = await skeleton(q.det, q.ar, t.box); // 포즈를 볼 때만
+    return { ...chosen, faces, ar: q.ar, plan: p, scene, open: P ? P.view + .5 * P.ride > .3 : false };
   },
   async grade(q) { // 줄인 사진(높이 256) → 전문 보정가라면 색을 어떻게 옮길지 적은 표(33³). who: 인물 보정가에게 묻는다
     const w = q.px.length / 1024, n = 256 * w, x = new Float32Array(3 * n); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) x[c * n + i] = q.px[i * 4 + c] / 255; return (await (q.who ? glow : hand).run({ image: new ort.Tensor('float32', x, [1, 3, 256, w]) })).lut.data;

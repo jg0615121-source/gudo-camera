@@ -62,7 +62,7 @@ export function suggest(who, { ar, front, zoom, min, max, things = [], view = fa
   const table = things.some(t => ['cup', 'glass', 'dish', 'cake', 'table'].includes(t.kind)), seat = things.some(t => ['벤치', '의자', '소파'].includes(t.name)), low = who.find(b => b.sit)?.sit, sit = low && seat ? 'chair' : low, close = who.every(b => !b.at.ka && !b.at.kb) || !!sit, list = [];
   for (const q of [...mine, ...Object.values(POSES)]) {
     if (!!q.two !== who.length > 1 || !q.photo && !!q.self !== front) continue; const [g] = new Act(q).goals(ar), need = g.u / who[0].head.u, z = zoom * need; let s = q.photo ? -9 : list.length * .05;
-    if (!front) s += Math.max(0, Math.log2(min / z)) * 1.4 + Math.max(0, Math.log2(z / Math.min(max, 4))) * 2; // 뒤로 물러나야 하는 포즈는 뒤로
+    if (!front) s += Math.max(0, Math.log2(min / z)) * 1.4 + Math.max(0, Math.log2(z / max)) * 2; // 뒤로 물러나야 하는 포즈는 뒤로
     s += q.sit ? sit ? q.sit === sit ? -1.6 : -.4 : seat && q.sit === 'chair' ? -.3 : .7 : sit && q.at[2] < .13 ? 1.4 : 0; s += q.table ? table && close ? -1.1 : 4 : 0; s += q.view ? view ? -.8 : 1 : 0; s += used.includes(q.id) ? .5 - used.indexOf(q.id) * .06 : 0;
     const x = clamp((who[0].head.x - .5) * need + .5, 0, 1), turned = !q.photo && who.length < 2 && Math.abs(1 - q.at[0] - x) < Math.abs(q.at[0] - x) - .06; list.push({ q, s, turned });
   }

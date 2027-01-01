@@ -135,15 +135,15 @@ async function see(s) { // AI로 사진을 다시 본다
   if (ai.state !== 'ready') return false;
   const { pic, rec } = s, at = felt(rec), ar = pic.width / pic.height, ask = pick => ai.look((c, w, h) => c.drawImage(pic, 0, 0, w, h), ar, { live: false, mode: at?.mode ?? 'auto', pick }), was = s.main; let look = await ask(null);
   if (was && !was.many && !look.subjects.some(q => share01(q.box, was.box) > .3)) { // 찍기 전에 보던 주인공을 놓쳤으면 그 자리를 짚어 다시 본다
-    look = await ask([(was.box[0] + was.box[2]) / 2, (was.box[1] + was.box[3]) / 2]); if (look.subjects[0].name === '주인공' || share01(look.subjects[0].box, was.box) < .3) look.subjects[0] = { ...look.subjects[0], ...was };
+    look = await ask([(was.box[0] + was.box[2]) / 2, (was.box[1] + was.box[3]) / 2]); if (!look.subjects[0].name || share01(look.subjects[0].box, was.box) < .3) look.subjects[0] = { ...look.subjects[0], ...was };
   }
-  const top = look.subjects[0]; if (was && top && top.kind !== 'person' && was.name !== '주인공' && share01(top.box, was.box) > .45) Object.assign(top, { name: was.name, kind: was.kind }); // 찍을 때 부르던 이름을 그대로 쓴다
+  const top = look.subjects[0]; if (was && top && top.kind !== 'person' && was.name && share01(top.box, was.box) > .45) Object.assign(top, { name: was.name, kind: was.kind }); // 찍을 때 부르던 이름을 그대로 쓴다
   if (!pic.width) return false; s.look = look; s.main = look.subjects[0] ?? null;
   s.score = review({ img: pic, look, pose: at?.pose ?? null, zoom: at?.zoom ?? 1, info: rec.info, front: at?.front, mode: at?.mode ?? 'auto', steps: at?.steps ?? [1, 2], rule: at?.rule, guided: !!(at?.fit || at?.guided), long: seenAt(rec) }); return true;
 }
 async function think(s) {
   const known = !!s.score && !!s.tone?.pro; if (!await see(s) || P.s !== s) return; const q = s.score, e = s.edit; if (!known) { await tone(s); if (P.s !== s) return; }
-  if ((s.rec.album || !felt(s.rec)?.pose) && e.rot == null && q.tilt != null && q.by === 'v' && Math.abs(q.tilt) > .5 && Math.abs(q.tilt) <= 6) { s.rot = q.tilt; if (!e.crop) s.crop = place(s, s.cropId === 'best' ? s.best : s.full); fit(); } // 앨범 사진과 센서 없이 찍은 사진은 사진 속 세로선으로 수평을 맞춘다
+  if ((s.rec.album || !felt(s.rec)?.pose) && e.rot == null && q.tilt != null && q.by && Math.abs(q.tilt) > .4 && Math.abs(q.tilt) <= 6) { s.rot = q.tilt; if (!e.crop) s.crop = place(s, s.cropId === 'best' ? s.best : s.full); fit(); } // 앨범 사진과 센서 없이 찍은 사진은 사진 속 세로선이나 수평선으로 수평을 맞춘다
   const p = s.look.plan; s.idea = p.kept || p.gap < .2 ? null : { x: s.view.x + p.x * s.view.w, y: s.view.y + p.y * s.view.w, w: p.w * s.view.w, ar: s.view.ar };
   making = null; s.rec.score = s.total = total(q.v); s.now ??= composed(s); s.best1 = suit(s.main, s.old); if (P.tab !== 'card') draw(); strip(); panel(); comment(s); if (P.tab !== 'card') await pocket(s); changedQuiet(s); roll.put(s.rec);
 }
