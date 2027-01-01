@@ -1,6 +1,6 @@
 // 화면·사진을 줄여서 폰 안의 AI(brain.js 워커)에게 묻는 창구
 export const sheet = (w, h, read) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const p = c.getContext('2d', read && { willReadFrequently: true }); p.imageSmoothingQuality = 'high'; return [c, p]; };
-const [half, halfPen] = sheet(832, 832), [det, detPen] = sheet(416, 416, true), [small, smallPen] = sheet(256, 352, true);
+const [half, halfPen] = sheet(832, 832, true), [det, detPen] = sheet(416, 416, true), [small, smallPen] = sheet(256, 352, true);
 const wait = new Map();
 let worker = null, seq = 0;
 
@@ -32,10 +32,11 @@ export const ai = {
     if (full) {
       small.width = snap(ar >= 1 ? 256 * ar : 256); small.height = snap(ar >= 1 ? 256 : 256 / ar); smallPen.imageSmoothingQuality = 'high';
       smallPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, small.width, small.height);
-      Object.assign(q, { small: smallPen.getImageData(0, 0, small.width, small.height).data, w: small.width, h: small.height });
+      Object.assign(q, { small: smallPen.getImageData(0, 0, small.width, small.height).data, w: small.width, h: small.height, big: halfPen.getImageData(0, 0, dw * 2, dh * 2).data, bw: dw * 2, bh: dh * 2 }); // big: 컷을 잘라 다시 매길 만큼 큰 그림
     }
-    return send('look', q, [q.det.buffer, ...(q.small ? [q.small.buffer] : [])]);
+    return send('look', q, [q.det.buffer, ...(q.small ? [q.small.buffer, q.big.buffer] : [])]);
   },
+  judge(paint, ar) { const [det] = ai.show(paint, ar); return send('judge', { det, ar, k: seq }, [det.buffer]); }, // 지금 화면의 구도 점수와 무엇인지만. 가벼워서 1초에 두세 번 물어도 된다
   cut: px => send('cut', { px }, [px.buffer]), // px: 256×256 RGBA → 주인공의 모양
   grade: (px, who) => send('grade', { px, who }, [px.buffer]), // px: 높이 256 RGBA → 색 표. who면 인물 보정가
 };

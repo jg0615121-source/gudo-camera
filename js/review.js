@@ -1,6 +1,7 @@
 // 찍은 사진을 항목별로 재고, 다음 컷에서 고칠 것 하나를 말해준다.
 import { sheet } from './ai.js';
 import { lean } from './scene.js';
+import { FAIR, GOOD } from './land.js';
 import { measure, pole, lightCheck, backCheck, rangeCheck, angleCheck, ruleOf, company, clamp, its } from './coach.js';
 
 const gray = (d, n) => { const g = new Float32Array(n); for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11; return g; };
@@ -38,6 +39,7 @@ export function review({ img, look, pose = null, zoom = 1, info = null, front = 
     if (side) v.comp = { v: 40, issue: 'cut', msg: `${its(main)}${side} 끝에서 잘렸어요.` };
     else if (plan.gap > .22 && (plan.w < .88 || Math.hypot(dx, dy) > .06)) v.comp = { v: Math.round(clamp(74 - 24 * clamp((plan.gap - .1) / 1.1, 0, 1), 50, 72)), issue: 'frame', msg: near ? "조금 더 크게 담으면 좋아요. 자르기의 '추천'을 눌러 보세요." : "자리를 조금 옮기면 더 안정돼 보여요. 자르기의 '추천'을 눌러 보세요." };
   }
+  const g = look.good; if (g != null) { const C = plan?.cuts, up = C?.list.find(q => q.good > g + 10 && q.good >= FAIR), low = g < FAIR && !guided; v.comp = { v: Math.round(v.comp?.issue === 'cut' ? Math.min(g, 40) : g), issue: v.comp?.issue === 'cut' ? 'cut' : low ? 'frame' : null, msg: v.comp?.issue === 'cut' ? v.comp.msg : g >= GOOD ? '지금 구도가 좋아요.' : up ? `${up.say}.` : C ? `${C.now.calm.replace(/ ?(..쪽부터 )?천천히 둘러보.*$/, '')}`.replace(/([^.])$/, '$1.') : g >= FAIR ? '무난해요.' : '아직 아쉬워요. 찍을 것 하나만 크게 담아 보세요.' }; } // 사람들 점수로 배운 눈이 매긴 그대로. 찍기 전 화면에 보이던 점수와 같은 눈금이다
   const c = plan?.cuts; if (c && !v.comp) { const lack = Math.max(0, (c.list[0]?.v ?? -9) - c.now.v), k = c.now.id ? c.now.k : 0; v.comp = { v: Math.round(clamp(80 + 13 * k + 5 * clamp(c.now.g, -1, 1.2) - 25 * Math.max(0, lack - c.edge + .02) - (c.ahead ? 8 + 10 * Math.min(1, c.ahead.gain) : 0), 55, 97)), issue: null, msg: lack > c.edge ? `${c.list[0].say}.` : c.ahead ? `${c.ahead.say}.` : k > .5 ? `${c.now.name} 구도가 잡혔어요.` : '지금 구도가 좋아요.' }; } // 풍경: 잘라 본 컷들과 견준다
   v.comp ??= { v: Math.round(clamp(96 - (plan?.gap ?? .1) / .22 * 14, 78, 96)), issue: null, msg: '구도가 좋아요.' };
   const notes = Object.keys(PART).filter(k => v[k]?.issue && !['flat', 'level'].includes(v[k].issue)).sort((a, b) => (v[a].v - 60) * PART[a] - (v[b].v - 60) * PART[b]).map(k => v[k].msg);

@@ -9,10 +9,13 @@ def leb(n):
         b = n & 127; n >>= 7; o += bytes([b | 128 if n else b])
         if not n: return o
 os.makedirs(f'{OUT}/models', exist_ok=True)
-for f in sorted(os.listdir(f'{SRC}/models')): # 모델을 빈 wasm 모듈의 딸린 자료로 싼다. 클로드의 화면은 .onnx와 .bin을 내주지 않는다
-    d = open(f'{SRC}/models/{f}', 'rb').read(); body = leb(5) + b'model' + d; open(f'{OUT}/models/{f.rsplit(".", 1)[0]}.wasm', 'wb').write(b'\0asm\x01\0\0\0' + b'\0' + leb(len(body)) + body)
-b = open(f'{OUT}/js/brain.js', encoding='utf-8').read(); n = b.count(".onnx', ") + b.count("scene2.bin', "); assert n == 10, n
-open(f'{OUT}/js/brain.js', 'w', encoding='utf-8').write(b.replace(".onnx', ", ".wasm', ").replace("scene2.bin', ", "scene2.wasm', "))
+L = sorted(os.listdir(f'{SRC}/models')); as_wasm = {f: f.rsplit('.', 1)[0] + ('bin' if f.endswith('.bin') and f[:-4] + '.onnx' in L else '') + '.wasm' for f in L} # 모델을 빈 wasm 모듈의 딸린 자료로 싼다. 클로드의 화면은 .onnx와 .bin을 내주지 않는다
+assert len(set(as_wasm.values())) == len(L); b = open(f'{OUT}/js/brain.js', encoding='utf-8').read()
+for f in os.listdir(f'{OUT}/models'): os.remove(f'{OUT}/models/{f}')
+for f, w in as_wasm.items():
+    d = open(f'{SRC}/models/{f}', 'rb').read(); body = leb(5) + b'model' + d; open(f'{OUT}/models/{w}', 'wb').write(b'\0asm\x01\0\0\0' + b'\0' + leb(len(body)) + body)
+    assert b.count(f"models/{f}', ") == 1, f; b = b.replace(f"models/{f}', ", f"models/{w}', ")
+open(f'{OUT}/js/brain.js', 'w', encoding='utf-8').write(b)
 shutil.copy(f'{SRC}/style.css', f'{OUT}/style.css'); shutil.copy(f'{SRC}/THIRD_PARTY.md', f'{OUT}/third_party.txt'); # 쓴 모델과 라이브러리의 허락 글
 s = open(f'{SRC}/index.html', encoding='utf-8').read()
 def cut(s, a, b=''): assert a in s, a; return s.replace(a, b, 1)

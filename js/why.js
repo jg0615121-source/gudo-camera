@@ -4,11 +4,11 @@ const ON = '#ffd60a', pct = v => Math.round(Math.min(1, Math.max(0, v)) * 100), 
 const jo = (s, a, b) => s + ((s.charCodeAt(s.length - 1) - 44032) % 28 > 0 ? a : b);
 
 const glue = t => t.replace(/%(?=[가-힣])/g, '%\u2060'); // '65%로'가 숫자와 글자 사이에서 줄이 바뀌지 않게
-// pane: { pic, size: [가로, 세로], crop: 보여 줄 자리, frame: 추천 틀, lines: 맞출 줄, mark: 잰 것, tags: 무엇이 얼마나 있는지, name, rank }. 자리는 모두 그림에 대한 비율
+// pane: { pic, size: [가로, 세로], crop: 보여 줄 자리, frame: 추천 틀, lines: 맞출 줄, mark: 잰 것, tags: 무엇이 얼마나 있는지, name, good }. 자리는 모두 그림에 대한 비율
 export function paste(p, pic, [a, b, c, d], [x, y, w, h]) { // 그림에서 그 자리를 그린다. 그림 밖은 비워 둔다
   const [u0, v0, u1, v1] = [Math.max(0, a), Math.max(0, b), Math.min(1, c), Math.min(1, d)], X = u => x + (u - a) / (c - a) * w, Y = v => y + (v - b) / (d - b) * h; if (u1 > u0 && v1 > v0) p.drawImage(pic, u0 * pic.width, v0 * pic.height, (u1 - u0) * pic.width, (v1 - v0) * pic.height, X(u0), Y(v0), X(u1) - X(u0), Y(v1) - Y(v0));
 }
-function draw({ pic, size: [w, h], crop = [0, 0, 1, 1], frame, lines = [], mark, tags, name, rank }, high) { // rank가 없으면 등수를 적지 않는다
+function draw({ pic, size: [w, h], crop = [0, 0, 1, 1], frame, lines = [], mark, tags, name, good }, high) { // good이 없으면 점수를 적지 않는다
   const [a, b, c, d] = crop, cw = (c - a) * w, ch = (d - b) * h, W = high * cw / ch, k = Math.min(3, devicePixelRatio || 1), v = el('canvas', { width: Math.round(W * k), height: Math.round(high * k) }), p = v.getContext('2d'), X = x => (x - a) / (c - a) * W, Y = y => (y - b) / (d - b) * high;
   v.style.width = W + 'px'; p.scale(k, k); p.imageSmoothingQuality = 'high'; if (a < 0 || b < 0 || c > 1 || d > 1) { p.fillStyle = '#3a3a3c'; p.fillRect(0, 0, W, high); } p.drawImage(pic, Math.max(0, a) * w, Math.max(0, b) * h, (Math.min(1, c) - Math.max(0, a)) * w, (Math.min(1, d) - Math.max(0, b)) * h, X(Math.max(0, a)), Y(Math.max(0, b)), X(Math.min(1, c)) - X(Math.max(0, a)), Y(Math.min(1, d)) - Y(Math.max(0, b))); p.lineJoin = p.lineCap = 'round';
   const line = (pts, color, wide) => { p.beginPath(); pts.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); p.strokeStyle = 'rgba(0,0,0,.4)'; p.lineWidth = wide + 1.6; p.stroke(); p.strokeStyle = color; p.lineWidth = wide; p.stroke(); };
@@ -25,7 +25,7 @@ function draw({ pic, size: [w, h], crop = [0, 0, 1, 1], frame, lines = [], mark,
     else if (x != null) { line([[X(x), 0], [X(x), high]], ON, 1.75); tag(`${pct((x - a) / (c - a))}%`, X(x) + 5, high - 22); }
   }
   for (const q of tags ?? []) { const t = `${q.t} ${pct(q.v)}%`; p.font = '600 12px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif'; tag(t, X(q.x) - p.measureText(t).width / 2 - 4, Y(q.y) - 8, '#fff'); } // 무엇이 몇 %인지
-  return el('figure', {}, v, el('figcaption', {}, el('b', { textContent: name }), rank ? `${rank}등` : null));
+  return el('figure', {}, v, el('figcaption', {}, el('b', { textContent: name }), good == null ? null : `${Math.max(1, Math.round(good))}점`));
 }
 // left, right: 위의 pane. right가 없으면 한 장만. rows: [[무엇, 설명]]
 export function showWhy({ title, left, right, rows }) {
@@ -33,13 +33,13 @@ export function showWhy({ title, left, right, rows }) {
   $('whyName').textContent = title; $('whyPics').replaceChildren(...list.map(q => draw(q, high))); $('whyRows').replaceChildren(...rows.filter(r => r[1]).flatMap(([k, t]) => [el('dt', { textContent: k }), el('dd', { textContent: glue(t) })])); rise($('why'));
 }
 const THIRD = '보여 줄 것을 3분의 1 줄에 둬요. 한가운데보다 남은 공간까지 보게 돼요.', WHY = { third_l: THIRD, third_r: THIRD, thirds: THIRD, golden: '소용돌이가 모이는 자리에 두면 눈이 그리로 돌아 들어가요.', center: '하나를 크게 보여 줄 때는 한가운데가 가장 또렷해요. 둘레 여백이 같아야 안정돼 보여요.', symmetry: '닮은 장면은 딱 가운데여야 반듯해요. 조금만 어긋나도 실수처럼 보여요.', triangle: '삼각형으로 놓으면 눈이 하나씩 돌아요. 한 줄로 늘어놓으면 밋밋해요.', diagonal_down: '비스듬히 놓으면 앞뒤가 생겨서 깊어 보여요.', diagonal_up: '비스듬히 놓으면 앞뒤가 생겨서 깊어 보여요.', row: '높이를 맞추면 가지런해 보여요.', circle: '둥근 그릇은 위에서 봐야 모양이 온전히 보여요.' };
-export function basisOf(seen, lay, name, lines) { // 물건, 음식, 사람을 잡았을 때의 까닭. 컷의 까닭(reason.js)과 같은 모양
-  const p = seen.plan, t = seen.subjects[0], ar = seen.ar; if (!p?.why || !t) return null; const u = (t.box[0] + t.box[2]) / 2, wide = t.box[2] - t.box[0], frame = [p.r[0], p.r[1] * ar, p.r[2], p.r[3] * ar], stay = p.kept && !p.back, whole = stay || p.partial || p.back, aim = lay.items?.[0]?.to, eye = t.kind === 'person' && t.face && !t.many, who = t.name || '보여 줄 것', cut = p.cut && [['l', '왼쪽'], ['r', '오른쪽'], ['t', '위쪽'], ['b', '아래쪽']].filter(([k]) => p.cut[k] && !(k === 'b' && t.kind === 'person')).map(q => q[1])[0];
-  return { name, lines, self: stay, frame: whole ? null : frame, now: p.why.now, rank: p.why.rank, of: whole && !stay ? 0 : p.why.of, /* 화면 밖으로 옮기거나 물러나야 하면 잘라 본 점수로는 견줄 수 없다 */ mark: { x: u }, to: aim && { x: (aim[0] + aim[2]) / 2, who }, seen: `${jo(who, '이', '가')} 왼쪽에서 ${pct(u)}% 지점이고, 화면 폭의 ${pct(wide)}%를 채워요.${cut ? ` ${cut} 끝에서 잘렸어요.` : ''}`, made: lay.text, rule: lay.kind === 'triangle' && lay.items.length === 1 ? '아래가 넓고 위가 좁으면 안정돼 보여요.' : eye ? '눈을 위쪽 줄에 두면 머리 위가 휑하지 않고 표정부터 보여요.' : WHY[lay.kind.replace(/_(b|l|lb)$/, '')] ?? WHY[lay.kind] ?? '' };
+export function basisOf(seen, lay, name, lines, sour) { // 물건, 음식, 사람을 잡았을 때의 까닭. 컷의 까닭(reason.js)과 같은 모양
+  const p = seen.plan, t = seen.subjects[0], ar = seen.ar; if (!p?.why || !t) return null; const low = sour || p.kept && !p.back && p.why.now.good < 45, u = (t.box[0] + t.box[2]) / 2, wide = t.box[2] - t.box[0], frame = [p.r[0], p.r[1] * ar, p.r[2], p.r[3] * ar], stay = p.kept && !p.back, whole = stay || p.partial || p.back, aim = lay.items?.[0]?.to, eye = t.kind === 'person' && t.face && !t.many, who = t.name || '보여 줄 것', cut = p.cut && [['l', '왼쪽'], ['r', '오른쪽'], ['t', '위쪽'], ['b', '아래쪽']].filter(([k]) => p.cut[k] && !(k === 'b' && t.kind === 'person')).map(q => q[1])[0];
+  return { name, lines, self: stay, frame: whole ? null : frame, now: p.why.now, good: whole && !stay ? null : p.why.good, /* 화면 밖으로 옮기거나 물러나야 하면 아직 안 보이는 곳이라 점수를 매길 수 없다 */ mark: { x: u }, to: aim && { x: (aim[0] + aim[2]) / 2, who }, seen: `${jo(who, '이', '가')} 왼쪽에서 ${pct(u)}% 지점이고, 화면 폭의 ${pct(wide)}%를 채워요.${cut ? ` ${cut} 끝에서 잘렸어요.` : ''}`, made: low ? '' : lay.text, todo: low ? '찍을 것 하나만 크게 담거나 둘레를 치워 보세요.' : '', rule: low ? '볼 것이 흩어져 있으면 눈이 갈 곳을 못 찾아요.' : lay.kind === 'triangle' && lay.items.length === 1 ? '아래가 넓고 위가 좁으면 안정돼 보여요.' : eye ? '눈을 위쪽 줄에 두면 머리 위가 휑하지 않고 표정부터 보여요.' : WHY[lay.kind.replace(/_(b|l|lb)$/, '')] ?? WHY[lay.kind] ?? '' };
 }
-export function scoreOf({ self, now, rank, of }) { // 몇 등인지 한 줄로
-  if (!of) return ''; const head = `${of}가지로 잘라 점수를 매겼어요.`; if (self) return `${head} 지금 이대로가 ${rank}등이에요.`; if (rank === now.rank) return `${head} 지금은 ${now.rank}등이에요.`;
-  return rank < now.rank ? `${head} 지금은 ${now.rank}등, 이\u00a0컷은 ${rank}등이에요.` : `${head} 지금이 ${now.rank}등으로 더 높고 이\u00a0컷은 ${rank}등이에요. 다르게 찍어 보고 싶을 때 쓰세요.`;
+export function scoreOf({ self, now, good }) { // 점수가 무슨 뜻인지 한 줄로
+  const a = now?.good, n = v => Math.max(1, Math.round(100 - v)); if (a == null) return ''; const here = `사람들이 올린 일상 사진 100장과 견주면 ${n(a)}등쯤이에요.`; if (self || good == null) return `${Math.max(1, Math.round(a))}점. ${here}`;
+  return `지금은 ${Math.max(1, Math.round(a))}점, 이\u00a0컷은 ${Math.round(good)}점이에요.${good < a ? ' 점수는 지금이 높으니 다르게 찍어 보고 싶을 때 쓰세요.' : ''} 지금 화면은 ${here}`;
 }
 export function landed({ to }, read) { // 찍은 사진에서 그것이 실제로 어디에 왔는지. { text, mark }
   if (!to || !read) return null; const way = to.y != null ? 'y' : 'x', from = way === 'y' ? '위에서' : '왼쪽에서', same = q => q && { ...q }, edge = way === 'y' && /선$|스카이라인|하늘 끝/.test(to.who), got = { 물가: same(read.fold), '선이 모이는 곳': same(read.van), '트인 곳': same(read.gap) }[to.who] ?? (edge ? read.h != null && { y: read.h } : read.points.filter(p => p.who === to.who).sort((a, b) => Math.abs(a[way] - to[way]) - Math.abs(b[way] - to[way]))[0]), v = got?.[way], want = to[way]; if (v == null || want == null) return null;

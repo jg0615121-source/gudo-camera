@@ -107,5 +107,17 @@ https://github.com/d-li14/mobilenetv3.pytorch · Copyright (c) 2019 Duo LI · MI
 
 사진은 COCO와 LNSIM의 것을 학습에만 썼다. 사진은 여기 들어 있지 않다. `models/scene2.bin`도 같은 사진으로 학습한 작은 표다.
 
+## TinyCLIP (auto, ViT-22M/32, LAION-400M) — `models/see1.onnx`
+https://github.com/wkcn/TinyCLIP · https://github.com/wkcn/TinyCLIP-model-zoo · Copyright (c) Microsoft Corporation · MIT License (위 GAIC과 같은 문구)
+무엇을 비추는지 알아보고, 잘 잡힌 화면인지 점수를 매기는 데 쓴다.
+바꾼 점: 그림을 읽는 쪽만 떼어 ONNX로 옮기고 8비트와 16비트로 줄였다. 칸마다의 특징도 밖으로 나오게 했다.
+
+## 위의 눈에 얹은 작은 표 둘 — `models/see1.bin`, `models/turn1.onnx`
+새로 학습한 것이다. 학습에 쓴 사진은 여기 들어 있지 않다.
+
+- 구도 점수: EVA(Explainable Visual Aesthetics) · https://github.com/kang-gnak/eva-dataset · Chen Kang, Giuseppe Valenzise, Frédéric Dufaux · CC0 1.0. 사진 4,070장마다 서른 명이 넘는 사람이 구도 점수를 주었다.
+- 무엇을 비추는지: COCO와 LNSIM의 사진에 CLIP(https://github.com/openai/CLIP · MIT License) 계열의 더 큰 모델이 적어 준 답.
+- 어느 쪽으로 돌리거나 물러날지: 같은 사진들에서 창을 옮겨 가며 위의 구도 점수로 매긴 것.
+
 ## ONNX Runtime Web 1.31.1 — `lib/`
 https://github.com/microsoft/onnxruntime · Copyright (c) Microsoft Corporation · MIT License
