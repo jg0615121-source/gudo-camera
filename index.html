@@ -29,6 +29,7 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 6.5h15M9.5 6.5V4.3h5v2.2M6.3 6.5l.9 13h9.6l.9-13M10 10.3v5.7M14 10.3v5.7"/></symbol>
   <symbol id="i-look" viewBox="0 0 24 24"><circle cx="9" cy="9.5" r="5"/><circle cx="15" cy="9.5" r="5"/><circle cx="12" cy="14.7" r="5"/></symbol>
   <symbol id="i-tune" viewBox="0 0 24 24"><path d="M4 7h9M18 7h2M4 12h2M11 12h9M4 17h7M16 17h4"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="8.5" cy="12" r="2.3"/><circle cx="13.5" cy="17" r="2.3"/></symbol>
+  <symbol id="i-rub" viewBox="0 0 24 24"><path d="M9.2 19.5 4.3 14.6a1.6 1.6 0 0 1 0-2.3l7.9-7.9a1.6 1.6 0 0 1 2.3 0l5.2 5.2a1.6 1.6 0 0 1 0 2.3l-7.6 7.6ZM8.1 8.5l7.5 7.5M9.2 19.5h10.3"/></symbol>
   <symbol id="i-crop" viewBox="0 0 24 24"><path d="M7 2.5V17h14.5M2.5 7H17v14.5"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M4.5 19.5V13M9.5 19.5V8M14.5 19.5v-9M19.5 19.5V4.5"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5" fill="currentColor"/></symbol>
@@ -130,6 +131,7 @@
     <div data-tab="look"><div id="strip" role="radiogroup" aria-label="색감"></div><label class="rule"><output id="powerValue"></output><input type="range" id="power" min="0" max="100" aria-label="세기"></label></div>
     <div data-tab="tune"><div class="words" id="knobs" role="radiogroup" aria-label="조절"></div><label class="rule"><output id="knobValue"></output><input type="range" id="knob" min="-100" max="100" aria-label="값"></label></div>
     <div data-tab="crop"><div class="words" id="crops" role="radiogroup" aria-label="비율"></div><div id="lean"><button id="quarter" aria-label="90° 돌리기"><svg class="i"><use href="#i-quarter"/></svg></button><label class="rule"><output id="rotValue"></output><input type="range" id="rot" min="-100" max="100" aria-label="기울기"></label></div></div>
+    <div data-tab="erase"><div id="erase" class="talk"></div></div>
     <div data-tab="card"><div class="words" id="cardShape" role="radiogroup" aria-label="모양"></div><div class="words" id="cardPaper" role="radiogroup" aria-label="바탕"></div><div class="words" id="cardLines" role="radiogroup" aria-label="구도 선"></div></div>
   </div>
   <footer>
@@ -138,6 +140,7 @@
     <button data-tab="look"><svg class="i"><use href="#i-look"/></svg>필터</button>
     <button data-tab="tune"><svg class="i"><use href="#i-tune"/></svg>조절</button>
     <button data-tab="crop"><svg class="i"><use href="#i-crop"/></svg>자르기</button>
+    <button data-tab="erase"><svg class="i"><use href="#i-rub"/></svg>지우개</button>
     <button data-tab="card"><svg class="i"><use href="#i-card"/></svg>카드</button>
     <button id="trash"><svg class="i"><use href="#i-trash"/></svg>삭제</button>
   </footer>

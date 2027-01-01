@@ -29,7 +29,9 @@ export const roll = {
     if (rec.blob) return rec.blob; const f = await run('files', 'readonly', s => s.get(rec.id)); if (!f) throw new Error('파일이 없어요'); return rec.blob = new Blob([f.b], { type: f.type || 'image/jpeg' });
   },
   rest(rec) { if (rec.kept) rec.blob = null; }, // 다 봤으면 메모리에서 내린다
-  async drop(rec) { roll.list = roll.list.filter(r => r !== rec); if (rec.url) URL.revokeObjectURL(rec.url); await quiet(run('shots', 'readwrite', s => s.delete(rec.id))); await quiet(run('files', 'readwrite', s => s.delete(rec.id))); },
+  patch(rec, list) { rec.gone = list.length; return quiet(run('files', 'readwrite', s => list.length ? s.put(list, 'g' + rec.id) : s.delete('g' + rec.id))); }, // 지우개로 메운 조각들. 사진 파일은 그대로 두고 따로 둔다
+  async patches(rec) { try { return rec.gone ? await run('files', 'readonly', s => s.get('g' + rec.id)) ?? [] : []; } catch { return []; } },
+  async drop(rec) { roll.list = roll.list.filter(r => r !== rec); if (rec.url) URL.revokeObjectURL(rec.url); await quiet(run('shots', 'readwrite', s => s.delete(rec.id))); for (const k of [rec.id, 'g' + rec.id]) await quiet(run('files', 'readwrite', s => s.delete(k))); },
   face: rec => rec.thumb ? rec.url ??= URL.createObjectURL(rec.thumb) : '',
 };
 try { navigator.storage?.persist?.(); } catch { /* 지원하지 않음 */ }
