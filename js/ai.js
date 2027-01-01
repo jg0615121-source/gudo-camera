@@ -22,11 +22,13 @@ export const ai = {
   },
   drop() { worker?.terminate(); worker = null; ai.state = 'dead'; wait.forEach(w => w.no(new Error('dead'))); wait.clear(); ai.change(); },
   // paint(펜, 가로, 세로): 볼 화면을 그려준다. full이면 추천 구도까지, 아니면 무엇이 있는지만
-  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false, scales = null } = {}) { // scales: 당겨도 화질이 떨어지지 않는 틀 크기
-    const dw = Math.round(ar >= 1 ? 416 : 416 * ar), dh = Math.round(ar >= 1 ? 416 / ar : 416), snap = v => Math.round(v / 32) * 32;
-    paint(halfPen, dw * 2, dh * 2); ai.seen = [half, dw * 2, dh * 2]; // 방금 AI에게 보여 준 그림. 추천 컷의 작은 사진을 여기서 오려 낸다
-    detPen.fillStyle = 'rgb(114,114,114)'; detPen.fillRect(0, 0, 416, 416); detPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, dw, dh);
-    const q = { det: detPen.getImageData(0, 0, 416, 416).data, ar, live, mode, pick, was, body, scales };
+  show(paint, ar) { // AI에게 보여 줄 그림을 그린다
+    const dw = Math.round(ar >= 1 ? 416 : 416 * ar), dh = Math.round(ar >= 1 ? 416 / ar : 416); paint(halfPen, dw * 2, dh * 2); ai.seen = [half, dw * 2, dh * 2]; // 추천 컷의 작은 사진을 여기서 오려 낸다
+    detPen.fillStyle = 'rgb(114,114,114)'; detPen.fillRect(0, 0, 416, 416); detPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, dw, dh); return [detPen.getImageData(0, 0, 416, 416).data, dw, dh];
+  },
+  up(paint, ar) { const [det] = ai.show(paint, ar); return send('up', { det, ar }, [det.buffer]); }, // 어떤 곳인지, 어느 쪽이 위인지
+  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false, scales = null, kinds = null } = {}) { // scales: 당겨도 화질이 떨어지지 않는 틀 크기. kinds: 방금 알아낸 장소
+    const [det, dw, dh] = ai.show(paint, ar), snap = v => Math.round(v / 32) * 32, q = { det, ar, live, mode, pick, was, body, scales, kinds };
     if (full) {
       small.width = snap(ar >= 1 ? 256 * ar : 256); small.height = snap(ar >= 1 ? 256 : 256 / ar); smallPen.imageSmoothingQuality = 'high';
       smallPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, small.width, small.height);

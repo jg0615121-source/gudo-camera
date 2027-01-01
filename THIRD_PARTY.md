@@ -100,5 +100,10 @@ https://github.com/d-li14/mobilenetv3.pytorch · Copyright (c) 2019 Duo LI · MI
 어떤 풍경인지(바다, 호수, 폭포, 산, 숲, 들판, 길, 거리, 건물, 도시, 밤, 하늘, 노을, 눈, 꽃과 풀, 벽, 방) 가르는 데 쓴다.
 바꾼 점: ImageNet으로 학습된 가중치의 마지막 층을 떼고, 17가지를 가르는 층을 새로 학습해 붙였다. 답은 공개 모델 CLIP(https://github.com/openai/CLIP · MIT License)이 붙인 이름을 썼고, 사진은 COCO와 LNSIM의 것을 학습에만 썼다. 사진은 여기 들어 있지 않다. 16비트로 저장했다. `models/scene2.bin`도 같은 사진으로 학습한 작은 표다.
 
+## U²-Netp 하늘 찾기 — `models/sky.onnx`
+https://github.com/xiongzhu666/Sky-Segmentation-and-Post-processing · Copyright (c) 2021 xiongzhu666 · MIT License (위 GAIC과 같은 문구)
+모델의 짜임은 U²-Net(https://github.com/xuebinqin/U-2-Net · Apache License 2.0)의 작은 판이다.
+바꾼 점: ncnn 가중치를 ONNX로 옮기고, 224×224 RGB(0~255)를 바로 받게 앞단을 붙였다.
+
 ## ONNX Runtime Web 1.31.1 — `lib/`
 https://github.com/microsoft/onnxruntime · Copyright (c) Microsoft Corporation · MIT License

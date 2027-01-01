@@ -65,7 +65,7 @@ export function flipped(p) { // 거울에 비친 포즈
   const swap = l => l?.map(q => other[q]); return { ...p, yaw: p.yaw === 2 ? 2 : back(p.yaw), spine: back(p.spine), face: back(p.face), nod: back(p.nod), hips: back(p.hips), shoulders: back(p.shoulders), a: neg(p.b), b: neg(p.a), la: neg(p.lb), lb: neg(p.la), handa: p.handb, handb: p.handa, palma: back(p.palmb), palmb: back(p.palma), foota: back(p.footb), footb: back(p.foota), stepa: p.stepb, stepb: p.stepa, legs: swap(p.legs), front: swap(p.front) };
 }
 // 화면 위에 겹칠 테두리. c: 그릴 캔버스 펜, x, y, u: 머리 가운데와 머리 높이(픽셀), ok: 맞은 무리의 이름들, which: 그릴 무리를 고르는 함수
-export function trace(c, p, x, y, u, { ok = new Set(), line = 2.6, plain = '#fff', good = '#30d158', which = () => true } = {}) {
+export function trace(c, p, x, y, u, { ok = new Set(), line = 2.6, plain = '#fff', good = '#ffd60a', which = () => true } = {}) {
   const core = [], sum = []; for (const o of parts(p).out) { if (['ink', 'lip', 'slit', 'shirt', 'lapel', 'cap'].includes(o.c)) continue; const g = o.g === 'body' || o.g === 'head' ? 'core' : o.g; if (g === 'core') { if (!core.length || o.c === 'top') { const i = sum.findIndex(q => q.g === 'core'); if (i >= 0) sum.splice(i, 1); sum.push({ g, l: core }); } core.push(o); } else { const last = sum.at(-1); last?.g === g ? last.l.push(o) : sum.push({ g, l: [o] }); } } // 몸통과 머리는 한 덩어리로
   for (const { g, l } of sum) if (which(g) && !p.skip?.includes(g)) {
     const D = l.map(o => { const d = new Path2D(); d.addPath(new Path2D(o.d), new DOMMatrix().translate(x, y).scale(u).rotate(o.spin ?? 0)); return d; });

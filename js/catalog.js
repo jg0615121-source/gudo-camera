@@ -66,7 +66,7 @@ export const BOOK = [
   ]],
 ];
 
-const svg = (body, kind, at) => `<svg viewBox="0 0 120 160" aria-hidden="true">${body}<g fill="none" stroke="#ff9f0a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${linesOf(kind, at).map(l => `<path d="${l.map(([x, y], i) => `${i ? 'L' : 'M'}${(x * 120).toFixed(1)} ${(y * 160).toFixed(1)}`).join('')}"/>`).join('')}</g></svg>`;
+const svg = (body, kind, at) => `<svg viewBox="0 0 120 160" aria-hidden="true">${body}<g fill="none" stroke="#ffd60a" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${linesOf(kind, at).map(l => `<path d="${l.map(([x, y], i) => `${i ? 'L' : 'M'}${(x * 120).toFixed(1)} ${(y * 160).toFixed(1)}`).join('')}"/>`).join('')}</g></svg>`;
 const picture = q => svg(q.art(), q.kind, { ...(q.eye ? { eye: q.eye } : {}), ...(q.kind === 'triangle' ? { y: q.name === '올려다본 건물' ? .1 : .16 } : q.kind === 'vanish' ? { x: .5, y: q.name === '모이는 거리' ? .49 : .46 } : {}) });
 export function catalog(use) { // use(구도): 카메라에 띄우기
   const box = $('bookBody'); if (!box.children.length) for (const [group, list] of BOOK) {

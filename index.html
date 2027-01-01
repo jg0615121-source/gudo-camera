@@ -92,14 +92,14 @@
     <canvas id="live" hidden></canvas>
     <canvas id="hold" hidden></canvas>
     <canvas id="over"></canvas>
-    <div id="says"><p id="hint" role="status" hidden></p><div id="count" hidden></div><div id="who" role="radiogroup" aria-label="무엇을 살릴까요" hidden><button type="button" role="radio" data-id="who">인물</button><button type="button" role="radio" data-id="place">배경</button></div><button id="evTip" type="button" hidden></button></div>
+    <div id="says"><p id="hint" role="status" hidden></p><p id="sub" hidden></p><div id="count" hidden></div><div id="who" role="radiogroup" aria-label="무엇을 살릴까요" hidden><button type="button" role="radio" data-id="who">인물</button><button type="button" role="radio" data-id="place">배경</button></div><button id="evTip" type="button" hidden></button></div>
     <div id="zooms"></div>
     <div id="go"><button id="goZoom"><span id="goText"></span></button><button id="goNo" aria-label="그만두기"><svg class="i"><use href="#i-close"/></svg></button></div>
     <div id="ev" role="slider" tabindex="0" aria-label="밝기" aria-orientation="vertical" aria-valuemin="-1.5" aria-valuemax="1.5" aria-valuenow="0"><svg class="i"><use href="#i-sun"/></svg></div>
     <div id="blink"></div>
   </div></main>
   <div id="task" hidden><button id="taskPrev" aria-label="이전 컷"><svg class="i"><use href="#i-back"/></svg></button><p><b id="taskName"></b><span id="taskTip"></span></p><button id="taskEnd">그만</button></div>
-  <p id="card" role="status"><b id="cardName"></b><span id="cardText"></span></p>
+  <div id="card"><p role="status"><b id="cardName"></b><span id="cardText"></span></p><button id="whyOpen" aria-haspopup="dialog" hidden>근거<svg class="i"><use href="#i-next"/></svg></button></div>
   <div id="rows">
     <div class="row" data-row="cuts"><div class="cuts" id="cuts" role="radiogroup" aria-label="추천 컷"></div></div>
     <div class="row" data-row="poses"><div id="poses" role="radiogroup" aria-label="포즈"></div></div>
@@ -159,6 +159,8 @@
 </section>
 
 <dialog id="entry" aria-labelledby="entryName"><div id="entryArt"></div><b id="entryName"></b><dl><dt>이럴 때</dt><dd id="entryWhen"></dd><dt>이렇게</dt><dd id="entryHow"></dd></dl><button class="fill" id="entryUse">카메라에 띄우기</button><button class="plain" id="entryClose">닫기</button></dialog>
+
+<dialog id="why" aria-labelledby="whyName"><b id="whyName"></b><div id="whyPics"></div><dl id="whyRows"></dl><p>점수는 AI가 매겨요. 사진을 10만여 가지로 자르고 틀마다 사람 7명이 점수를 준 자료로 배웠어요(<a href="https://arxiv.org/abs/1909.08989" target="_blank" rel="noopener">논문</a>). 여기에 구도 규칙에 맞으면 더하고, 볼 것이 잘리면 빼요.</p><button class="fill" id="whyClose">닫기</button></dialog>
 
 <dialog id="menu" aria-label="더 보기"><div id="menuBody"></div>
   <div class="links group">
