@@ -22,7 +22,8 @@
       if (bad && Math.hypot(...m) > .03) { s.vx += (-m[0] * (s.front ? -1 : 1) - s.vx) * .1; s.vy += (-m[1] / ar - s.vy) * .1; }
       if (S.lay.free && s.items?.length) for (const [i, q] of S.lay.items.entries()) if (!q.ok) { const [u, v] = mid(q.now), px = s.x * s.img.naturalWidth + (u - .5) * vw, py = s.y * s.img.naturalHeight + (v - .5) / ar * vw, it = s.items.reduce((b, o) => Math.hypot(o.x - px, o.y - py) < Math.hypot(b.x - px, b.y - py) ? o : b); it.x += (D[i][0] - m[0]) * vw * .03; it.y += (D[i][1] - m[1]) / ar * vw * .03; } }
     const tip = document.getElementById('hint').hidden ? '' : document.getElementById('hint').textContent;
-    if (/떨어지|물러나|뒤로/.test(tip)) s.w *= 1.006; if (/다가가/.test(tip)) s.w *= .994;
+    if (/천천히|좋아지고/.test(tip) && !S.home) { const d = /왼쪽/.test(tip) ? [-1, 0] : /오른쪽/.test(tip) ? [1, 0] : /들어/.test(tip) ? [0, -1] : /숙여/.test(tip) ? [0, 1] : s.way ?? [1, 0], W0 = s.img.naturalWidth, H0 = s.img.naturalHeight, hw = s.w / s.zoom / 2, hh = hw * W0 * 4 / 3 / H0; s.way = d; if (s.x + d[0] * .01 < hw || s.x + d[0] * .01 > 1 - hw || s.y + d[1] * .01 < hh || s.y + d[1] * .01 > 1 - hh) s.way = [-d[1] || (d[0] ? 0 : 0), d[0] || 0]; else { s.vx += (d[0] * .2 - s.vx) * .1; s.vy += (d[1] * .2 - s.vy) * .1; } } // 둘러보라고 하면 그쪽으로 천천히 돈다
+    if (/떨어지|물러나|뒤로/.test(tip) && s.w * 1.006 < 1) s.w *= 1.006; if (/다가가/.test(tip)) s.w *= .994;
     if (/세우세요|눕|내려다보|낮은 곳|나란히/.test(tip) && S.checks.angle?.want) s.down += Math.sign(S.checks.angle.want.to - s.down) * .6;
     if ((s.level || /수평/.test(tip)) && ['aim', 'fit'].includes(st)) s.roll *= .97;
     const k = s.w / s.zoom; s.x += s.vx * k * dt * 1.3; s.y += s.vy * k * dt * 1.3 * s.img.naturalWidth / s.img.naturalHeight;

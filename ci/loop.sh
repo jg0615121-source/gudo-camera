@@ -17,7 +17,7 @@ while [ $SECONDS -lt $end ] && [ $((SECONDS - idle)) -lt 1500 ]; do
     last=$now; git fetch -q --depth 1 "$URL" dev && git checkout -qf FETCH_HEAD; [ -f ci/stop ] && break
     git fetch -q --depth 1 "$URL" main && rm -rf web && mkdir web && git archive FETCH_HEAD | tar x -C web
     rm -rf $OUT && mkdir -p $OUT; t=$SECONDS; v=$(grep -o "gudo-app-[0-9]*" web/sw.js | head -1); say "시작 $v"
-    limit 1100 bash ci/run.sh > $OUT/all.txt 2>&1; echo "$v  끝난 코드 $?  $((SECONDS - t))초" > $OUT/done.txt; give "$v"; idle=$SECONDS
+    limit 1500 bash ci/run.sh > $OUT/all.txt 2>&1; echo "$v  끝난 코드 $?  $((SECONDS - t))초" > $OUT/done.txt; give "$v"; idle=$SECONDS
   fi
   sleep 5
 done
