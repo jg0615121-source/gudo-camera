@@ -1,0 +1,511 @@
+iOS 18.5 (18.5 - 22F77) - com.apple.CoreSimulator.SimRuntime.iOS-18-5
+iOS 18.6 (18.6 - 22G86) - com.apple.CoreSimulator.SimRuntime.iOS-18-6
+iOS 26.0 (26.0.1 - 23A8464) - com.apple.CoreSimulator.SimRuntime.iOS-26-0
+iOS 26.1 (26.1 - 23B86) - com.apple.CoreSimulator.SimRuntime.iOS-26-1
+iOS 26.2 (26.2 - 23C54) - com.apple.CoreSimulator.SimRuntime.iOS-26-2
+15.8.3
+Apple M1 (Virtual)
+== wear
+22.8 {"t":9782,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+26.5 {"t":13669,"size":[393,695]}
+26.5 {"t":13671,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+30.5 {"t":14360,"on":true}
+31.0 {"t":14361,"s":"cam|load|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":1}
+31.1 {"t":14519,"s":"cam|load|seek|준비 중 0%||false|","zoom":1,"r":0.56,"cost":0,"slip":7.2,"frames":2}
+31.3 {"t":14722,"s":"cam|load|lock|준비 중 0%||false|","zoom":1,"r":0.56,"cost":0,"slip":4.43,"frames":3}
+31.3 {"t":14791,"s":"cam|load|seek|준비 중 0%||false|","zoom":1,"r":0.56,"cost":0,"slip":2.7,"frames":4}
+31.4 {"t":15077,"s":"cam|load|seek|준비 중 11%||false|","zoom":1,"r":0.56,"cost":19.8,"slip":1.09,"frames":7}
+31.7 {"t":15236,"s":"cam|load|seek|준비 중 14%||false|","zoom":1,"r":0.56,"cost":36.9,"slip":0.7,"frames":9}
+32.4 {"t":15363,"s":"cam|load|seek|준비 중 15%||false|","zoom":1,"r":0.56,"cost":38.5,"slip":0.5,"frames":11}
+32.9 {"t":15440,"s":"cam|load|seek|준비 중 18%||false|","zoom":1,"r":0.56,"cost":38.5,"slip":0.5,"frames":12}
+33.9 {"t":15640,"s":"cam|load|seek|준비 중 20%||false|","zoom":1,"r":0.56,"cost":43.1,"slip":0.32,"frames":15}
+34.0 {"t":15807,"s":"cam|load|seek|준비 중 21%||false|","zoom":1,"r":0.56,"cost":54.5,"slip":0.3,"frames":17}
+35.1 {"t":15895,"s":"cam|load|seek|준비 중 25%||false|","zoom":1,"r":0.56,"cost":46.3,"slip":0.25,"frames":19}
+35.7 {"t":16028,"s":"cam|load|seek|준비 중 27%||false|","zoom":1,"r":0.56,"cost":48.6,"slip":0.22,"frames":21}
+36.5 {"t":16114,"s":"cam|load|seek|준비 중 30%||false|","zoom":1,"r":0.56,"cost":40.6,"slip":0.18,"frames":23}
+36.9 {"t":16178,"s":"cam|load|seek|준비 중 32%||false|","zoom":1,"r":0.56,"cost":40.6,"slip":0.18,"frames":24}
+38.0 {"t":16303,"s":"cam|load|seek|준비 중 33%||false|","zoom":1,"r":0.56,"cost":53.3,"slip":0.2,"frames":25}
+38.1 {"t":16418,"s":"cam|load|seek|준비 중 41%||false|","zoom":1,"r":0.56,"cost":46.3,"slip":0.19,"frames":27}
+38.5 {"t":16692,"s":"cam|load|seek|준비 중 42%||false|","zoom":1,"r":0.56,"cost":50.9,"slip":0.17,"frames":31}
+38.6 {"t":17437,"s":"cam|load|seek|준비 중 48%||false|","zoom":1,"r":0.56,"cost":71.4,"slip":0.21,"frames":37}
+38.8 {"t":17587,"s":"cam|load|seek|준비 중 59%||false|","zoom":1,"r":0.56,"cost":61.7,"slip":0.2,"frames":39}
+38.9 {"t":17684,"s":"cam|load|seek|준비 중 60%||false|","zoom":1,"r":0.56,"cost":61.7,"slip":0.2,"frames":40}
+39.0 {"t":17882,"s":"cam|load|seek|준비 중 66%||false|","zoom":1,"r":0.56,"cost":43.6,"slip":0.07,"frames":43}
+39.1 {"t":18076,"s":"cam|load|lock|준비 중 66%||false|","zoom":1,"r":0.56,"cost":36.4,"slip":0.11,"frames":47}
+39.2 {"t":18142,"s":"cam|load|seek|준비 중 66%||false|","zoom":1,"r":0.56,"cost":36.4,"slip":0.11,"frames":48}
+39.2 {"t":18230,"s":"cam|load|seek|준비 중 67%||false|","zoom":1,"r":0.56,"cost":34.5,"slip":0.12,"frames":49}
+39.3 {"t":18416,"s":"cam|load|seek|준비 중 72%||false|","zoom":1,"r":0.56,"cost":29.9,"slip":0.14,"frames":53}
+39.3 {"t":18682,"s":"cam|load|seek|준비 중 74%||false|","zoom":1,"r":0.56,"cost":33.7,"slip":0.15,"frames":57}
+39.3 {"t":18814,"s":"cam|load|seek|준비 중 77%||false|","zoom":1,"r":0.56,"cost":33.8,"slip":0.09,"frames":59}
+39.3 {"t":19027,"fps0":15}
+39.4 {"t":19244,"s":"cam|load|seek|준비 중 79%||false|","zoom":1,"r":0.56,"cost":29,"slip":0.18,"frames":63}
+39.4 {"t":19484,"s":"cam|load|lock|준비 중 79%||false|","zoom":1,"r":0.55,"cost":29.2,"slip":0.19,"frames":65}
+39.4 {"t":19619,"s":"cam|load|seek|준비 중 80%||false|","zoom":1,"r":0.55,"cost":28.8,"slip":0.2,"frames":67}
+39.5 {"t":19709,"s":"cam|load|seek|준비 중 85%||false|","zoom":1,"r":0.55,"cost":28.5,"slip":0.12,"frames":69}
+39.6 {"t":19915,"s":"cam|load|seek|준비 중 86%||false|","zoom":1,"r":0.55,"cost":27.5,"slip":0.16,"frames":73}
+39.7 {"t":20305,"tabs":"필터 효과 추천 풍경 필름 옛 폰 뽀얀 밤 음식 흑백","cells":6}
+42.4 {"t":29593,"s":"cam|look|seek|준비 중 86%||false|","zoom":1,"r":0.55,"cost":28.7,"slip":0.09,"frames":279}
+snap Command '['xcrun', 'simctl', 'io', 'booted', 'screenshot', '--type=jpeg', '/tmp/out/wear-1panel.jpg']' timed out after 20 seconds
+65.4 {"t":52082,"s":"cam|look|seek|||false|","zoom":1,"r":0.56,"cost":30.7,"slip":0.36,"frames":899}
+65.4 {"t":52277,"s":"cam|look|lock|||false|","zoom":1,"r":0.56,"cost":30.9,"slip":0.27,"frames":901}
+69.6 {"t":54586,"s":"cam|look|lock|바다: 파랑을 맑은 옥빛으로 밝게 해요||false|","zoom":1,"r":0.56,"cost":29.9,"slip":0.27,"frames":903}
+69.6 {"t":55393,"s":"cam|look|lock|||false|","zoom":1,"r":0.56,"cost":35.6,"slip":0.11,"ms":206,"frames":907}
+69.6 {"t":55459,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.56,"cost":35.6,"slip":0.11,"ms":206,"frames":907}
+69.6 {"t":56657,"id":"sea","live":{"shown":true,"size":[652,870]},"fps":9,"cost":49.5}
+73.6 {"t":60419,"s":"cam|fit|lock||장면을 보고 있어요|false|","zoom":1,"r":0.55,"cost":49.5,"slip":0.16,"ms":4961,"frames":1024}
+snap Command '['xcrun', 'simctl', 'io', 'booted', 'screenshot', '--type=jpeg', '/tmp/out/wear-2sea.jpg']' timed out after 20 seconds
+93.6 {"t":78980,"s":"cam|fit|lock|그대로 멈추세요|지금 구도가 좋아요|false|","zoom":1,"r":0.55,"cost":51.2,"slip":0.49,"ms":4961,"frames":1530}
+93.9 {"t":79709,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.56,"cost":48.5,"slip":0.34,"ms":408,"frames":1534}
+95.1 {"t":82231,"id":"film","live":{"shown":true,"size":[652,870]},"fps":17,"cost":35.8}
+116.4 {"t":103492,"s":"cam|fit|lock|뿌연 옛 폰: 렌즈에 김이 서린 듯 뿌옇게 해요||true|","zoom":1,"r":0.56,"cost":33.6,"slip":0.12,"ms":206,"frames":2155}
+118.6 {"t":105791,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.56,"cost":27.4,"slip":0.02,"ms":204,"frames":2185}
+119.3 {"t":106481,"id":"fogphone","live":{"shown":true,"size":[652,870]},"fps":18,"cost":26.1}
+127.6 {"t":114766,"s":"cam|fit|lock|흑백: 색을 빼고 밝고 어두움만 남겨요||true|","zoom":1,"r":0.56,"cost":25.3,"slip":0.14,"ms":197,"frames":2401}
+130.9 {"t":117164,"s":"cam|fit|lock|지금 찍으세요||true|","zoom":1,"r":0.56,"cost":23.4,"slip":0.02,"ms":200,"frames":2433}
+130.9 {"t":117362,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.56,"cost":23.7,"slip":0.1,"ms":193,"frames":2435}
+131.0 {"t":117914,"id":"mono","live":{"shown":true,"size":[652,870]},"fps":12,"cost":24.8}
+145.4 {"t":132575,"s":"cam|fit|lock|필름: 초록과 파랑을 덜고 그늘을 살짝 띄워요||true|","zoom":1,"r":0.56,"cost":25.3,"slip":0.3,"ms":251,"frames":2816}
+146.5 {"t":133469,"s":"cam|fit|lock|뽀얗게: 빛을 부드럽게 번지게 해요||true|","zoom":1,"r":0.56,"cost":25,"slip":0.21,"ms":226,"frames":2824}
+147.2 {"t":134339,"s":"cam|fit|lock|빛 번짐: 밝은 곳 둘레로 빛이 번져요||true|","zoom":1,"r":0.56,"cost":26,"slip":0.11,"ms":501,"frames":2836}
+148.1 {"t":135210,"s":"cam|fit|lock|색 잡티: 옛 디카처럼 자글자글해요||true|","zoom":1,"r":0.55,"cost":26.6,"slip":0.16,"ms":162,"frames":2848}
+149.1 {"t":136141,"s":"cam|fit|lock|빛샘: 빛이 새어 든 것처럼 붉어져요||true|","zoom":1,"r":0.55,"cost":24.8,"slip":0.18,"ms":204,"frames":2860}
+151.4 {"t":138561,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.56,"cost":21,"slip":0.08,"ms":143,"frames":2904}
+151.8 {"t":138997,"fx":"soft50 bloom10 grain30 noise50 fringe0 mush0 fade0 vig0 leak50 warm0 tint0 contrast0 sat0","live":{"shown":true,"size":[652,870]},"fps":29}
+155.6 {"t":142765,"s":"cam|fit|lock|||true|","zoom":1,"r":0.56,"cost":20.3,"slip":0.16,"ms":143,"frames":3010}
+156.6 {"t":143779,"s":"cam|fit|lock|그대로 들고 계세요||true|","zoom":1,"r":0.56,"cost":20.3,"slip":0.16,"ms":143,"frames":3017}
+157.0 {"t":144031,"shot":true}
+157.0 {"t":144032,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.59,"cost":20.2,"slip":0.18,"ms":143,"frames":3019}
+158.2 {"t":145015,"s":"cam|fit|lock|그대로 멈추세요|지금 구도가 좋아요|false|","zoom":1,"r":0.58,"cost":19.9,"slip":0.17,"ms":143,"frames":3021}
+158.3 {"t":145367,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.57,"cost":20.8,"slip":0.24,"ms":201,"frames":3023}
+158.9 {"t":145895,"s":"photo|off|lock|지금 찍으세요||false|","zoom":1,"r":0.57,"cost":23.4,"slip":0.12,"ms":201,"frames":3025}
+162.7 {"t":149770,"open":true}
+185.8 {"t":172987,"s":"cam|look|seek|지금 찍으세요||false|","zoom":1,"r":0,"cost":23.4,"slip":0.12,"ms":193,"frames":3600}
+185.8 {"t":172919,"shared":[["gudo_20270102_201743.jpg",3156164]]}
+186.2 {"t":173304,"s":"cam|look|seek|||false|","zoom":1,"r":0.57,"cost":25.8,"slip":0.31,"ms":193,"frames":3601}
+186.5 {"t":173645,"s":"cam|look|lock|||false|","zoom":1,"r":0.57,"cost":25.6,"slip":0.27,"ms":193,"frames":3603}
+187.1 {"t":174226,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.59,"cost":25.3,"slip":0.13,"ms":144,"frames":3609}
+188.6 {"t":175801,"s":"cam|look|lock|자동: 찍고 나면 밝기와 색을 다듬어요||false|","zoom":1,"r":0.58,"cost":25.1,"slip":0.01,"ms":144,"frames":3621}
+191.3 {"t":178453,"s":"cam|fit|lock|자동: 찍고 나면 밝기와 색을 다듬어요||false|","zoom":1,"r":0.57,"cost":24.8,"slip":0.18,"ms":4094,"frames":3634}
+snap Command '['xcrun', 'simctl', 'io', 'booted', 'screenshot', '--type=jpeg', '/tmp/out/wear-6trace.jpg']' timed out after 20 seconds
+212.0 {"t":199015,"s":"cam|fit|lock|그대로 멈추세요||false|","zoom":1,"r":0.59,"cost":24.9,"slip":0.26,"ms":4094,"frames":4192}
+213.0 {"t":200221,"s":"cam|off|seek|지금 찍으세요||false|","zoom":1,"r":0,"cost":24.9,"slip":0.16,"ms":240,"frames":4194}
+213.4 {"t":200467,"s":"cam|off|seek||겹친 사진과 같은 쪽을 비추면 어디로 돌릴지 알려 드려요|false|","zoom":1,"r":0.58,"cost":24.4,"slip":0.18,"ms":240,"frames":4196}
+213.7 {"t":200753,"ghost":true}
+213.7 {"t":200754,"s":"cam|off|lock|조금만 더|겹친 사진과 이만큼 맞았어요|false|","zoom":1,"r":0.58,"cost":24.1,"slip":0.11,"ms":240,"frames":4198}
+214.2 {"t":201374,"s":"cam|off|lock|지금 찍으세요|겹친 사진과 맞았어요|true|","zoom":1,"r":0.58,"cost":25.5,"slip":0.07,"ms":240,"frames":4202}
+234.2 {"t":221281,"hint":"지금 찍으세요","card":"100%겹친 사진과 맞았어요 ","met":true}
+234.7 {"t":221821,"s":"cam|off|lock|왼쪽으로 조금 돌리세요|겹친 사진과 이만큼 맞았어요|false|","zoom":1,"r":0.62,"cost":27.8,"slip":2.28,"ms":240,"frames":4768}
+236.7 {"t":223853,"hint":"왼쪽으로 조금 돌리세요","card":"78%겹친 사진과 이만큼 맞았어요 ","met":false}
+248.3 {"t":235432,"s":"cam|off|lock|조금만 더|겹친 사진과 이만큼 맞았어요|false|","zoom":1,"r":0.56,"cost":29.1,"slip":2.18,"ms":240,"frames":5095}
+248.5 {"t":235636,"s":"cam|off|lock|지금 찍으세요|겹친 사진과 맞았어요|true|","zoom":1,"r":0.56,"cost":28.8,"slip":1.41,"ms":240,"frames":5097}
+248.5 {"t":235669,"met":true,"hint":"지금 찍으세요","card":"99%겹친 사진과 맞았어요 "}
+== land
+268.2 {"t":246,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+269.7 {"t":1622,"size":[393,695]}
+269.7 {"t":1622,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+271.0 {"t":2341,"on":true}
+271.0 {"t":2358,"s":"cam|load|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":1}
+271.2 {"t":2470,"s":"cam|load|seek|준비 중 26%||false|","zoom":1,"r":0.55,"cost":0,"slip":7.2,"frames":2}
+271.4 {"t":2642,"s":"cam|load|seek|준비 중 28%||false|","zoom":1,"r":0.55,"cost":0,"slip":4.41,"frames":3}
+271.4 {"t":2704,"s":"cam|load|seek|준비 중 35%||false|","zoom":1,"r":0.55,"cost":0,"slip":2.69,"frames":4}
+271.4 {"t":2861,"s":"cam|load|seek|준비 중 47%||false|","zoom":1,"r":0.55,"cost":14.3,"slip":1.1,"frames":7}
+271.4 {"t":2944,"s":"cam|load|seek|준비 중 53%||false|","zoom":1,"r":0.55,"cost":22.6,"slip":0.71,"frames":9}
+271.4 {"t":3004,"s":"cam|load|seek|준비 중 55%||false|","zoom":1,"r":0.55,"cost":19.7,"slip":0.47,"frames":11}
+271.4 {"t":3113,"s":"cam|load|seek|준비 중 59%||false|","zoom":1,"r":0.55,"cost":28.2,"slip":0.33,"frames":13}
+271.7 {"t":3237,"s":"cam|load|seek|준비 중 69%||false|","zoom":1,"r":0.55,"cost":29.6,"slip":0.31,"frames":15}
+272.0 {"t":3427,"s":"cam|load|seek|준비 중 79%||false|","zoom":1,"r":0.55,"cost":30.2,"slip":0.25,"frames":19}
+272.1 {"t":3527,"s":"cam|load|seek|준비 중 84%||false|","zoom":1,"r":0.56,"cost":33.1,"slip":0.23,"frames":21}
+272.3 {"t":3655,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.56,"cost":35.2,"slip":0.23,"frames":23}
+272.3 {"t":4013,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.56,"cost":41.1,"slip":0.14,"frames":29}
+275.1 {"t":7168,"s":"cam|look|seek|준비 중||false|","zoom":1,"r":0.56,"cost":29.3,"slip":0.1,"frames":79}
+275.3 {"t":7269,"s":"cam|look|seek|||false|","zoom":1,"r":0.56,"cost":29.1,"slip":0.06,"frames":81}
+276.1 {"t":8112,"s":"cam|look|lock|||false|","zoom":1,"r":0.55,"cost":23.1,"slip":0.12,"frames":103}
+276.1 {"t":8191,"s":"cam|look|lock|초점 맞추는 중||false|","zoom":1,"r":0.55,"cost":22.8,"slip":0.18,"frames":105}
+276.4 {"t":8334,"s":"cam|look|lock|||false|","zoom":1,"r":0.55,"cost":22.3,"slip":0.11,"frames":108}
+278.9 {"t":10966,"s":"cam|fit|lock|||false|","zoom":1,"r":0.55,"cost":21.2,"slip":0.17,"ms":2353,"frames":179}
+282.8 {"t":14788,"cuts":true,"ms":13164,"cut":0,"list":["레이어 1.38","삼분할 1.37"],"card":""}
+283.0 {"t":14946,"s":"cam|fit|lock|그대로 멈추세요|지금 구도가 좋아요|false|","zoom":1,"r":0.55,"cost":22,"slip":0.53,"ms":2353,"frames":287}
+283.3 {"t":15271,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.56,"cost":23,"slip":0.3,"ms":196,"frames":291}
+286.2 {"t":18183,"s":"cam|aim|lock|지금 찍으세요|지금 구도가 좋아요|false|","zoom":1,"r":0.56,"cost":23.2,"slip":0.28,"ms":196,"frames":370}
+286.3 {"t":18308,"s":"cam|aim|lock|점을 원 안으로|하늘, 산, 물이 3겹으로 쌓였어요. 왼쪽과 아래쪽을 빼면 깊이가 더 잘 보여요|false|","zoom":1,"r":0.56,"cost":22.8,"slip":0.56,"ms":196,"frames":371}
+286.8 {"t":18808,"other":1,"cut":1,"list":["레이어 1.38","삼분할 1.37"],"card":"레이어 97점하늘, 산, 물이 3겹으로 쌓였어요. 왼쪽과 아래쪽을 빼면 깊이가 더 잘 보여요 근거 "}
+291.1 {"t":23172,"why":"지금 위에서부터 하늘, 산, 물 순서로 3겹이에요. 추천 3겹을 다 남기고 왼쪽과 아래쪽을 빼요. 까닭 가까운 것부터 먼 것까지 겹쳐 보여야 거리가 느껴져요. 점수 지금은 97점, 이 컷은 99점이에요. 지금 화면은 사람들이 올린 일상 사진 100장과 견주면 3등쯤이에요. "}
+293.9 {"t":25726,"s":"cam|aim|lock|확대하세요|하늘, 산, 물이 3겹으로 쌓였어요. 왼쪽과 아래쪽을 빼면 깊이가 더 잘 보여요|false|","zoom":1,"r":0.56,"cost":22.1,"slip":1.85,"ms":179,"frames":550}
+294.6 {"t":26632,"s":"cam|zoom|lock|확대 중||false|","zoom":1.04,"r":0.59,"cost":22.7,"slip":0.62,"ms":154,"frames":564}
+295.2 {"t":27246,"s":"cam|fit|lock|||false|-","zoom":1.18,"r":0.56,"cost":21.2,"slip":1.11,"ms":154,"frames":577}
+295.4 {"t":27318,"s":"cam|fit|lock|그대로 멈추세요|하늘, 산, 물이 3겹으로 쌓였어요. 왼쪽과 아래쪽을 빼면 깊이가 더 잘 보여요|false|+","zoom":1.18,"r":0.55,"cost":20.9,"slip":0.73,"ms":154,"frames":578}
+295.5 {"t":27569,"ready":true,"cut":1,"list":["레이어 1.38","삼분할 1.37"],"card":"레이어 97점하늘, 산, 물이 3겹으로 쌓였어요. 왼쪽과 아래쪽을 빼면 깊이가 더 잘 보여요 근거 "}
+295.5 {"t":27577,"s":"cam|fit|lock|지금 찍으세요|하늘, 산, 물이 3겹으로 쌓였어요. 왼쪽과 아래쪽을 빼면 깊이가 더 잘 보여요|true|+","zoom":1.18,"r":0.54,"cost":20.6,"slip":0.37,"ms":166,"frames":584}
+297.6 {"t":29630,"s":"cam|fit|lock|||true|+","zoom":1.18,"r":0.54,"cost":20.4,"slip":0.62,"ms":166,"frames":640}
+298.8 {"t":30742,"s":"cam|fit|lock|그대로 들고 계세요||true|+","zoom":1.18,"r":0.54,"cost":20.4,"slip":0.62,"ms":166,"frames":650}
+299.0 {"t":30977,"shot":true}
+299.0 {"t":31009,"s":"cam|fit|lock|지금 찍으세요|하늘, 산, 물이 3겹으로 쌓였어요. 왼쪽과 아래쪽을 빼면 깊이가 더 잘 보여요|true|+","zoom":1.18,"r":0.58,"cost":20.3,"slip":0.41,"ms":166,"frames":652}
+300.2 {"t":31963,"s":"photo|off|lock|지금 찍으세요||false|","zoom":1.18,"r":0.58,"cost":20.1,"slip":0.19,"ms":159,"frames":668}
+305.9 {"t":37955,"review":true,"note":"좋은 점\n레이어 구도로 잘 담았어요.\n근거"}
+312.9 {"t":45001,"why":"찍기 전 위에서부터 하늘, 산, 물 순서로 3겹이에요. 추천 3겹을 다 남기고 왼쪽과 아래쪽을 빼요. 까닭 가까운 것부터 먼 것까지 겹쳐 보여야 거리가 느껴져요. 점수 찍기 전에는 97점, 찍은 사진은 98점. 사람들이 올린 일상 사진 100장과 견주면 2등쯤이에요. "}
+315.6 {"t":47627,"tiles":0}
+318.2 {"t":50223,"note":"좋은 점\n레이어 구도로 잘 담았어요.\n근거"}
+320.3 {"t":52329,"s":"cam|look|seek|지금 찍으세요||false|","zoom":1.16,"r":0,"cost":20.1,"slip":0.19,"ms":183,"frames":1101}
+320.4 {"t":52426,"s":"cam|look|seek|||false|","zoom":1.08,"r":0.59,"cost":21,"slip":0.59,"ms":183,"frames":1102}
+320.7 {"t":52751,"s":"cam|look|lock|||false|","zoom":1,"r":0.63,"cost":21.2,"slip":2.57,"ms":183,"frames":1106}
+321.2 {"t":53235,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.64,"cost":19.5,"slip":0.3,"ms":183,"frames":1118}
+323.5 {"t":55495,"s":"cam|fit|lock||장면을 보고 있어요|false|","zoom":1,"r":0.64,"cost":20.3,"slip":0.15,"ms":2132,"frames":1167}
+324.4 {"t":56454,"s":"cam|fit|lock|그대로 멈추세요|지금 구도가 좋아요|false|","zoom":1,"r":0.64,"cost":20.3,"slip":0.58,"ms":2132,"frames":1193}
+325.8 {"t":57847,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.64,"cost":19.5,"slip":0.74,"ms":133,"frames":1227}
+== find
+342.0 {"t":256,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+343.9 {"t":2139,"size":[393,695]}
+343.9 {"t":2140,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+345.3 {"t":3066,"on":true}
+345.3 {"t":3067,"s":"cam|load|seek|준비 중 9%||false|","zoom":1,"r":0.59,"cost":0,"slip":7.2,"frames":2}
+345.4 {"t":3388,"s":"cam|load|seek|준비 중 22%||false|","zoom":1,"r":0.59,"cost":0,"slip":4.43,"frames":3}
+345.7 {"t":3787,"s":"cam|load|seek|준비 중 36%||false|","zoom":1,"r":0.59,"cost":0,"slip":2.78,"frames":4}
+346.4 {"t":4386,"s":"cam|load|seek|준비 중 44%||false|","zoom":1,"r":0.59,"cost":33.9,"slip":1.75,"frames":5}
+346.4 {"t":4564,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.59,"cost":41.1,"slip":1.26,"frames":7}
+346.6 {"t":4842,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.59,"cost":40.3,"slip":0.6,"frames":11}
+349.9 {"t":8129,"s":"cam|look|seek|준비 중||false|","zoom":1,"r":0.59,"cost":29,"slip":0.28,"frames":52}
+349.9 {"t":8200,"s":"cam|look|seek|||false|","zoom":1,"r":0.59,"cost":26.9,"slip":0.24,"frames":53}
+350.4 {"t":8587,"s":"cam|look|lock|||false|","zoom":1,"r":0.59,"cost":21.4,"slip":0.24,"frames":61}
+351.3 {"t":9205,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.59,"cost":24.9,"slip":0.22,"ms":143,"frames":69}
+355.3 {"t":13517,"s":"cam|look|lock|둘레를 살펴보는 중|장면을 보고 있어요|false|","zoom":1,"r":0.59,"cost":22.9,"slip":0.33,"ms":4193,"frames":145}
+355.6 {"t":13877,"s":"cam|look|seek||장면을 보고 있어요|false|","zoom":1,"r":0.59,"cost":22.4,"slip":10.7,"ms":4193,"frames":151}
+355.7 {"t":13975,"s":"cam|look|seek||둘레에서 가장 좋은 자리를 고르고 있어요|false|","zoom":1,"r":0.59,"cost":22.3,"slip":6.5,"ms":4193,"frames":152}
+356.0 {"t":14205,"s":"cam|look|lock||둘레에서 가장 좋은 자리를 고르고 있어요|false|","zoom":1,"r":0.59,"cost":22.1,"slip":2.34,"ms":4193,"frames":156}
+360.5 {"t":18709,"guide":true,"stage":"aim","cut":1,"turned":0,"hint":"","card":"둘레에서 가장 좋은 자리를 고르고 있어요 ","list":["찾은 자리 1.13"]}
+360.6 {"t":18711,"s":"cam|aim|lock||둘레에서 가장 좋은 자리를 고르고 있어요|false|","zoom":1,"r":0.59,"cost":22.2,"slip":0.29,"ms":1,"frames":243}
+370.7 {"t":28780,"s":"cam|aim|lock|오른쪽으로 돌리면서 드세요|멈춘 곳은 9점이었어요|false|","zoom":1,"r":0.59,"cost":21.9,"slip":0.28,"ms":2422,"frames":509}
+371.0 {"t":29268,"why":"찾은 자리 능선이 위에서 39% 지점이에요. 하늘은 39%⁠만 보여요. 산이 화면의 49%⁠예요. 까닭 하늘이 밋밋해서 산을 넓게 줘요. 반반이면 무엇을 찍었는지 흐려져요. 점수 둘러본 화면을 이어 붙이고 27군데를 잘라 견줬어요. 멈춘 곳은 9점, 여기는 71점이에요. "}
+374.7 {"t":32926,"s":"cam|aim|seek|오른쪽으로 돌리면서 드세요|멈춘 곳은 9점이었어요|false|","zoom":1,"r":0.46,"cost":19.4,"slip":3.05,"ms":145,"frames":585}
+375.3 {"t":33465,"s":"cam|aim|seek|오른쪽으로 조금 돌리세요|멈춘 곳은 9점이었어요|false|","zoom":1,"r":0.47,"cost":18.6,"slip":1.29,"ms":157,"frames":595}
+375.5 {"t":33709,"s":"cam|aim|seek|맞았어요|멈춘 곳은 9점이었어요|false|","zoom":1,"r":0.5,"cost":18.2,"slip":1.47,"ms":157,"frames":601}
+375.6 {"t":33854,"s":"cam|aim|lock|맞았어요|멈춘 곳은 9점이었어요|false|","zoom":1,"r":0.51,"cost":18,"slip":1.47,"ms":404,"frames":603}
+375.9 {"t":34124,"s":"cam|look|lock|맞았어요|멈춘 곳은 9점이었어요|false|","zoom":1,"r":0.51,"cost":17.8,"slip":1.37,"ms":137,"frames":606}
+376.2 {"t":34329,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.52,"cost":18.5,"slip":0.66,"ms":111,"frames":607}
+379.1 {"t":37276,"s":"cam|fit|lock|그대로 멈추세요|둘러본 곳에서는 여기가 가장 나아요|false|","zoom":1,"r":0.52,"cost":15.5,"slip":0.29,"ms":2834,"frames":677}
+379.2 {"t":37507,"ready":true,"stage":"fit","cut":0,"turned":0,"hint":"지금 찍으세요","card":"60점둘러본 곳에서는 여기가 가장 나아요 근거 ","list":["삼분할 0.96"]}
+379.2 {"t":37512,"s":"cam|fit|lock|지금 찍으세요|둘러본 곳에서는 여기가 가장 나아요|true|","zoom":1,"r":0.52,"cost":15.5,"slip":0.24,"ms":166,"frames":681}
+385.0 {"t":43315,"s":"cam|fit|lock|||true|","zoom":1,"r":0.52,"cost":15.7,"slip":0.91,"ms":166,"frames":847}
+386.0 {"t":44245,"s":"cam|fit|lock|그대로 들고 계세요||true|","zoom":1,"r":0.52,"cost":15.7,"slip":0.91,"ms":166,"frames":857}
+386.4 {"t":44467,"shot":true}
+386.5 {"t":44467,"s":"cam|fit|lock|지금 찍으세요|찍은 곳 말고는 여기가 가장 나아요|true|","zoom":1,"r":0.52,"cost":15.7,"slip":0.7,"ms":166,"frames":859}
+387.2 {"t":45405,"s":"photo|off|lock|지금 찍으세요||false|","zoom":1,"r":0.52,"cost":15,"slip":0.19,"ms":216,"frames":874}
+392.6 {"t":50925,"review":true,"note":"좋은 점\n빛이 고르게 들었어요.\n다음엔\n앞에 바위나 풀이 걸리게 다가가세요.\n근거"}
+394.5 {"t":52788,"why":"추천 능선이 위에서 39% 지점이에요. 하늘은 39%⁠만 보여요. 산이 화면의 49%⁠예요. 까닭 하늘이 밋밋해서 산을 넓게 줘요. 반반이면 무엇을 찍었는지 흐려져요. 점수 찍기 전에는 9점, 찍은 사진은 69점. 사람들이 올린 일상 사진 100장과 견주면 31등쯤이에요. "}
+== turn
+407.9 {"t":308,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+409.7 {"t":2089,"size":[393,695]}
+409.8 {"t":2091,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+410.3 {"t":2321,"on":true}
+410.3 {"t":2321,"s":"cam|load|seek|준비 중 0%||false|","zoom":1,"r":0.52,"cost":0,"slip":7.2,"frames":2}
+410.4 {"t":2614,"s":"cam|load|lock|준비 중 0%||false|","zoom":1,"r":0.52,"cost":0,"slip":4.43,"frames":3}
+411.6 {"t":3218,"s":"cam|load|seek|준비 중 3%||false|","zoom":1,"r":0.52,"cost":23.8,"slip":0.34,"frames":15}
+411.9 {"t":3319,"s":"cam|load|seek|준비 중 9%||false|","zoom":1,"r":0.52,"cost":32.2,"slip":0.28,"frames":17}
+412.0 {"t":3430,"s":"cam|load|seek|준비 중 18%||false|","zoom":1,"r":0.52,"cost":28.3,"slip":0.24,"frames":19}
+412.1 {"t":3516,"s":"cam|load|seek|준비 중 23%||false|","zoom":1,"r":0.52,"cost":31.8,"slip":0.22,"frames":21}
+412.3 {"t":3580,"s":"cam|load|seek|준비 중 36%||false|","zoom":1,"r":0.52,"cost":26.1,"slip":0.21,"frames":23}
+412.4 {"t":3711,"s":"cam|load|seek|준비 중 37%||false|","zoom":1,"r":0.52,"cost":33,"slip":0.28,"frames":25}
+412.4 {"t":3785,"s":"cam|load|seek|준비 중 47%||false|","zoom":1,"r":0.52,"cost":28.5,"slip":0.28,"frames":27}
+412.5 {"t":3846,"s":"cam|load|seek|준비 중 54%||false|","zoom":1,"r":0.52,"cost":28.5,"slip":0.28,"frames":28}
+412.6 {"t":4039,"s":"cam|load|seek|준비 중 56%||false|","zoom":1,"r":0.52,"cost":29.2,"slip":0.32,"frames":32}
+413.1 {"t":4126,"s":"cam|load|seek|준비 중 57%||false|","zoom":1,"r":0.52,"cost":34,"slip":0.27,"frames":33}
+413.3 {"t":4214,"s":"cam|load|seek|준비 중 59%||false|","zoom":1,"r":0.52,"cost":32.8,"slip":0.21,"frames":35}
+414.2 {"t":4275,"s":"cam|load|seek|준비 중 60%||false|","zoom":1,"r":0.52,"cost":32.8,"slip":0.21,"frames":36}
+414.4 {"t":4376,"s":"cam|load|seek|준비 중 64%||false|","zoom":1,"r":0.52,"cost":38.5,"slip":0.18,"frames":37}
+414.5 {"t":4437,"s":"cam|load|seek|준비 중 67%||false|","zoom":1,"r":0.52,"cost":30.9,"slip":0.16,"frames":39}
+414.5 {"t":4575,"s":"cam|load|seek|준비 중 71%||false|","zoom":1,"r":0.52,"cost":25.5,"slip":0.21,"frames":41}
+414.7 {"t":4637,"s":"cam|load|seek|준비 중 72%||false|","zoom":1,"r":0.52,"cost":23,"slip":0.23,"frames":43}
+414.7 {"t":4714,"s":"cam|load|seek|준비 중 76%||false|","zoom":1,"r":0.52,"cost":21.2,"slip":0.14,"frames":45}
+414.7 {"t":4854,"s":"cam|load|seek|준비 중 77%||false|","zoom":1,"r":0.52,"cost":18.3,"slip":0.11,"frames":49}
+414.7 {"t":4915,"s":"cam|load|seek|준비 중 79%||false|","zoom":1,"r":0.52,"cost":16.7,"slip":0.14,"frames":51}
+414.8 {"t":5079,"s":"cam|load|seek|준비 중 87%||false|","zoom":1,"r":0.52,"cost":17.3,"slip":0.15,"frames":55}
+414.8 {"t":5274,"s":"cam|load|seek|준비 중 91%||false|","zoom":1,"r":0.52,"cost":15.5,"slip":0.28,"frames":59}
+414.8 {"t":5412,"s":"cam|load|seek|준비 중 93%||false|","zoom":1,"r":0.52,"cost":15.1,"slip":0.31,"frames":62}
+414.8 {"t":5545,"s":"cam|load|seek|준비 중 97%||false|","zoom":1,"r":0.52,"cost":15.5,"slip":0.21,"frames":66}
+414.8 {"t":5788,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.52,"cost":16.9,"slip":0.19,"frames":71}
+414.9 {"t":6232,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.53,"cost":18.4,"slip":0.23,"frames":79}
+416.9 {"t":9378,"s":"cam|look|seek|||false|","zoom":1,"r":0.52,"cost":29.6,"slip":0.26,"frames":129}
+417.1 {"t":9569,"s":"cam|look|lock|||false|","zoom":1,"r":0.52,"cost":28.5,"slip":0.31,"frames":133}
+417.4 {"t":9946,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.52,"cost":29.8,"slip":0.14,"frames":139}
+421.4 {"t":13918,"guide":true,"stage":"fit","cut":0,"turned":0,"hint":"","card":"장면을 보고 있어요 ","list":["당겨 찍기 1.05"]}
+421.4 {"t":13921,"s":"cam|fit|lock||장면을 보고 있어요|false|","zoom":1,"r":0.52,"cost":18.7,"slip":0.18,"ms":3764,"frames":223}
+426.5 {"t":19061,"why":"지금 구도 규칙에 딱 맞는 곳은 없지만 점수는 높아요. 까닭 구도 규칙에 딱 맞지는 않아도, 사람들이 좋다고 한 사진들과 닮았어요. 점수 74점. 사람들이 올린 일상 사진 100장과 견주면 26등쯤이에요. "}
+428.0 {"t":20327,"s":"cam|fit|lock|그대로 멈추세요|지금 구도가 좋아요|false|","zoom":1,"r":0.52,"cost":18.9,"slip":0.62,"ms":3764,"frames":373}
+428.1 {"t":20565,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.52,"cost":19,"slip":0.35,"ms":181,"frames":377}
+428.1 {"t":20566,"ready":true,"stage":"fit","cut":0,"turned":0,"hint":"지금 찍으세요","card":"70점지금 구도가 좋아요 근거 ","list":["당겨 찍기 1.05"]}
+429.1 {"t":21649,"s":"cam|fit|lock|||true|","zoom":1,"r":0.52,"cost":18.5,"slip":0.54,"ms":181,"frames":404}
+429.9 {"t":22418,"s":"cam|fit|lock|그대로 들고 계세요||true|","zoom":1,"r":0.52,"cost":18.5,"slip":0.54,"ms":181,"frames":414}
+430.0 {"t":22492,"shot":true}
+430.0 {"t":22493,"s":"cam|fit|lock|||true|","zoom":1,"r":0.52,"cost":18.5,"slip":0.54,"ms":181,"frames":415}
+430.0 {"t":22568,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.52,"cost":18.1,"slip":0.6,"ms":181,"frames":416}
+431.0 {"t":23448,"s":"photo|off|lock|지금 찍으세요||false|","zoom":1,"r":0.52,"cost":16.9,"slip":0.18,"ms":144,"frames":434}
+436.1 {"t":28626,"review":true,"note":"좋은 점\n빛이 고르게 들었어요.\n다음엔\n한 걸음 다가가 끝까지 채우세요.\n근거"}
+438.1 {"t":30611,"why":"찍기 전 구도 규칙에 딱 맞는 곳은 없지만 점수는 높아요. 까닭 구도 규칙에 딱 맞지는 않아도, 사람들이 좋다고 한 사진들과 닮았어요. 점수 찍기 전에는 74점, 찍은 사진은 67점. 사람들이 올린 일상 사진 100장과 견주면 33등쯤이에요. "}
+== walk
+450.7 {"t":162,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+452.0 {"t":1238,"size":[393,695]}
+452.0 {"t":1238,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+453.8 {"t":3300,"on":true}
+453.8 {"t":3303,"s":"cam|load|seek|카메라 켜는 중||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":1}
+454.3 {"t":3505,"s":"cam|load|seek|준비 중 42%||false|","zoom":1,"r":0.55,"cost":0,"slip":7.2,"frames":2}
+454.3 {"t":3617,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.55,"cost":0,"slip":4.37,"frames":3}
+454.8 {"t":3830,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.55,"cost":0,"slip":2.72,"frames":4}
+456.3 {"t":5734,"s":"cam|look|seek|||false|","zoom":1,"r":0.56,"cost":33.4,"slip":0.13,"frames":31}
+456.5 {"t":5907,"s":"cam|look|lock|||false|","zoom":1,"r":0.56,"cost":28.2,"slip":0.2,"frames":35}
+456.8 {"t":6230,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.56,"cost":25.3,"slip":0.17,"frames":42}
+459.8 {"t":9254,"s":"cam|fit|lock||장면을 보고 있어요|false|","zoom":1,"r":0.55,"cost":19.6,"slip":0.12,"ms":2834,"frames":99}
+459.9 {"t":9256,"guide":true,"cut":0,"men":[[0.18,false]]}
+460.0 {"t":9368,"s":"cam|fit|lock|그대로 멈추세요|지금 구도가 좋아요|false|","zoom":1,"r":0.55,"cost":19.6,"slip":0.12,"ms":2834,"frames":99}
+461.5 {"t":10966,"wait":true,"men":[[0.33,true]],"hint":"사람이 지나가요. 잠깐 기다리세요"}
+461.5 {"t":10968,"s":"cam|fit|lock|사람이 지나가요. 잠깐 기다리세요|사람이 빠지면 알려 드려요|false|","zoom":1,"r":0.56,"cost":18.3,"slip":0.3,"ms":338,"frames":130}
+470.6 {"t":20061,"s":"cam|fit|lock|지금 찍으세요|지금 구도가 좋아요|true|","zoom":1,"r":0.55,"cost":14.6,"slip":0.13,"ms":350,"frames":343}
+470.6 {"t":20142,"clear":true,"men":[],"hint":"지금 찍으세요","x":2444}
+474.1 {"t":23404,"s":"cam|fit|lock|그대로 멈추세요|지금 구도가 좋아요|false|","zoom":1,"r":0.56,"cost":14.8,"slip":0.19,"ms":422,"frames":416}
+475.6 {"t":24948,"s":"cam|fit|lock|지금 찍으세요|서 있는 사람은 찍고 나서 지워 볼 수 있어요|true|","zoom":1,"r":0.56,"cost":14.7,"slip":0.17,"ms":292,"frames":449}
+475.6 {"t":24949,"stand":true,"men":[[0.41,false]],"hint":"지금 찍으세요"}
+475.6 {"t":25027,"s":"cam|fit|lock|||true|","zoom":1,"r":0.56,"cost":15.1,"slip":0.2,"ms":292,"frames":450}
+476.3 {"t":25843,"s":"cam|fit|lock|그대로 들고 계세요||true|","zoom":1,"r":0.56,"cost":15.1,"slip":0.2,"ms":139,"frames":458}
+476.6 {"t":26012,"shot":true}
+476.7 {"t":26013,"s":"cam|fit|lock|지금 찍으세요|서 있는 사람은 찍고 나서 지워 볼 수 있어요|true|","zoom":1,"r":0.58,"cost":14.9,"slip":0.36,"ms":139,"frames":460}
+477.6 {"t":26934,"s":"photo|off|lock|지금 찍으세요||false|","zoom":1,"r":0.58,"cost":16.4,"slip":0.1,"ms":139,"frames":477}
+483.2 {"t":32729,"found":true,"note":"좋은 점\n중앙 구도로 잘 담았어요.\n근거"}
+495.7 {"t":45089,"wiped":true,"ms":8191,"note":"좋은 점\n중앙 구도로 잘 담았어요.\n근거"}
+501.2 {"t":50708,"undone":"사람 지우기\n"}
+507.3 {"t":56835,"rubbed":true,"ms":4790.999999999993,"note":"지울 것을 손가락으로 문지르세요","left":"되돌리기\n"}
+== table
+518.0 {"t":143,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+519.3 {"t":1463,"size":[393,695]}
+519.4 {"t":1464,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+521.2 {"t":2602,"on":true}
+521.3 {"t":2604,"s":"cam|load|seek|카메라 켜는 중||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":1}
+521.3 {"t":2740,"s":"cam|load|seek|준비 중 0%||false|","zoom":1,"r":0.57,"cost":0,"slip":7.2,"frames":2}
+521.3 {"t":2893,"s":"cam|load|seek|준비 중 3%||false|","zoom":1,"r":0.57,"cost":0,"slip":4.37,"frames":3}
+521.3 {"t":3008,"s":"cam|load|seek|준비 중 11%||false|","zoom":1,"r":0.57,"cost":0,"slip":2.68,"frames":4}
+521.3 {"t":3084,"s":"cam|load|seek|준비 중 23%||false|","zoom":1,"r":0.57,"cost":10.8,"slip":1.66,"frames":5}
+521.4 {"t":3173,"s":"cam|load|seek|준비 중 29%||false|","zoom":1,"r":0.57,"cost":11.5,"slip":1.04,"frames":6}
+521.4 {"t":3274,"s":"cam|load|seek|준비 중 51%||false|","zoom":1,"r":0.57,"cost":11.5,"slip":1.04,"frames":7}
+521.4 {"t":3438,"s":"cam|load|seek|준비 중 57%||false|","zoom":1,"r":0.58,"cost":17.4,"slip":0.5,"frames":10}
+521.6 {"t":3605,"s":"cam|load|seek|준비 중 77%||false|","zoom":1,"r":0.6,"cost":23,"slip":0.38,"frames":12}
+522.3 {"t":3754,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.6,"cost":19.4,"slip":0.33,"frames":14}
+522.4 {"t":4146,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.61,"cost":54.1,"slip":0.24,"frames":18}
+523.5 {"t":5624,"s":"cam|look|seek|준비 중||false|","zoom":1,"r":0.59,"cost":65.7,"slip":0.18,"frames":24}
+523.6 {"t":5725,"s":"cam|look|seek|||false|","zoom":1,"r":0.59,"cost":49.6,"slip":0.15,"frames":26}
+523.7 {"t":5918,"s":"cam|look|lock|||false|","zoom":1,"r":0.58,"cost":34.5,"slip":0.13,"frames":30}
+526.3 {"t":8523,"s":"cam|fit|seek|||false|컵- 앞쪽 오렌지- 뒤쪽 오렌지-","zoom":1,"r":0.62,"cost":29.3,"slip":0.15,"ms":2077,"frames":85}
+528.2 {"t":10322,"s":"cam|fit|seek|뒤쪽 오렌지를 오른쪽 뒤로 조금|컵과 오렌지 2개가 삼각형을 이루게 놓으세요.|false|컵- 앞쪽 오렌지- 뒤쪽 오렌지-","zoom":1,"r":0.69,"cost":24.7,"slip":0.28,"ms":2077,"frames":113}
+528.4 {"t":10507,"s":"cam|fit|lock|뒤쪽 오렌지를 오른쪽 뒤로 조금|컵과 오렌지 2개가 삼각형을 이루게 놓으세요.|false|컵- 앞쪽 오렌지- 뒤쪽 오렌지-","zoom":1,"r":0.67,"cost":17.5,"slip":0.43,"ms":109,"frames":115}
+530.3 {"t":12490,"s":"cam|fit|lock|뒤쪽 오렌지를 오른쪽 뒤로 조금|컵과 오렌지 2개가 삼각형을 이루게 놓으세요.|false|컵+ 앞쪽 오렌지- 뒤쪽 오렌지-","zoom":1,"r":0.66,"cost":10.7,"slip":0.54,"ms":260,"frames":153}
+531.1 {"t":13237,"ready":true}
+531.1 {"t":13237,"s":"cam|fit|lock|지금 찍으세요|컵과 오렌지 2개가 삼각형을 이루게 놓으세요.|true|컵+ 앞쪽 오렌지+ 뒤쪽 오렌지+","zoom":1,"r":0.67,"cost":11.1,"slip":0.08,"ms":277,"frames":164}
+== coffee
+548.6 {"t":105,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+550.1 {"t":1579,"size":[393,695]}
+550.1 {"t":1580,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+551.3 {"t":2083,"on":true}
+551.4 {"t":2087,"s":"cam|load|seek|준비 중 0%||false|","zoom":1,"r":0.55,"cost":0,"slip":7.2,"frames":2}
+551.4 {"t":2257,"s":"cam|load|seek|준비 중 5%||false|","zoom":1,"r":0.55,"cost":0,"slip":4.38,"frames":3}
+551.5 {"t":2340,"s":"cam|load|seek|준비 중 18%||false|","zoom":1,"r":0.55,"cost":0,"slip":2.68,"frames":4}
+551.6 {"t":2428,"s":"cam|load|seek|준비 중 20%||false|","zoom":1,"r":0.55,"cost":12.6,"slip":1.7,"frames":5}
+551.7 {"t":2491,"s":"cam|load|seek|준비 중 32%||false|","zoom":1,"r":0.55,"cost":12.6,"slip":1.7,"frames":6}
+551.7 {"t":2553,"s":"cam|load|seek|준비 중 36%||false|","zoom":1,"r":0.55,"cost":12.7,"slip":1.08,"frames":8}
+551.7 {"t":2640,"s":"cam|load|seek|준비 중 42%||false|","zoom":1,"r":0.55,"cost":22.4,"slip":0.77,"frames":9}
+551.7 {"t":2701,"s":"cam|load|seek|준비 중 56%||false|","zoom":1,"r":0.55,"cost":22.4,"slip":0.77,"frames":10}
+551.7 {"t":2762,"s":"cam|load|seek|준비 중 57%||false|","zoom":1,"r":0.55,"cost":20.2,"slip":0.52,"frames":11}
+551.7 {"t":2906,"s":"cam|load|seek|준비 중 66%||false|","zoom":1,"r":0.5,"cost":23.2,"slip":0.28,"frames":15}
+551.7 {"t":2989,"s":"cam|load|seek|준비 중 73%||false|","zoom":1,"r":0.5,"cost":27.3,"slip":0.22,"frames":17}
+551.7 {"t":3067,"s":"cam|load|seek|준비 중 78%||false|","zoom":1,"r":0.55,"cost":23.3,"slip":0.23,"frames":19}
+551.8 {"t":3128,"s":"cam|load|seek|준비 중 91%||false|","zoom":1,"r":0.55,"cost":23.3,"slip":0.23,"frames":20}
+552.0 {"t":3286,"s":"cam|load|seek|준비 중 93%||false|","zoom":1,"r":0.55,"cost":25.8,"slip":0.25,"frames":23}
+552.0 {"t":3376,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.55,"cost":31.3,"slip":0.21,"frames":25}
+552.4 {"t":3826,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.5,"cost":38.5,"slip":0.16,"frames":33}
+554.1 {"t":5631,"s":"cam|look|seek|||false|","zoom":1,"r":0.48,"cost":17.4,"slip":0.1,"frames":72}
+554.7 {"t":6160,"s":"cam|look|lock|||false|","zoom":1,"r":0.49,"cost":16.3,"slip":0.12,"frames":87}
+557.9 {"t":9351,"s":"cam|aim|seek|||false|","zoom":1,"r":0.49,"cost":15.8,"slip":0.1,"ms":2139,"frames":156}
+559.1 {"t":10607,"s":"cam|aim|seek|점을 원 안으로||false|","zoom":1,"r":0.51,"cost":15.9,"slip":0.28,"ms":2139,"frames":190}
+560.1 {"t":11619,"s":"cam|aim|lock|점을 원 안으로||false|","zoom":1,"r":0.52,"cost":15.4,"slip":0.53,"ms":2139,"frames":215}
+560.3 {"t":11806,"s":"cam|aim|lock|맞았어요||false|","zoom":1,"r":0.52,"cost":15,"slip":0.7,"ms":2139,"frames":219}
+561.6 {"t":13024,"s":"cam|fit|lock|맞았어요||false|컵-","zoom":1,"r":0.51,"cost":15.5,"slip":0.79,"ms":2139,"frames":251}
+561.7 {"t":13106,"s":"cam|fit|lock|그대로 멈추세요|컵을 한가운데 두고 둘레 여백을 맞추세요.|false|컵+","zoom":1,"r":0.51,"cost":14.8,"slip":0.49,"ms":2139,"frames":252}
+561.9 {"t":13274,"s":"cam|fit|lock|지금 찍으세요|컵을 한가운데 두고 둘레 여백을 맞추세요.|true|컵+","zoom":1,"r":0.51,"cost":14.8,"slip":0.46,"ms":127,"frames":256}
+563.1 {"t":14611,"ready":true}
+563.8 {"t":15336,"s":"cam|fit|lock|||true|컵+","zoom":1,"r":0.51,"cost":14.8,"slip":0.43,"ms":310,"frames":307}
+564.7 {"t":16156,"s":"cam|fit|lock|그대로 들고 계세요||true|컵+","zoom":1,"r":0.51,"cost":14.8,"slip":0.43,"ms":310,"frames":318}
+565.0 {"t":16334,"shot":true,"ms":1053}
+565.0 {"t":16335,"s":"cam|fit|lock|지금 찍으세요|컵을 한가운데 두고 둘레 여백을 맞추세요.|true|컵+","zoom":1,"r":0.53,"cost":14.7,"slip":0.42,"ms":310,"frames":320}
+566.2 {"t":17600,"photo":[3024,4032],"bytes":3332639,"info":{"model":"iPhone 15","iso":80}}
+566.3 {"t":17669,"s":"photo|off|lock|지금 찍으세요||false|","zoom":1,"r":0.53,"cost":16.8,"slip":0.17,"ms":136,"frames":341}
+567.9 {"t":19357,"open":true,"ms":1752}
+569.9 {"t":21340,"review":true,"ms":3735}
+572.9 {"t":24335,"note":"좋은 점가운데 구도로 잘 담았어요.근거"}
+574.8 {"t":26314,"fix":"원본"}
+576.0 {"t":27462,"fix":"자동 보정"}
+578.1 {"t":29613,"learned":true,"ms":728,"says":"거의 똑같이 배웠어요. 이 필터는 다른 사진에도 쓸 수 있어요."}
+581.0 {"t":32499,"strip":["자동","100내 색감 1*","배우기"]}
+588.1 {"t":39601,"shared":[["gudo_20270102_202431.jpg",3831656]],"page":"photo"}
+595.7 {"t":47122,"card":[["gudo_card_1798921471169.jpg",1580054]]}
+595.7 {"t":47151,"s":"cam|look|seek|지금 찍으세요||false|","zoom":1,"r":0,"cost":16.8,"slip":0.17,"ms":144,"frames":873}
+595.9 {"t":47317,"s":"cam|look|seek|||false|","zoom":1,"r":0.57,"cost":20.1,"slip":0.36,"ms":144,"frames":874}
+596.0 {"t":47475,"s":"cam|look|lock|||false|","zoom":1,"r":0.49,"cost":20.4,"slip":0.22,"ms":144,"frames":876}
+596.3 {"t":47807,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.49,"cost":18.7,"slip":0.02,"ms":144,"frames":885}
+597.8 {"t":49245,"s":"cam|fit|seek||장면을 보고 있어요|false|컵-","zoom":1,"r":0.49,"cost":16.8,"slip":0.12,"ms":1440,"frames":921}
+598.7 {"t":50216,"s":"book|off|seek|||false|","zoom":1,"r":0.49,"cost":16.8,"slip":0.12,"ms":1440,"frames":945}
+601.1 {"t":52585,"s":"cam|look|seek|삼각 구도를 띄웠어요||false|","zoom":1,"r":0.49,"cost":16.7,"slip":0.29,"ms":1440,"frames":1008}
+601.3 {"t":52810,"s":"cam|look|lock|삼각 구도를 띄웠어요||false|","zoom":1,"r":0.57,"cost":15.9,"slip":0.06,"ms":1440,"frames":1014}
+602.7 {"t":54217,"s":"cam|fit|lock|삼각 구도를 띄웠어요||false|","zoom":1,"r":0.49,"cost":13.9,"slip":0.05,"ms":1097,"frames":1048}
+603.1 {"t":54539,"s":"cam|fit|lock|삼각 구도를 띄웠어요||false|컵+","zoom":1,"r":0.53,"cost":13.7,"slip":0.17,"ms":272,"frames":1056}
+603.2 {"t":54678,"s":"cam|fit|lock|삼각 구도를 띄웠어요||true|컵+","zoom":1,"r":0.55,"cost":13.5,"slip":0.18,"ms":101,"frames":1060}
+603.3 {"t":54803,"s":"cam|fit|lock|지금 찍으세요|아래는 넓게, 위는 좁게 담으세요.|true|컵+","zoom":1,"r":0.55,"cost":13.5,"slip":0.18,"ms":101,"frames":1063}
+604.0 {"t":55514,"book":"triangle"}
+604.1 {"t":55563,"s":"cam|look|seek|지금 찍으세요||false|","zoom":1,"r":0.53,"cost":13.4,"slip":0.09,"ms":101,"frames":1083}
+604.1 {"t":55627,"s":"cam|look|seek|||false|","zoom":1,"r":0.49,"cost":13.2,"slip":0.13,"ms":101,"frames":1085}
+604.3 {"t":55814,"s":"cam|look|lock|||false|","zoom":1,"r":0.49,"cost":13.1,"slip":0.16,"ms":101,"frames":1090}
+605.6 {"t":57098,"s":"cam|fit|lock|||false|","zoom":1,"r":0.5,"cost":12.2,"slip":0.18,"ms":966,"frames":1124}
+606.0 {"t":57408,"s":"cam|fit|lock|||false|컵-","zoom":1,"r":0.53,"cost":12.3,"slip":0.04,"ms":297,"frames":1132}
+606.0 {"t":57479,"s":"cam|fit|lock|그대로 멈추세요|아래는 넓게, 위는 좁게 담으세요.|false|컵+","zoom":1,"r":0.53,"cost":12.4,"slip":0.03,"ms":297,"frames":1134}
+606.8 {"t":58268,"ev":0.6}
+606.9 {"t":58341,"s":"cam|fit|lock|지금 찍으세요|아래는 넓게, 위는 좁게 담으세요.|true|컵+","zoom":1,"r":0.53,"cost":12.5,"slip":0.02,"ms":104,"frames":1152}
+== road
+615.9 {"t":129,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+616.9 {"t":1098,"size":[393,695]}
+616.9 {"t":1099,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+618.2 {"t":1478,"s":"cam|load|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":1}
+618.3 {"t":1482,"on":true}
+618.4 {"t":1693,"s":"cam|load|seek|준비 중 0%||false|","zoom":1,"r":0.58,"cost":0,"slip":7.2,"frames":2}
+618.4 {"t":1783,"s":"cam|load|seek|준비 중 1%||false|","zoom":1,"r":0.58,"cost":0,"slip":4.34,"frames":3}
+618.4 {"t":1864,"s":"cam|load|seek|준비 중 6%||false|","zoom":1,"r":0.58,"cost":0,"slip":2.63,"frames":4}
+618.4 {"t":1929,"s":"cam|load|seek|준비 중 12%||false|","zoom":1,"r":0.58,"cost":13.2,"slip":1.66,"frames":6}
+618.5 {"t":1990,"s":"cam|load|seek|준비 중 25%||false|","zoom":1,"r":0.58,"cost":14.3,"slip":1.05,"frames":8}
+618.5 {"t":2081,"s":"cam|load|seek|준비 중 32%||false|","zoom":1,"r":0.58,"cost":21.7,"slip":0.65,"frames":9}
+618.6 {"t":2146,"s":"cam|load|seek|준비 중 34%||false|","zoom":1,"r":0.58,"cost":19.7,"slip":0.41,"frames":11}
+618.6 {"t":2208,"s":"cam|load|seek|준비 중 38%||false|","zoom":1,"r":0.58,"cost":19.7,"slip":0.41,"frames":12}
+618.6 {"t":2367,"s":"cam|load|seek|준비 중 46%||false|","zoom":1,"r":0.58,"cost":24.8,"slip":0.24,"frames":15}
+618.6 {"t":2479,"s":"cam|load|seek|준비 중 50%||false|","zoom":1,"r":0.58,"cost":32.7,"slip":0.21,"frames":17}
+618.7 {"t":2547,"s":"cam|load|seek|준비 중 54%||false|","zoom":1,"r":0.58,"cost":26.8,"slip":0.15,"frames":19}
+618.8 {"t":2661,"s":"cam|load|seek|준비 중 58%||false|","zoom":1,"r":0.58,"cost":31.3,"slip":0.11,"frames":21}
+618.8 {"t":2723,"s":"cam|load|seek|준비 중 69%||false|","zoom":1,"r":0.58,"cost":25.5,"slip":0.09,"frames":23}
+618.8 {"t":2900,"s":"cam|load|seek|준비 중 82%||false|","zoom":1,"r":0.58,"cost":24.3,"slip":0.12,"frames":27}
+618.8 {"t":2961,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.58,"cost":24.3,"slip":0.12,"frames":28}
+619.2 {"t":3322,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.58,"cost":27,"slip":0.14,"frames":35}
+622.1 {"t":6426,"s":"cam|look|seek|||false|","zoom":1,"r":0.58,"cost":19.2,"slip":0.11,"frames":104}
+622.5 {"t":6730,"s":"cam|look|lock|||false|","zoom":1,"r":0.58,"cost":18.6,"slip":0.14,"frames":111}
+625.3 {"t":9563,"s":"cam|look|lock|둘레를 살펴보는 중||false|","zoom":1,"r":0.58,"cost":17.9,"slip":0.13,"ms":2479,"frames":188}
+625.5 {"t":9785,"s":"cam|look|seek|||false|","zoom":1,"r":0.58,"cost":15.4,"slip":6.27,"ms":2479,"frames":193}
+627.6 {"t":11894,"s":"cam|look|seek||둘레에서 가장 좋은 자리를 고르고 있어요|false|","zoom":1,"r":0.58,"cost":15.4,"slip":3.92,"ms":758,"frames":250}
+627.8 {"t":12104,"s":"cam|look|lock||둘레에서 가장 좋은 자리를 고르고 있어요|false|","zoom":1,"r":0.58,"cost":14.8,"slip":0.9,"ms":758,"frames":256}
+631.8 {"t":16139,"s":"cam|fit|lock||둘레에서 가장 좋은 자리를 고르고 있어요|false|","zoom":1,"r":0.58,"cost":13.5,"slip":0.14,"ms":697,"frames":353}
+632.0 {"t":16204,"s":"cam|fit|lock|폰을 천천히 숙여 보세요|아직 아쉬워요. 지평선이 한가운데라 둘로 갈라져 보여요. 폰을 조금 들거나 숙여 보세요|false|","zoom":1,"r":0.58,"cost":13.1,"slip":0.14,"ms":697,"frames":353}
+659.7 {"t":43991,"ready":false}
+== cat
+671.4 {"t":196,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+672.7 {"t":1591,"size":[393,695]}
+672.7 {"t":1591,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+673.9 {"t":1759,"on":true}
+674.0 {"t":1776,"s":"cam|load|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":1}
+674.1 {"t":1916,"s":"cam|load|seek|준비 중 0%||false|","zoom":1,"r":0.57,"cost":0,"slip":7.2,"frames":2}
+674.2 {"t":2069,"s":"cam|load|seek|준비 중 7%||false|","zoom":1,"r":0.57,"cost":0,"slip":4.43,"frames":3}
+674.2 {"t":2170,"s":"cam|load|seek|준비 중 10%||false|","zoom":1,"r":0.57,"cost":0,"slip":2.69,"frames":4}
+674.3 {"t":2241,"s":"cam|load|seek|준비 중 12%||false|","zoom":1,"r":0.57,"cost":11.1,"slip":1.71,"frames":5}
+674.4 {"t":2302,"s":"cam|load|seek|준비 중 21%||false|","zoom":1,"r":0.57,"cost":12,"slip":1.07,"frames":7}
+674.4 {"t":2453,"s":"cam|load|seek|준비 중 28%||false|","zoom":1,"r":0.56,"cost":19.8,"slip":0.73,"frames":9}
+674.4 {"t":2368,"s":"cam|load|seek|준비 중 26%||false|","zoom":1,"r":0.57,"cost":12,"slip":1.07,"frames":8}
+674.6 {"t":2580,"s":"cam|load|seek|준비 중 47%||false|","zoom":1,"r":0.56,"cost":18.6,"slip":0.48,"frames":12}
+674.6 {"t":2519,"s":"cam|load|seek|준비 중 40%||false|","zoom":1,"r":0.56,"cost":18.6,"slip":0.48,"frames":11}
+674.6 {"t":2740,"s":"cam|load|seek|준비 중 56%||false|","zoom":1,"r":0.56,"cost":26,"slip":0.39,"frames":14}
+674.6 {"t":2813,"s":"cam|load|seek|준비 중 57%||false|","zoom":1,"r":0.56,"cost":22.1,"slip":0.3,"frames":15}
+674.6 {"t":2888,"s":"cam|load|seek|준비 중 69%||false|","zoom":1,"r":0.56,"cost":27.4,"slip":0.29,"frames":17}
+674.7 {"t":2950,"s":"cam|load|seek|준비 중 78%||false|","zoom":1,"r":0.56,"cost":23.7,"slip":0.21,"frames":19}
+674.7 {"t":3034,"s":"cam|load|seek|준비 중 80%||false|","zoom":1,"r":0.56,"cost":26.5,"slip":0.16,"frames":21}
+674.7 {"t":3202,"s":"cam|load|seek|준비 중 91%||false|","zoom":1,"r":0.57,"cost":26.3,"slip":0.17,"frames":25}
+674.8 {"t":3264,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.57,"cost":26.3,"slip":0.17,"frames":26}
+675.1 {"t":3800,"s":"cam|load|lock|준비 중||false|","zoom":1,"r":0.56,"cost":24.3,"slip":0.14,"frames":35}
+676.2 {"t":5114,"s":"cam|look|seek|||false|","zoom":1,"r":0.56,"cost":35.5,"slip":0.15,"frames":53}
+676.6 {"t":5488,"s":"cam|look|lock|||false|","zoom":1,"r":0.56,"cost":17.2,"slip":0.21,"frames":61}
+677.9 {"t":6807,"s":"cam|aim|seek|||false|","zoom":1,"r":0.56,"cost":14.8,"slip":0.1,"ms":924,"frames":96}
+679.2 {"t":8082,"s":"cam|aim|seek|축소하세요||false|","zoom":1,"r":0.56,"cost":15,"slip":0.38,"ms":924,"frames":130}
+681.5 {"t":10386,"s":"cam|zoom|seek|축소 중||false|","zoom":0.97,"r":0.56,"cost":15,"slip":0.38,"ms":924,"frames":194}
+681.7 {"t":10509,"s":"cam|zoom|lock|축소 중||false|","zoom":0.89,"r":0.58,"cost":14.8,"slip":1.61,"ms":924,"frames":197}
+682.2 {"t":11069,"s":"cam|fit|lock|||false|고양이-","zoom":0.76,"r":0.64,"cost":14.5,"slip":0.59,"ms":924,"frames":211}
+682.4 {"t":11247,"s":"cam|fit|lock|그대로 멈추세요|조금 넓혀서 둘레까지 담고, 둘레 여백을 똑같이 맞추세요.|false|고양이+","zoom":0.76,"r":0.64,"cost":14.2,"slip":0.23,"ms":924,"frames":213}
+682.6 {"t":11430,"s":"cam|fit|lock|찍어도 괜찮아요|조금 넓혀서 둘레까지 담고, 둘레 여백을 똑같이 맞추세요.|false|고양이+","zoom":0.76,"r":0.64,"cost":14.5,"slip":0.2,"ms":173,"frames":217}
+685.5 {"t":14361,"ready":true}
+685.5 {"t":14372,"s":"cam|fit|lock|지금 찍으세요|조금 넓혀서 둘레까지 담고, 둘레 여백을 똑같이 맞추세요.|true|고양이+","zoom":0.76,"r":0.64,"cost":15.3,"slip":0.02,"ms":196,"frames":290}
+== pose
+695.4 {"t":313,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+696.9 {"t":1629,"size":[393,695]}
+696.9 {"t":1630,"s":"cam|off|seek|||false|","zoom":1,"r":0,"cost":0,"slip":9,"frames":0}
+698.5 {"t":2413,"on":true}
+698.5 {"t":2417,"s":"cam|load|seek|준비 중 9%||false|","zoom":1,"r":0.46,"cost":0,"slip":7.2,"frames":2}
+698.5 {"t":2561,"s":"cam|load|seek|준비 중 15%||false|","zoom":1,"r":0.46,"cost":0,"slip":4.37,"frames":3}
+698.7 {"t":2707,"s":"cam|load|seek|준비 중 17%||false|","zoom":1,"r":0.47,"cost":0,"slip":2.68,"frames":4}
+698.7 {"t":2773,"s":"cam|load|seek|준비 중 18%||false|","zoom":1,"r":0.47,"cost":14.7,"slip":1.64,"frames":5}
+698.8 {"t":2857,"s":"cam|load|seek|준비 중 19%||false|","zoom":1,"r":0.48,"cost":14.5,"slip":1.04,"frames":7}
+699.0 {"t":2951,"s":"cam|load|seek|준비 중 35%||false|","zoom":1,"r":0.48,"cost":21.8,"slip":0.65,"frames":9}
+699.2 {"t":3042,"s":"cam|load|seek|준비 중 39%||false|","zoom":1,"r":0.47,"cost":19.8,"slip":0.47,"frames":11}
+699.5 {"t":3153,"s":"cam|load|seek|준비 중 48%||false|","zoom":1,"r":0.47,"cost":30.1,"slip":0.34,"frames":13}
+699.5 {"t":3214,"s":"cam|load|seek|준비 중 49%||false|","zoom":1,"r":0.47,"cost":30.1,"slip":0.34,"frames":14}
+699.7 {"t":3356,"s":"cam|load|seek|준비 중 51%||false|","zoom":1,"r":0.47,"cost":29.8,"slip":0.22,"frames":17}
+700.1 {"t":3567,"s":"cam|load|seek|준비 중 67%||false|","zoom":1,"r":0.45,"cost":27.5,"slip":0.19,"frames":19}
+700.4 {"t":3649,"s":"cam|load|seek|준비 중 76%||false|","zoom":1,"r":0.45,"cost":31.8,"slip":0.16,"frames":21}
+700.4 {"t":3818,"s":"cam|load|seek|준비 중 77%||false|","zoom":1,"r":0.44,"cost":31.1,"slip":0.14,"frames":25}
+700.4 {"t":3942,"s":"cam|load|seek|준비 중 81%||false|","zoom":1,"r":0.44,"cost":27.4,"slip":0.12,"frames":27}
+700.4 {"t":4031,"s":"cam|load|seek|준비 중 92%||false|","zoom":1,"r":0.44,"cost":31.8,"slip":0.11,"frames":29}
+700.4 {"t":4177,"s":"cam|load|seek|준비 중||false|","zoom":1,"r":0.44,"cost":27.1,"slip":0.12,"frames":32}
+702.7 {"t":6708,"s":"cam|load|far|준비 중||false|","zoom":1,"r":0.47,"cost":103.3,"slip":0.14,"frames":65}
+702.8 {"t":7248,"s":"cam|look|seek|준비 중||false|","zoom":1,"r":0.47,"cost":103.3,"slip":0.14,"frames":66}
+703.0 {"t":7328,"s":"cam|look|seek|||false|","zoom":1,"r":0.47,"cost":99.7,"slip":0.17,"frames":67}
+703.3 {"t":8175,"s":"cam|look|seek|초점 맞추는 중||false|","zoom":1,"r":0.45,"cost":65.6,"slip":0.12,"frames":87}
+704.5 {"t":8943,"s":"cam|look|seek|||false|","zoom":1,"r":0.46,"cost":47.4,"slip":0.02,"frames":104}
+704.6 {"t":9335,"s":"cam|look|far||장면을 보고 있어요|false|","zoom":1,"r":0.46,"cost":48.5,"slip":0.01,"frames":105}
+706.4 {"t":10990,"s":"cam|fit|far||장면을 보고 있어요|false|사람-","zoom":1,"r":0.4,"cost":34.5,"slip":0.03,"ms":2015,"frames":138}
+706.5 {"t":11144,"s":"cam|fit|far|그대로 멈추세요|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|false|사람+","zoom":1,"r":0.72,"cost":33.5,"slip":0.05,"ms":2015,"frames":139}
+707.0 {"t":11039,"act":true,"list":["step","cross","walk","over","lean","pocket"]}
+707.2 {"t":11290,"s":"cam|fit|far|지금 찍으세요|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|true|사람+","zoom":1,"r":0.72,"cost":31.7,"slip":0.02,"ms":2015,"frames":143}
+707.2 {"t":11430,"s":"cam|fit|lock|지금 찍으세요|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|true|사람+","zoom":1,"r":0.72,"cost":30.9,"slip":0.01,"ms":2015,"frames":146}
+709.6 {"t":14516,"ready":true,"id":"step","miss":null,"ok":["a,la,b,lb,core"],"hint":"지금 찍으세요"}
+711.0 {"t":15812,"s":"cam|fit|lock|지금 찍으세요|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|false|사람-","zoom":1,"r":0.71,"cost":23.5,"slip":0.02,"ms":331,"frames":263}
+711.0 {"t":15813,"pick":true}
+711.0 {"t":15874,"s":"cam|fit|lock||두 손을 주머니에 넣고 어깨 힘을 빼세요.|false|사람-","zoom":1.07,"r":0.71,"cost":23.1,"slip":0.23,"ms":331,"frames":265}
+712.2 {"t":17147,"s":"cam|fit|lock|폰을 위로 조금|두 손을 주머니에 넣고 어깨 힘을 빼세요.|false|사람-","zoom":1.42,"r":0.6,"cost":17.6,"slip":1.04,"ms":269,"frames":294}
+716.3 {"t":20321,"id":"pocket","miss":"arms","ok":["a,la,lb,core"],"hint":"폰을 위로 조금"}
+716.3 {"t":20372,"s":"cam|fit|lock|사진 보는 중||false|사람-","zoom":1.42,"r":0.56,"cost":15.5,"slip":0.64,"ms":312,"frames":381}
+716.7 {"t":21270,"s":"cam|fit|lock|사진처럼 찍어 보세요||false|사람-","zoom":1.93,"r":0.65,"cost":16,"slip":1.53,"ms":330,"frames":395}
+717.0 {"t":21792,"mine":true,"ms":1434}
+718.9 {"t":23832,"s":"cam|fit|lock|폰을 아래로 조금||false|사람-","zoom":1,"r":0.69,"cost":14.2,"slip":0.35,"ms":288,"frames":452}
+719.0 {"t":23894,"s":"cam|fit|lock|폰을 아래로 조금|사진처럼 서 보세요.|false|사람-","zoom":1,"r":0.69,"cost":14.1,"slip":0.5,"ms":288,"frames":454}
+720.1 {"t":24976,"s":"cam|fit|lock|지금 찍으세요|사진처럼 서 보세요. 머리 뒤에 기둥이 있어요. 반 걸음 옆으로.|true|사람+","zoom":1,"r":0.7,"cost":13.7,"slip":0.39,"ms":311,"frames":477}
+720.1 {"t":25006,"ready":true,"id":"mymyevhjnm","miss":null,"ok":["a,la,b,lb,core"],"hint":"지금 찍으세요"}
+721.6 {"t":26492,"s":"cam|fit|lock|||true|사람+","zoom":1,"r":0.7,"cost":13.7,"slip":0.48,"ms":311,"frames":515}
+722.7 {"t":27551,"s":"cam|fit|lock|그대로 들고 계세요||true|사람+","zoom":1,"r":0.7,"cost":13.7,"slip":0.48,"ms":311,"frames":524}
+722.9 {"t":27811,"s":"cam|fit|lock|지금 찍으세요|사진처럼 서 보세요.|true|사람+","zoom":1,"r":0.71,"cost":14.7,"slip":0.38,"ms":311,"frames":525}
+722.9 {"t":27813,"shot":true}
+723.4 {"t":28320,"s":"cam|fit|lock|지금 찍으세요|사진처럼 서 보세요. 머리 뒤에 기둥이 있어요. 반 걸음 옆으로.|true|사람+","zoom":1,"r":0.73,"cost":15,"slip":0.16,"ms":311,"frames":535}
+725.0 {"t":29966,"s":"photo|off|lock|지금 찍으세요||false|","zoom":1,"r":0.69,"cost":14.5,"slip":0.12,"ms":287,"frames":572}
+726.3 {"t":31188,"review":true}
+728.7 {"t":33606,"s":"cam|look|seek|지금 찍으세요||false|","zoom":1,"r":0,"cost":14.5,"slip":0.12,"ms":287,"frames":617}
+728.8 {"t":33678,"s":"cam|look|seek|||false|","zoom":1,"r":0.7,"cost":14.7,"slip":0.27,"ms":287,"frames":619}
+729.0 {"t":33921,"s":"cam|look|lock|||false|","zoom":1,"r":0.7,"cost":14.8,"slip":0.06,"ms":287,"frames":624}
+729.3 {"t":34236,"s":"cam|look|lock||장면을 보고 있어요|false|","zoom":1,"r":0.4,"cost":14.2,"slip":0.06,"ms":287,"frames":631}
+730.4 {"t":35371,"s":"cam|fit|lock|그대로 멈추세요|사진처럼 서 보세요.|false|사람+","zoom":1,"r":0.7,"cost":14,"slip":0.1,"ms":1175,"frames":654}
+730.7 {"t":35651,"s":"cam|fit|lock|지금 찍으세요|사진처럼 서 보세요.|true|사람+","zoom":1,"r":0.72,"cost":13.6,"slip":0.07,"ms":1175,"frames":662}
+731.2 {"t":36152,"auto":true}
+731.9 {"t":36794,"s":"cam|fit|lock|그대로 들고 계세요|사진처럼 서 보세요.|true|사람+","zoom":1,"r":0.69,"cost":13.6,"slip":0.09,"ms":304,"frames":682}
+732.0 {"t":36895,"s":"cam|fit|lock|지금 찍으세요|사진처럼 서 보세요.|true|사람+","zoom":1,"r":0.67,"cost":13.4,"slip":0.25,"ms":304,"frames":683}
+732.6 {"t":37447,"s":"cam|fit|lock|지금 찍으세요|사진처럼 서 보세요.|false|사람-","zoom":1,"r":0.71,"cost":12.8,"slip":0.1,"ms":331,"frames":695}
+732.6 {"t":37466,"next":true,"n":2,"id":"step","miss":null,"ok":["a,la,b,lb,core"],"hint":"지금 찍으세요"}
+732.6 {"t":37508,"s":"cam|fit|lock|폰을 아래로 조금|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|false|사람-","zoom":1,"r":0.71,"cost":12.8,"slip":0.06,"ms":331,"frames":697}
+732.7 {"t":37582,"s":"cam|fit|lock|그대로 멈추세요|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|false|사람+","zoom":1,"r":0.71,"cost":12.8,"slip":0.11,"ms":331,"frames":699}
+732.9 {"t":37734,"s":"cam|fit|lock|지금 찍으세요|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|true|사람+","zoom":1,"r":0.7,"cost":13,"slip":0.09,"ms":331,"frames":703}
+734.4 {"t":39323,"s":"cam|fit|lock|그대로 들고 계세요|뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|true|사람+","zoom":1,"r":0.66,"cost":12.8,"slip":0.08,"ms":1676,"frames":724}
+734.5 {"t":39384,"s":"cam|fit|lock||뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|true|사람+","zoom":1,"r":0.66,"cost":12.8,"slip":0.08,"ms":1676,"frames":726}
+735.0 {"t":39956,"s":"cam|fit|lock||뒷다리에 몸을 싣고 한 발은 카메라 쪽으로 쭉 내미세요. 한 손은 허리에 얹으세요.|false|사람-","zoom":1,"r":0.66,"cost":12.2,"slip":0.15,"ms":283,"frames":737}
+== bench
+743.4 {"t":133,"ua":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1","secure":true,"cores":4,"gpu":true,"dpr":3}
+744.7 {"t":1327,"size":[393,695]}
+746.3 {"t":2971,"video":[1080,1440],"stop":true}
+752.9 {"t":9683,"way":"큰GPU→작은CPU","mid":15,"low":3}
+753.5 {"t":10222,"way":"바로 작은CPU","mid":6,"low":2}
+754.0 {"t":10760,"way":"큰CPU→작은CPU","mid":7,"low":3}
+754.7 {"t":11415,"way":"큰GPU→작은GPU","mid":14,"low":1}
+755.5 {"t":12248,"way":"비트맵","mid":20,"low":4}
+756.0 {"t":12783,"way":"초점 5곳 CPU","mid":5,"low":1}
+756.5 {"t":13260,"way":"초점 1곳 CPU","mid":4,"low":0}
+757.2 {"t":13966,"way":"초점 5곳 GPU","mid":14,"low":2}
