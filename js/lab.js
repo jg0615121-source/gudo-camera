@@ -3,6 +3,7 @@
 //  - develop: 자르기·수평·원근 + 색 표(3D LUT) + 부분 명암 + 선명도 + 입자
 import { makeTracker } from './tracker.js';
 import { bake } from './color.js';
+import { GLSL, Haze, leakOf } from './fx.js';
 
 const VERT = `#version 300 es
 in vec2 p; out vec2 v; void main(){ v = p * .5 + .5; gl_Position = vec4(p, 0., 1.); }`;
@@ -36,10 +37,10 @@ vec3 tidy(vec2 u, vec3 c){ // 잡티 지우기: 비슷한 밝기의 이웃끼리
   return max(vec3(y) + mix(k, sc / cw, clean), 0.);
 }
 float hash(vec2 q){ vec3 p = fract(vec3(q.xyx) * .1031); p += dot(p, p.yzx + 33.33 + seed); return fract((p.x + p.y) * p.z); }
-float grit(vec2 q){ vec2 i = floor(q), f = fract(q); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+${GLSL}
 void main(){
   vec3 h = geo * vec3(v.x, 1. - v.y, 1.); vec2 u = h.xy / h.z;
-  vec3 c = fine > .5 ? cubic(u) : at(u), first = c;
+  vec3 c = fine > .5 ? cubic(u) : at(u); vec2 w = vec2(v.x, 1. - v.y); if (mush + fringe > 0.) c = lens(c, u, w); vec3 first = c;
   vec3 n = (at(u + px * vec2(1.2, 0.)) + at(u - px * vec2(1.2, 0.)) + at(u + px * vec2(0., 1.2)) + at(u - px * vec2(0., 1.2))) * .25;
   if (clean > 0.) c = tidy(u, c);
   float hf = dot(c - n, Y), y0 = dot(c, Y), s0 = mix(y0, max(c.r, max(c.g, c.b)), .3); vec2 k = texture(soft, u).rg; float base = clamp(k.r * s0 + k.g, 0., 1.), detail = s0 - base; // s0: 눈에 보이는 밝기. 진한 빨강·파랑은 숫자보다 밝아 보인다
@@ -58,10 +59,8 @@ void main(){
     float z = floor(wideLod); vec3 near = blurAt(u, z), far = blurAt(u, z + 1.); float s = smoothstep(.62, 1., dot(near, Y)) * .6 + smoothstep(.55, .95, dot(far, Y)) * .4, d = 1. - smoothstep(.55, .95, dot(g, Y));
     g += glow * s * d * vec3(.13, .05, .02); g = mix(g, 1. - (1. - g) * (1. - near * .22), glow * .35 * s);
   }
-  g = mix(first, g, amount);
-  float l = dot(g, Y);
-  if (abs(vig) > .001) { vec2 e = v - .5; float w = smoothstep(.12, .78, dot(e, e) * 2.); g = vig > 0. ? g * (1. - vig * w * (1. - .35 * dot(g, Y))) : mix(g, 1. - (1. - g) * (1. + vig), w * .8); }
-  if (grain > 0.) { vec2 q = v / fwidth(v) * (1500. / max(1. / fwidth(v.x), 1. / fwidth(v.y))); float r = grit(q * 1.15) * .65 + grit(q * 2.3 + 17.) * .35 - .5; g += r * grain * amount * (1. - .75 * l) * smoothstep(0., .12, l + .05) * 2.; }
+  g = mix(first, g, amount); if (milky + bloom + noisy + fade + leak > 0.) g = mood(g, w);
+  if (abs(vig) > .001) g = rim(g, w, vig); if (grain > 0.) g = speck(g, w, grain);
   o = vec4(clamp(g + (hash(gl_FragCoord.xy) - .5) / 255., 0., 1.), 1.);
 }`;
 
@@ -86,7 +85,7 @@ const PEEK = `#version 300 es
 precision highp float; in vec2 v; out vec4 o; uniform sampler2D src; uniform vec2 size;
 void main(){ vec2 p = floor(v * 320.), k = floor(p / 64.); o = vec4(texelFetch(src, ivec2((k + .5) / 5. * (size - 64.) + p - k * 64.), 0).rgb, 1.); }`;
 
-const ZERO = { amount: 1, round: 0, dark: 0, light: 0, clarity: 0, sharp: 0, clean: 0, noise: 0, grain: 0, fine: 0, vig: 0, glow: 0, haze: 0 };
+const ZERO = { amount: 1, round: 0, dark: 0, light: 0, clarity: 0, sharp: 0, clean: 0, noise: 0, grain: 0, fine: 0, vig: 0, glow: 0, haze: 0, milky: 0, bloom: 0, noisy: 0, fringe: 0, mush: 0, fade: 0, leak: 0 };
 
 export class Lab {
   constructor() {
@@ -165,12 +164,13 @@ export class Lab {
   develop(out, opt, geo = [1, 0, 0, 0, 1, 0, 0, 0, 1]) {
     const gl = this.gl, { p, u } = this.dev, o = { ...ZERO, ...opt };
     if (this.canvas.width !== out[0] || this.canvas.height !== out[1]) { this.canvas.width = out[0]; this.canvas.height = out[1]; }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, out[0], out[1]); gl.disable(gl.BLEND); gl.useProgram(p);
+    gl.disable(gl.BLEND); this.haze ??= new Haze(gl, 8); const span = Math.hypot(geo[0], geo[1] * this.h / this.w) / (Math.abs(geo[8]) || 1), mid = k => (geo[k] * .5 + geo[k + 3] * .5 + geo[k + 6]) / (geo[2] * .5 + geo[5] * .5 + geo[8]); this.tex(0, this.src, gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, this.lut); this.haze.run(geo, out[1] / out[0], o, { px: span * this.w, mips: true, lut: 2, cube: this.cube }); // span: 결과의 폭이 원본 폭의 얼마인지
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, out[0], out[1]); gl.useProgram(p);
     this.tex(0, this.src, gl.LINEAR, gl.LINEAR_MIPMAP_LINEAR); gl.uniform1i(u('src'), 0); this.tex(1, this.soft); gl.uniform1i(u('soft'), 1); this.tex(3, this.near); gl.uniform1i(u('spot'), 3);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_3D, this.lut); gl.uniform1i(u('lut'), 2);
     for (const [i, n] of ['part0', 'part1', 'veil'].entries()) { this.tex(5 + i, this.cut[i]); gl.uniform1i(u(n), 5 + i); } gl.uniform1f(u('parts'), this.parts.n); gl.uniform4fv(u('lightOf'), this.parts.light.map(v => v * this.parts.k)); gl.uniform4fv(u('colorOf'), this.parts.color.map(v => v * this.parts.k)); gl.uniform3fv(u('air'), this.parts.air);
     gl.uniformMatrix3fv(u('geo'), false, geo); gl.uniform2f(u('px'), 1 / this.w, 1 / this.h); gl.uniform1f(u('seed'), 3.7); gl.uniform1f(u('cube'), this.cube); gl.uniform1f(u('wideLod'), Math.max(1, Math.log2(Math.max(this.w, this.h) / 60)));
-    for (const k in ZERO) gl.uniform1f(u(k), o[k]);
+    gl.uniform1f(u('tall'), out[1] / out[0]); gl.uniform2f(u('unit'), span, span * this.w / this.h); gl.uniform2f(u('mid'), mid(0), mid(1)); gl.uniform2f(u('toss'), 0, 0); gl.uniform3fv(u('leakAt'), leakOf(opt?.leakSeed ?? 1)); this.haze.hold(u); for (const k in ZERO) gl.uniform1f(u(k), o[k]);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return this.canvas;
   }

@@ -1,6 +1,6 @@
 // 보관함: 찍은 사진과 보정값을 폰 안(IndexedDB)에 둔다. 앱을 닫아도 남는다
 // 사진 파일은 따로 두고 열 때만 꺼낸다(메모리 절약). 사파리는 Blob을 못 넣을 때가 있어 바이트로 넣는다
-const MAX = 60; let db = null;
+export const MAX = 60; let db = null;
 const open = () => db ??= new Promise((ok, no) => {
   const r = indexedDB.open('gudo-roll', 2);
   r.onupgradeneeded = () => { for (const n of ['shots', 'files']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n, n === 'shots' ? { keyPath: 'id' } : undefined); };

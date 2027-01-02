@@ -2,6 +2,7 @@
 // 계산은 사람 눈에 고르게 느껴지는 색 공간(OKLab)에서 한다. 밝기를 바꿔도 색이 형광빛으로 튀지 않는다.
 import { plan, preview, skin } from './master.js';
 import { mine, read as learned } from './learn.js';
+import { BETTER, FIT, GROUPS, MORE } from './looks.js';
 import { saved } from './store.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rad = Math.PI / 180;
 const dec = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, enc = v => v <= 0 ? 0 : v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055;
@@ -34,35 +35,32 @@ function byHue(T, h) { // 이웃한 두 색 사이를 부드럽게 잇는다
 export const LOOKS = {
   base: { name: '자동', curve: [[0, 0], [.25, .238], [.4, .403], [.57, .592], [.75, .777], [.88, .893], [1, 1]], hue: [[0, 1.02, 0], [0, 1, 0], [-1, 1.01, 0], [0, .94, -.002], [0, .98, 0], [-1, .97, -.007], [-4, 1, 0], [0, 1, 0]], dense: .04, vivid: .07 },
   land: { curve: [[0, 0], [.25, .24], [.4, .402], [.57, .586], [.75, .768], [.88, .889], [1, 1]], hue: [[0, 1.03, 0], [0, 1.05, 0], [-1, 1.03, 0], [-4, .92, -.003], [0, .94, 0], [-3, .93, -.008], [-4, .95, 0], [0, 1, 0]], dense: .05, vivid: .07 }, // 풍경의 자동: 하늘과 풀을 진하게 하지 않는다. 형광빛 파랑과 초록이 사진을 싸 보이게 한다
-  skin: { name: '인물', curve: [[0, .018], [.3, .318], [.57, .608], [.82, .848], [1, 1]], hue: [[-1, .9, .01], [-3, .87, .02], [-2, .84, .008], [0, .8, 0], [0, .88, 0], [-4, .9, 0], SAME, [-2, .92, .006]], low: [.002, -.003], high: [.004, .003], dense: 0, glow: .45 },
-  tasty: { name: '맛있게', curve: [[0, 0], [.3, .292], [.57, .612], [.82, .862], [1, 1]], hue: [[1, 1.05, .006], [1, 1.07, .012], [0, 1.03, .01], [3, .98, .006], [0, .84, 0], [0, .78, 0], [0, .85, 0], [2, 1, 0]], low: [.002, .004], high: [.001, .006], dense: .05 },
-  film: { name: '필름', curve: [[0, .075], [.25, .262], [.57, .6], [.82, .846], [1, .97]], hue: [[4, .88, 0], [2, .92, .012], [-6, .8, 0], [-12, .64, -.012], [-8, .68, 0], [-9, .7, .008], [0, .75, 0], [6, .82, 0]], low: [-.01, -.012], high: [.004, .02], dense: .1, grain: .022, glow: .6 },
-  clear: { name: '맑게', curve: [[0, .04], [.3, .362], [.57, .655], [.82, .878], [1, 1]], hue: [[0, .88, .01], [-2, .82, .018], [0, .78, .012], [4, .76, .022], [0, .85, .015], [-8, .92, .012], [0, .88, .01], [-2, .88, .01]], low: [-.001, -.008], high: [-.002, -.007], dense: 0 },
-  deep: { name: '깊게', curve: [[0, 0], [.3, .24], [.57, .532], [.82, .818], [1, 1]], hue: [[0, 1.02, 0], [0, .98, 0], [0, 1, 0], [-4, .95, -.01], [0, 1, -.01], [3, 1.02, -.02], SAME, SAME], low: [-.002, -.008], high: [.002, .008], dense: .18 },
-  dusk: { name: '노을', curve: [[0, .028], [.3, .298], [.57, .582], [.82, .836], [1, .985]], hue: [[3, 1.02, 0], [2, 1.06, .004], [-7, 1, 0], [-8, .78, 0], [4, .8, 0], [10, .86, 0], [6, .95, 0], [6, 1.02, 0]], low: [.007, -.012], high: [.014, .034], dense: .06, glow: .45 },
-  night: { name: '밤거리', curve: [[0, .022], [.25, .222], [.57, .57], [.82, .85], [1, .985]], hue: [[2, 1, 0], [0, 1.03, 0], [-8, .92, 0], [-16, .55, -.01], [6, .82, 0], [-10, .9, -.006], [-14, .8, 0], [0, .92, 0]], low: [-.013, -.02], high: [.006, .02], dense: .1, grain: .012, glow: .7 },
-  pastel: { name: '파스텔', curve: [[0, .1], [.3, .385], [.57, .652], [.82, .87], [1, .99]], hue: [[-2, .72, .012], [-3, .72, .012], [-2, .7, .008], [4, .66, .01], [2, .72, .01], [-3, .74, .012], [0, .74, .01], [-2, .74, .01]], low: [.002, -.004], high: [.005, .004], dense: 0, glow: .4 },
-  old: { name: '빈티지', curve: [[0, .13], [.25, .3], [.57, .585], [.82, .795], [1, .935]], hue: [[4, .74, 0], [0, .78, .005], [-6, .7, 0], [-10, .5, 0], [-8, .55, 0], [-10, .55, 0], [0, .6, 0], [0, .7, 0]], low: [-.008, .002], high: [.006, .03], dense: .08, grain: .032, glow: .8 },
-  mono: { name: '흑백', curve: [[0, .012], [.3, .262], [.57, .565], [.82, .85], [1, 1]], mono: [.38, .5, .12], grain: .028, glow: .3 },
-  noir: { name: '진한 흑백', curve: [[0, 0], [.25, .165], [.57, .56], [.82, .885], [1, 1]], mono: [.52, .4, .08], grain: .03, glow: .2 },
+  skin: { name: '인물' }, tasty: { name: '맛있게' }, film: { name: '필름' }, clear: { name: '맑게' }, deep: { name: '깊게' }, dusk: { name: '노을' }, night: { name: '밤거리' }, pastel: { name: '파스텔' }, old: { name: '빈티지' }, // 값은 looks.js의 BETTER
+  mono: { name: '흑백', curve: [[0, .012], [.3, .262], [.57, .565], [.82, .85], [1, 1]], mono: [.38, .5, .12], fx: { grain: 35, bloom: 12 } },
+  noir: { name: '진한 흑백', curve: [[0, 0], [.25, .165], [.57, .56], [.82, .885], [1, 1]], mono: [.52, .4, .08], fx: { grain: 40, bloom: 8 } },
   none: { name: '원본' }, pro: { name: '클로드 보정' }, // pro: 사진마다 클로드가 적어 준 값으로 만든다 (recipe.js)
 };
+for (const k in BETTER) Object.assign(LOOKS[k], BETTER[k]); Object.assign(LOOKS, MORE); export { FIT, GROUPS }; // 필터의 값은 looks.js에 있다. fx: 필터에 딸린 효과(fx.js), GROUPS: 판의 묶음, FIT: 장면마다 권할 것
 export function adopt() { for (const k of Object.keys(LOOKS)) if (LOOKS[k].map) delete LOOKS[k]; for (const m of mine) LOOKS[m.id] = { ...LOOKS.base, name: m.name, map: m.map }; } // 배운 필터: 자동 보정에 그 앱과의 차이를 더한다
 adopt();
 export const stars = () => saved.get('stars', '').split(',').filter(k => LOOKS[k] && k !== 'base'); // 즐겨 쓰는 색감은 맨 앞에 나온다
 export const star = k => { const l = stars(), on = !l.includes(k); saved.set('stars', (on ? [k, ...l] : l.filter(q => q !== k)).join()); return on; };
-export const order = () => { const all = [...mine.map(m => m.id), ...Object.keys(LOOKS).filter(k => !['base', 'land', 'pro'].includes(k) && !LOOKS[k].map)], s = stars(); return ['base', ...s, ...all.filter(k => !s.includes(k))]; };
-export const TELL = { base: '밝기와 색만 다듬어요', skin: '살색을 밝고 고르게 해요', tasty: '붉은빛과 윤기를 살려요', film: '초록과 파랑을 덜고 그늘을 살짝 띄워요', clear: '밝고 맑게, 색은 옅게 해요', deep: '그늘을 눌러 색을 깊게 해요', dusk: '노란빛과 붉은빛을 진하게 해요', night: '어두운 곳은 누르고 불빛을 살려요', pastel: '색을 옅고 부드럽게 해요', old: '빛바랜 옛 사진처럼 만들어요', mono: '색을 빼고 밝고 어두움만 남겨요', noir: '검은 곳을 더 검게 한 흑백이에요', none: '아무것도 만지지 않아요' };
+export const TELL = { base: '밝기와 색만 다듬어요', skin: '살색을 밝고 고르게 해요', tasty: '붉은빛과 윤기를 살려요', film: '초록과 파랑을 덜고 그늘을 살짝 띄워요', clear: '밝고 맑게, 색은 옅게 해요', deep: '그늘을 눌러 색을 깊게 해요', dusk: '노란빛과 붉은빛을 진하게 해요', night: '어두운 곳은 누르고 불빛을 살려요', pastel: '색을 옅고 부드럽게 해요', old: '빛바랜 옛 사진처럼 만들어요', mono: '색을 빼고 밝고 어두움만 남겨요', noir: '검은 곳을 더 검게 한 흑백이에요', none: '아무것도 만지지 않아요' }; for (const l of [BETTER, MORE]) for (const k in l) if (l[k].tell) TELL[k] = l[k].tell;
+const SCENIC = { sea: ['sea', '바다가 보여요.'], lake: ['clear', '물가가 보여요.'], fall: ['clear', '물줄기가 보여요.'], mountain: ['bluesky', '산과 하늘이 보여요.'], sky: ['bluesky', '하늘이 넓어요.'], forest: ['woods', '나무가 많아요.'], tree: ['woods', '나무가 보여요.'], field: ['meadow', '풀밭이 넓어요.'], park: ['meadow', '풀과 나무가 보여요.'], snow: ['snow', '하얀 곳이 넓어요.'], blossom: ['cherry', '꽃이 많아요.'], flower: ['pastel', '꽃 색이 여려요.'] }, WOODY = ['forest', 'tree', 'park', 'mountain'];
 export function advise(main, { night, stats: s = {} } = {}, sight = null) { // 이 장면에 권할 색감 하나와, 무엇을 보고 그랬는지
-  const at = (...l) => l.includes(sight?.key), gap = (s.p90 ?? 1) - (s.p10 ?? 0), got = (id, why) => ({ id, why });
+  const at = (...l) => l.includes(sight?.key), sure = sight?.sure > .35 ? sight.key : '', gap = (s.p90 ?? 1) - (s.p10 ?? 0), got = (id, why) => ({ id, why });
   if (main?.kind === 'person') return got('skin', '사람이 주인공이에요.'); if (['cake', 'dish', 'fruit', 'cup', 'glass'].includes(main?.kind) || sight?.group === 'food') return got('tasty', '음식이 주인공이에요.');
-  if (night || at('night')) return got('night', '어두운 곳이 많고 불빛이 있어요.'); if (at('dusk') || s.cast > .42 && s.p50 < .66) return got('dusk', '빛이 노랗고 붉어요.');
-  if (s.sat < .1 && gap > .45) return got('mono', '색이 거의 없고 밝고 어두운 차이가 커요.'); if (at('snow')) return got('clear', '하얀 곳이 넓어요.'); if (at('blossom', 'flower')) return got('pastel', '꽃 색이 여려요.');
+  if (night || at('night')) return got('night', '어두운 곳이 많고 불빛이 있어요.'); if (at('dusk') || s.cast > .42 && s.p50 < .66 && ['out', 'town', undefined].includes(sight?.group)) return got('dusk', '빛이 노랗고 붉어요.');
+  if (s.sat < .1 && gap > .45) return got('mono', '색이 거의 없고 밝고 어두운 차이가 커요.');
+  if (sight?.group === 'out' && sure !== 'snow' && s.sat < .2 && gap < .5) return gap < .32 ? got('mist', '뿌옇고 색이 옅어요.') : got('cloudy', '빛이 흐리고 색이 옅어요.');
+  if (SCENIC[sure]) return WOODY.includes(sure) && [9, 10].includes(new Date().getMonth()) ? got('autumn', SCENIC[sure][1]) : got(...SCENIC[sure]); // 시월과 십일월의 나무는 가을로
   if (at('alley', 'temple', 'hall')) return got('film', '오래된 벽과 길이 보여요.'); if (main) return got('base', '지금 색이 자연스러워요.');
   if (gap < .36) return got('deep', '밝고 어두운 차이가 적어 밋밋해요.'); if (s.p50 > .68) return got('clear', '전체가 밝고 환해요.'); if (s.sat > .42) return got('base', '색이 이미 진해요.'); return s.p10 < .24 && s.p50 < .5 ? got('deep', '그늘이 넓어요.') : got('base', '색과 밝기가 고르게 좋아요.');
 }
-export const suit = (main, a, sight) => advise(main, a, sight).id;
-
+export function suits(main, a, sight) { // 이 장면에 권할 필터들. 까닭은 맨 앞 하나에만 붙는다
+  const first = advise(main, a, sight), key = { skin: 'person', tasty: 'food', mist: 'mist', cloudy: 'mist', autumn: 'autumn', dusk: 'dusk', night: 'night' }[first.id] ?? (sight?.sure > .35 ? sight.key : '');
+  return [first, ...(FIT[key] ?? FIT[sight?.group] ?? FIT.plain).map(id => ({ id }))].filter((p, i, all) => p.id !== 'base' && all.findIndex(q => q.id === p.id) === i).slice(0, 4);
+}
 // 찍기 전에 맞춘 밝기(ev, 스톱)를 화면에서 흉내 낸다. 저장할 때는 bake가 밝은 곳이 하얗게 날아가지 않게 다시 계산한다
 export const shine = ev => 2 ** (ev / 2.4);
 export function lift(p, ev) { // 그려 둔 캔버스를 그만큼 밝게/어둡게
@@ -80,6 +78,8 @@ export function taughtIn(T, N, r, g, b, o) { // 구운 표(N×N×N×4)에서 색
   for (let c = 0; c < 3; c++) { const q = i + c, e = k => (T[k] * (1 - u) + T[k + 4] * u) * (1 - v) + (T[k + dy] * (1 - u) + T[k + dy + 4] * u) * v; o[c] = e(q) * (1 - w) + e(q + dz) * w; }
 }
 const soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, glow = L => 6.75 * L * L * (1 - L); // 한가운데가 완만한 언덕. 꺾이는 데가 있으면 노을 하늘에 둥근 띠가 보인다
+export const byHand = (knobs = {}, ev = 0) => { const k = n => (knobs[n] ?? 0) / 100; return { expo: k('expo') * 1.1 + ev, contrast: k('contrast') * .9, warm: k('warm') * .7 + k('warm') ** 3 * .9, tint: k('tint') * 2.5, sat: k('sat') * (k('sat') < 0 ? 1 : .7) }; }; // 손으로 만진 값(-100~100)과 밝기 막대 → 표의 값. 찍기 전 화면과 사진이 함께 쓴다
+export const blend = (a, b, k) => { if (k >= 1) return b; const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; }; // 필터 세기: 두 표 사이
 // 표 굽기. t: {pro: 전문가 모델의 표, expo, black, white, contrast, warm, tint, sat} 사진별 기본값 + 손으로 만진 값. wide: 넓은 색(P3) 사진
 export function bake(look, t = {}, wide = false, N = 33) {
   const k = typeof look === 'string' ? LOOKS[look === 'base' && t.land ? 'land' : look] : look, out = new Float32Array(N ** 3 * 4), lin = Float32Array.from({ length: N }, (_, i) => dec(i / (N - 1))), o = [0, 0, 0], q = [0, 0, 0];
