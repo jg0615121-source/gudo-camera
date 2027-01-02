@@ -1,3 +1,4 @@
+{"tag": "wear", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.5, "y": 0.5, "w": 0.5, "level": true}, "nosensor": true, "robot": "wear"}
 {"tag": "land", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.5, "y": 0.5, "w": 0.5, "level": true}, "nosensor": true, "robot": "land"}
 {"tag": "find", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.7, "y": 0.65, "w": 0.25, "level": true}, "nosensor": true, "robot": "turn"}
 {"tag": "turn", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.8, "y": 0.67, "w": 0.3, "level": true}, "nosensor": true, "robot": "turn"}
