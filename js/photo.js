@@ -14,6 +14,8 @@ import { saved, passed } from './store.js';
 import { judge } from './lessons.js';
 import { teach } from './teach.js';
 import { GOOD, linesIn } from './land.js';
+import { paintStamp } from './stamp.js';
+import { versus } from './versus.js';
 import { landed, scoreOf, shifted, showWhy } from './why.js';
 import { opt, learnPhone } from './setup.js';
 import { ask as askPro, inside, wake as wakePro, why } from './pro.js';
@@ -111,27 +113,35 @@ function dress(s, look, e, N = 33) { // 색 표를 만들고, 나머지 값(부�
 }
 function draw(plain, N = 33) { // 화면 크기로 그린다. 저장할 때만 원래 크기로
   const s = P.s; if (!s || !lab?.src) return; const z = size(s.crop, s.W, Math.min(1800, Math.max(view.clientWidth, view.clientHeight, 300) * Math.min(3, devicePixelRatio || 1)));
-  if (plain) { lab.areas(); lab.setLut(bake('none')); lab.develop(z, {}, matrix(s.crop, s.AR)); } else lab.develop(z, dress(s, s.edit.look, s.edit, N), matrix(s.crop, s.AR));
+  if (plain) { lab.areas(); lab.setLut(bake('none')); lab.develop(z, {}, matrix(s.crop, s.AR)); } else lab.develop(z, dress(s, s.edit.look, s.edit, N), matrix(s.crop, s.AR)); if (N === 33) dated(plain);
 }
 let fine = 0; const redraw = () => { if (!quick) quick = requestAnimationFrame(() => { quick = 0; draw(false, 17); }); clearTimeout(fine); fine = setTimeout(() => draw(), 220); changed(); }; // 막대를 끄는 동안은 가볍게, 멈추면 곱게
 function changed() { // 손을 멈추면 보정값을 보관하고 저장할 파일을 미리 만들어 둔다
   const s = P.s; making = P.file = null; if (s.rec.saved) { s.rec.saved = false; } top(); clearTimeout(wait);
   wait = setTimeout(async () => { if (P.s !== s) return; if (P.tab !== 'card') await pocket(s); roll.put(s.rec); make(s).catch(() => {}); }, 600);
 }
+const stampOn = document.createElement('canvas'); stampOn.className = 'dated';
+function dated(plain) { // 사진에 찍힐 날짜를 미리 보여 준다
+  const s = P.s, on = s && !s.lite && s.edit.date && !plain && P.tab !== 'card' && !lab.canvas.hidden; $('dated').setAttribute('aria-pressed', String(!!s?.edit.date)); if (!on) return stampOn.remove(); stampOn.style.setProperty('--ar', s.crop.ar); if (!stampOn.isConnected || stampOn.parentNode !== view) view.append(stampOn);
+  const d = Math.min(3, devicePixelRatio || 1), b = view.getBoundingClientRect(), w = Math.min(b.width, b.height * s.crop.ar), h = w / s.crop.ar; stampOn.width = Math.round(w * d); stampOn.height = Math.round(h * d); paintStamp(stampOn.getContext('2d'), stampOn.width, stampOn.height, s.rec.id, s.edit.date);
+}
+$('dated').addEventListener('click', () => { const e = P.s?.edit; if (!e) return; tick(); e.date = ((e.date ?? 0) + 1) % 3; dated(); changed(); $('note').textContent = ['날짜를 뺐어요', '날짜를 찍었어요. 한 번 더 누르면 시각까지 나와요', '날짜와 시각을 찍었어요'][e.date]; });
 const fit = () => { for (const e of [lab.canvas, chips, rub]) e.style.setProperty('--ar', P.s.crop.ar); };
 const fix = el('button', { type: 'button', id: 'fix', onclick: () => { // 자동 보정을 켜고 끈다
   const s = P.s; if (!s) return; const e = s.edit, off = e.look === 'none'; if (off) e.look = s.was ?? 'base'; else { s.was = e.look; e.look = 'none'; } tick(); marks(); power(); sign(); draw(); changed();
 } }, el('span'));
 const gone = el('button', { type: 'button', id: 'gone', hidden: true, onclick: () => { const s = P.s; if (!s || s.rubbing) return; s.gone.some(t => t.who) ? undo(s.gone.findLast(t => t.who).g) : wipe({ men: folks(s) }); } }); // 풍경에 들어온 사람을 지우고, 다시 누르면 되돌린다
-const chips = el('div', { id: 'chips' }, gone, fix), rub = el('canvas', { className: 'rub' }); // rub: 지우개로 문지른 자국
+let unveil = null; const firstOf = s => s && !s.lite && !(s.rec.turn ?? 0) && !PRO.on ? s.rec.at?.first : null, veil = () => { unveil?.(); unveil = null; duel.classList.remove('on'); };
+const duel = el('button', { type: 'button', hidden: true, onclick: () => { if (unveil) { veil(); return sign(); } const f = firstOf(P.s); if (!f) return; duel.classList.add('on'); unveil = versus(view, { pic: f.pic, ar: P.s.crop.ar }); sign(); } }, '처음과 견주기');
+const chips = el('div', { id: 'chips' }, gone, duel, fix), rub = el('canvas', { className: 'rub' }); // rub: 지우개로 문지른 자국
 chips.addEventListener('pointerdown', e => e.stopPropagation());
 let until = 0; // 처음 세 번만 무엇을 했는지 알려 준다
 function tell() { const n = +saved.get('fixed', '0'); if (n > 2 || P.s?.edit.look === 'none') return; saved.set('fixed', String(n + 1)); until = Date.now() + 3200; sign(); setTimeout(() => P.s && sign(), 3250); }
-function sign(plain) { const on = !plain && P.s?.edit.look !== 'none'; fix.classList.toggle('on', on); fix.setAttribute('aria-pressed', String(on)); fix.lastChild.textContent = !on ? '원본' : P.s.edit.look === 'pro' ? '클로드 보정' : Date.now() < until ? '자동 보정했어요. 꾹 누르면 원본' : '자동 보정'; const s = P.s, who = s?.gone?.some(t => t.who); chips.hidden = !s || ['crop', 'card', 'erase'].includes(P.tab) || !!view.querySelector('.plan:not([hidden])'); gone.hidden = !s || !who && !(s.rubbing || folks(s).length); gone.classList.toggle('on', !!who); gone.textContent = s?.rubbing ? '지우는 중' : who ? '사람 지움' : '사람 지우기'; }
+function sign(plain) { const on = !plain && P.s?.edit.look !== 'none'; fix.classList.toggle('on', on); fix.setAttribute('aria-pressed', String(on)); fix.lastChild.textContent = !on ? '원본' : P.s.edit.look === 'pro' ? '클로드 보정' : Date.now() < until ? '자동 보정했어요. 꾹 누르면 원본' : '자동 보정'; const s = P.s, who = s?.gone?.some(t => t.who); duel.hidden = !firstOf(s) || P.tab !== 'review'; if (unveil && duel.hidden) veil(); fix.hidden = !!unveil; duel.textContent = unveil ? '그만 보기' : '처음과 견주기'; chips.hidden = !s || ['crop', 'card', 'erase'].includes(P.tab) || !!view.querySelector('.plan:not([hidden])'); gone.hidden = !s || !who && !(s.rubbing || folks(s).length); gone.classList.toggle('on', !!who); gone.textContent = s?.rubbing ? '지우는 중' : who ? '사람 지움' : '사람 지우기'; }
 async function pocket(s) { // 목록에 보이는 작은 그림도 보정한 모습으로 바꾼다
   const [t, p] = sheet(240, 240), c = lab.canvas, n = Math.min(c.width, c.height); p.drawImage(c, (c.width - n) / 2, (c.height - n) / 2, n, n, 0, 0, 240, 240); const b = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); if (b) { s.rec.thumb = b; if (s.rec.url) { URL.revokeObjectURL(s.rec.url); s.rec.url = null; } photo.changed(); }
 }
-function untouched(s) { const e = s.edit, f = s.full; return !s.gone.length && e.look === 'none' && !e.ev && !Object.values(e.knobs).some(Boolean) && s.cropId === 'full' && Math.abs(s.rot) < .05 && !s.pitch && !s.flip && f.w > .999 && Math.abs(f.ar - s.AR) < .002 && !s.q; }
+function untouched(s) { const e = s.edit, f = s.full; return !e.date && !s.gone.length && e.look === 'none' && !e.ev && !Object.values(e.knobs).some(Boolean) && s.cropId === 'full' && Math.abs(s.rot) < .05 && !s.pitch && !s.flip && f.w > .999 && Math.abs(f.ar - s.AR) < .002 && !s.q; }
 function make(s) { // 원래 크기 파일
   if (making?.s === s) return making.job;
   const job = (async () => {
@@ -140,7 +150,7 @@ function make(s) { // 원래 크기 파일
     let blob = null, w, h;
     for (const max of [4096, 3072, 2048]) { // 메모리가 모자란 폰이면 한 단계씩 줄여서라도 저장한다
       [w, h] = size(s.crop, s.W, max); lab.develop([w, h], dress(s, s.edit.look, s.edit), matrix(s.crop, s.AR)); if (lab.gl.isContextLost()) break;
-      if (lab.gl.drawingBufferWidth === w) blob = await new Promise(r => lab.canvas.toBlob(r, 'image/jpeg', .96));
+      if (lab.gl.drawingBufferWidth === w) { let c = lab.canvas; if (s.edit.date) { c = document.createElement('canvas'); c.width = w; c.height = h; const p = c.getContext('2d', lab.wide ? { colorSpace: 'display-p3' } : {}); p.drawImage(lab.canvas, 0, 0); paintStamp(p, w, h, s.rec.id, s.edit.date); } blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .96)); if (c !== lab.canvas) c.width = 0; }
       if (blob?.size > 6000 || P.s !== s && !s.alone) break;
     }
     if (P.s === s) draw();
@@ -155,7 +165,7 @@ async function show(rec, again) {
   if (!rec) return leave(); const me = ++P.turn; clearTimeout(wait); if (P.s) { P.s.pic.width = 0; forget(P.s.gone); if (P.s.rec !== rec) roll.rest(P.s.rec); } P.s = null; P.part = P.said = ''; making = null; page('photo'); $('photo').classList.remove('lite'); $('grid').hidden = true; P.rec = rec; $('note').textContent = ''; top();
   const img = el('img', { src: roll.face(rec), alt: '' }); img.style.setProperty('--ar', rec.at ? (!!rec.at.spin !== !!((rec.turn ?? 0) % 180) ? 1 / rec.at.view.ar : rec.at.view.ar) : 1); if (rec.thumb) view.replaceChildren(img); else view.replaceChildren();
   let s; try { s = await build(rec); } catch (e) { console.warn(e); if (me !== P.turn) return; if (!again && lab) { lab = null; return show(rec, true); } if (PRO.maybe) return lite(rec, me); $('note').textContent = '이 사진을 펼치지 못했어요.'; return; }
-  if (me !== P.turn) return; P.s = s; P.file = null; if (['card', 'erase'].includes(P.tab)) P.tab = 'review'; view.replaceChildren(lab.canvas, chips); fit(); draw(); panel(); strip(); comment(s); tell(); changedQuiet(s);
+  if (me !== P.turn) return; veil(); P.s = s; P.file = null; if (['card', 'erase'].includes(P.tab)) P.tab = 'review'; view.replaceChildren(lab.canvas, chips); fit(); draw(); panel(); strip(); comment(s); tell(); changedQuiet(s);
   think(s).catch(e => console.warn(e)); begin(s);
 }
 async function lite(rec, me) { // 사진을 그리는 장치(WebGL2)를 못 쓰는 곳에서도 구도는 알려 준다
@@ -178,7 +188,9 @@ async function see(s) { // AI로 사진을 다시 본다
 async function think(s) {
   const known = !!s.score && !!s.tone?.pro; if (!await see(s) || P.s !== s) return; const q = s.score, e = s.edit; const busy = calls.get(s.rec) && !calls.get(s.rec).coach; if (!known && !e.bare && !busy) { await tone(s); if (P.s !== s) return; } if (e.pro) await carve(s, e.pro);
   if ((s.rec.album || !felt(s.rec)?.pose) && e.rot == null && !busy && !e.pro && q.tilt != null && q.by && Math.abs(q.tilt) > .4 && Math.abs(q.tilt) <= 6) { s.rot = q.tilt; if (!e.crop) s.crop = place(s, s.cropId === 'best' ? s.best : s.full); fit(); } // 앨범 사진과 센서 없이 찍은 사진은 사진 속 세로선이나 수평선으로 수평을 맞춘다
-  making = null; s.rec.score = s.total = total(q.v); s.now ??= composed(s); s.best1 = suit(s.main, s.old); if (P.tab !== 'card') draw(); strip(); panel(); comment(s); if (P.tab !== 'card') await pocket(s); changedQuiet(s); roll.put(s.rec);
+  const house = ['town', 'in'].includes(s.look?.sight?.group) || s.look?.plan?.cuts?.read.house > .2, bow = q.key == null || !house || felt(s.rec)?.pose ? 0 : -Math.atan(q.key / s.view.w * Math.PI / 180 * s.f) * 180 / Math.PI * .85; s.plumb = Math.abs(bow) > 1.4 && Math.abs(bow) < 14 ? bow : 0; // 건물과 벽의 세로선이 모인 정도로 폰이 얼마나 숙여졌는지 안다. 끝까지 펴면 위가 벌어져 보여서 85%만
+  if (s.plumb && !s.pitch && !e.flat && !busy && !e.pro && Math.abs(s.plumb) < 7.5) { s.pitch = s.plumb; if (!e.crop) s.crop = place(s, s.cropId === 'best' ? s.best : s.full); fit(); }
+  making = null; s.rec.score = s.total = total(q.v); s.now ??= composed(s); s.best1 = suit(s.main, s.old, s.look?.sight); if (P.tab !== 'card') draw(); strip(); panel(); comment(s); if (P.tab !== 'card') await pocket(s); changedQuiet(s); roll.put(s.rec);
 }
 const partOf = (s, [a, b, c, d]) => ({ x: s.view.x + (a + c) / 2 * s.view.w, y: s.view.y + (b + d) / 2 * s.view.w / s.view.ar, w: (c - a) * s.view.w, ar: (c - a) / (d - b) * s.view.ar }); // 보던 화면 안의 틀 → 사진 좌표
 function ideas(s) { // 이 사진을 잘라 볼 만한 컷들
@@ -198,7 +210,7 @@ function comment(s) { // 고칠 점 하나, 없으면 촬영 정보
   if (!s.score) { n.textContent = s.rec.merged > 1 ? `${s.rec.merged}장을 합쳤어요.   ${facts}` : facts; return; }
   const pick = P.tab === 'review' && s.crops?.find(q => q.id === s.cropId); n.classList.toggle('cap', !!pick); if (pick) return n.replaceChildren(...(pick.name ? [el('b', { textContent: pick.name })] : []), `${pick.say}.`, ...reasons(s, pick));
   const v = s.score.v, p = s.look.plan, good = PRAISE.filter(([k]) => v[k]?.v >= (k === 'comp' ? GOOD : 78) && !v[k].issue).sort((a, b) => v[b[0]].v - v[a[0]].v)[0], tip = p.cuts?.ahead ?? p.teach?.moves.find(m => m.do !== 'place' && !(m.do === 'wait' && s.gone.some(t => t.who)));
-  const next = s.score.notes[0] ? ['고칠 점', s.score.notes[0]] : p.cuts && s.crops[0]?.v > p.cuts.now.v + p.cuts.edge ? [(v.comp?.v ?? 0) >= GOOD ? '다르게' : '고칠 점', s.crops[0].rule && s.crops[0].rule === p.cuts.now.id ? '조금 더 당겨 잡으면 또렷해요.' : `${s.crops[0].say}.`] : tip ? ['다음엔', `${tip.say}.`] : []; n.replaceChildren(...[['좋은 점', s.now && (v.comp?.v ?? 0) >= GOOD && titled(s.now) ? `${titled(s.now)}로 잘 담았어요.` : good?.[1]], next].filter(q => q[1]).map(([a, b]) => el('span', {}, el('b', { textContent: a }), b)), ...reasons(s));
+  const next = s.score.notes[0] ? ['고칠 점', s.score.notes[0]] : p.cuts && s.crops?.[0]?.v > p.cuts.now.v + p.cuts.edge ? [(v.comp?.v ?? 0) >= GOOD ? '다르게' : '고칠 점', s.crops[0].rule && s.crops[0].rule === p.cuts.now.id ? '조금 더 당겨 잡으면 또렷해요.' : `${s.crops[0].say}.`] : tip ? ['다음엔', `${tip.say}.`] : []; n.replaceChildren(...[['좋은 점', s.now && (v.comp?.v ?? 0) >= GOOD && titled(s.now) ? `${titled(s.now)}로 잘 담았어요.` : good?.[1]], next].filter(q => q[1]).map(([a, b]) => el('span', {}, el('b', { textContent: a }), b)), ...reasons(s));
 }
 function reasons(s, pick = null) { // 왜 이렇게 찍으라고 했는지, 왜 이렇게 자르라는지 보는 단추
   return pick?.why || P.tab === 'review' && (felt(s.rec)?.why || s.look.plan.cuts) ? [el('button', { type: 'button', className: 'why', ariaHasPopup: 'dialog', onclick: () => { tick(); explain(s, pick); } }, '근거', icon('next'))] : [];
@@ -331,7 +343,7 @@ function reviewTab() { // AI 리뷰: 항목마다 점수, 누르면 까닭
 function panel() {
   const s = P.s; if (!s) return; top(); sign();
   document.querySelectorAll('#tray>div').forEach(d => d.classList.toggle('now', d.dataset.tab === P.tab)); document.querySelectorAll('#photo>footer [data-tab]').forEach(b => b.classList.toggle('now', b.dataset.tab === P.tab));
-  cardTab(); reviewTab(); eraseTab(); power(); words($('knobs'), KNOBS, P.knob, k => { P.knob = k; knob(); }); knob();
+  cardTab(); reviewTab(); eraseTab(); power(); dated(); words($('knobs'), KNOBS, P.knob, k => { P.knob = k; knob(); }); knob();
   words($('crops'), [...(s.best ? [['best', '추천']] : s.crops?.length && !PRO.on ? [['cut0', '추천']] : []), ['full', '원래대로'], ...(s.edit.framed ? [['pro', '클로드']] : []), [1, '1:1'], [.8, '4:5'], [.75, '3:4'], [9 / 16, '9:16'], [4 / 3, '4:3'], [16 / 9, '16:9']], s.cropId, cropTo); turn();
 }
 /* ---------- 지우개 ---------- */
@@ -377,7 +389,8 @@ function cardTab() {
 }
 const signed = v => v > 0 ? `+${v}` : String(v);
 function knob() { const v = P.s.edit.knobs[P.knob] ?? 0; $('knob').value = v; $('knobValue').textContent = signed(v); }
-function turn() { $('rot').value = Math.round(clamp(P.s.rot, -10, 10) * 10); $('rotValue').textContent = `${P.s.rot.toFixed(1)}°`; }
+function plumb() { const s = P.s, b = $('plumb'), k = s.plumb || s.pitch; b.hidden = !k; b.setAttribute('aria-pressed', String(!!s.crop.pitch)); } // 기울어 모이는 건물 세로선을 세웠는지
+function turn() { plumb(); $('rot').value = Math.round(clamp(P.s.rot, -10, 10) * 10); $('rotValue').textContent = `${P.s.rot.toFixed(1)}°`; }
 function keep(s = P.s) { Object.assign(s.edit, { crop: { ...s.crop }, cropId: s.cropId, rot: s.rot }); }
 function cropTo(id) {
   const s = P.s; s.cropId = id; const base = id === 'best' ? s.best : s.crops?.find(q => q.id === id)?.r ?? s.full;
@@ -388,8 +401,9 @@ $('power').addEventListener('input', e => { P.s.edit.power = +e.target.value; $(
 $('knob').addEventListener('input', e => { let v = +e.target.value; if (Math.abs(v) < 4) v = 0; P.s.edit.knobs[P.knob] = v; $('knobValue').textContent = signed(v); redraw(); });
 $('knob').addEventListener('change', () => P.s && strip());
 $('quarter').addEventListener('click', () => { // 눕혀 찍은 사진 돌리기
-  const rec = P.s?.rec; if (!rec) return; tick(); rec.turn = ((rec.turn ?? 0) + 270) % 360; Object.assign(rec.edit, { crop: null, cropId: null, rot: null }); Object.assign(rec, { score: null, saved: false }); done.delete(rec); show(rec);
+  const rec = P.s?.rec; if (!rec) return; tick(); rec.turn = ((rec.turn ?? 0) + 270) % 360; Object.assign(rec.edit, { crop: null, cropId: null, rot: null, flat: false }); Object.assign(rec, { score: null, saved: false }); done.delete(rec); show(rec);
 });
+$('plumb').addEventListener('click', () => { const s = P.s, on = !s.crop.pitch; tick(); s.edit.flat = !on; s.pitch = on ? s.plumb || s.was || 0 : (s.was = s.pitch, 0); s.crop = fitIn({ ...s.crop, pitch: s.pitch, w: Math.max(s.crop.w, s.cropId === 'full' ? s.full.w : 0) }, s.AR); keep(); fit(); redraw(); turn(); });
 $('rot').addEventListener('pointerdown', () => { P.s.wide = P.s.crop.w; });
 $('rot').addEventListener('input', e => { const s = P.s; s.rot = +e.target.value / 10; $('rotValue').textContent = `${s.rot.toFixed(1)}°`; s.crop = fitIn({ ...s.crop, rot: s.rot, w: Math.max(s.crop.w, s.wide ?? s.crop.w) }, s.AR); keep(); redraw(); });
 document.querySelectorAll('#photo>footer [data-tab]').forEach(b => b.addEventListener('click', () => { P.tab = b.dataset.tab; panel(); if (P.s) comment(P.s); }));
@@ -460,7 +474,7 @@ export const photo = {
     const f = focusOf(pic, main, rec.info, seenAt(rec)); rec.soft = f?.issue ?? null; rec.thumb = await new Promise(r => t.toBlob(r, 'image/jpeg', .85)); if (rec.url) { URL.revokeObjectURL(rec.url); rec.url = null; } roll.put(rec); return { s, f };
   },
   async ready(rec, s) { // 찍은 뒤 쉬는 틈에 보정값까지 구해 둔다. 사진을 열면 바로 보정된 모습이 나온다
-    if (ai.state !== 'ready' || !await see(s)) return; await tone(s); done.set(rec, { look: s.look, main: s.main, score: s.score, tone: s.tone, ground: s.ground, old: s.old, small: s.small }); if (done.size > 4) done.delete(done.keys().next().value);
+    if (ai.state !== 'ready' || !await see(s)) return; await tone(s); done.set(rec, { look: s.look, main: s.main, crops: s.crops, score: s.score, tone: s.tone, ground: s.ground, old: s.old, small: s.small }); if (done.size > 4) done.delete(done.keys().next().value);
   },
   async judge(s, task) { // 연습·촬영 목록을 통과했는지
     if (!await see(s)) return null; const q = s.score, at = s.rec.at, v = judge(task, { main: s.main, subjects: s.look.subjects, m: q.m, pose: at.pose, zoom: at.zoom, front: at.front, plan: s.look.plan, v: q.v, info: s.rec.info, ar: s.pic.width / s.pic.height, tilt: q.tilt });

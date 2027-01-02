@@ -27,11 +27,11 @@ export function review({ img, look, pose = null, zoom = 1, info = null, front = 
   const w = Math.round(Math.sqrt(49152 * ar) / 3) * 3, h = Math.round(w / ar / 3) * 3, [half, hp] = sheet(w * 2, h * 2), [, p] = sheet(w, h, true);
   hp.drawImage(img, 0, 0, w * 2, h * 2); p.drawImage(half, 0, 0, w, h);
   const d = p.getImageData(0, 0, w, h).data, m = measure(d, w, h, main?.box, face, company(subjects, rest)), v = {}; let tilt = null, by = '';
-  v.light = lightCheck(m, main, rule); v.back = backCheck(m, { main, rest, rule, stick: face ? pole(d, w, h, face) : 0, ar, pose });
+  let key = null; v.light = lightCheck(m, main, rule); v.back = backCheck(m, { main, rest, rule, stick: face ? pole(d, w, h, face) : 0, ar, pose });
   const s = focusOf(img, main, info, long); if (s) v.sharp = s;
   // 각도: 찍을 때 센서 값이 있으면 그것으로, 없으면 사진 속 선으로 수평만
   if (pose) { const a = angleCheck(pose, rule); if (a) v.angle = a; }
-  else if (['view', 'room', 'car', 'full', 'many', 'person'].includes(rule)) { const [g, gp] = sheet(Math.round(320 * Math.sqrt(ar)), Math.round(320 / Math.sqrt(ar)), true); gp.drawImage(img, 0, 0, g.width, g.height); const t = lean(gp.getImageData(0, 0, g.width, g.height).data, g.width, g.height); if (t) { tilt = -t.deg; by = t.by; v.angle = { v: Math.round(clamp(97 - Math.abs(tilt) * 9, 10, 97)), issue: null, msg: '' }; } }
+  else if (['view', 'room', 'car', 'full', 'many', 'person'].includes(rule)) { const [g, gp] = sheet(Math.round(320 * Math.sqrt(ar)), Math.round(320 / Math.sqrt(ar)), true); gp.drawImage(img, 0, 0, g.width, g.height); const t = lean(gp.getImageData(0, 0, g.width, g.height).data, g.width, g.height); if (t) { tilt = -t.deg; by = t.by; if (t.by === 'v' && t.n > 6 && t.sure > 1.8 && t.wide > .5) key = t.key; v.angle = { v: Math.round(clamp(97 - Math.abs(tilt) * 9, 10, 97)), issue: null, msg: '' }; } }
   // 구도: 사람들이 고른 '잘 찍은 틀'과의 차이 + 잘린 주인공. 가이드대로 찍었으면 따지지 않는다
   if (!guided) {
     const r = rangeCheck({ main, rule, zoom, steps, front, ar }); if (r.issue) v.range = r;
@@ -43,7 +43,7 @@ export function review({ img, look, pose = null, zoom = 1, info = null, front = 
   const c = plan?.cuts; if (c && !v.comp) { const lack = Math.max(0, (c.list[0]?.v ?? -9) - c.now.v), k = c.now.id ? c.now.k : 0; v.comp = { v: Math.round(clamp(80 + 13 * k + 5 * clamp(c.now.g, -1, 1.2) - 25 * Math.max(0, lack - c.edge + .02) - (c.ahead ? 8 + 10 * Math.min(1, c.ahead.gain) : 0), 55, 97)), issue: null, msg: lack > c.edge ? `${c.list[0].say}.` : c.ahead ? `${c.ahead.say}.` : k > .5 ? `${c.now.name} 구도가 잡혔어요.` : '지금 구도가 좋아요.' }; } // 풍경: 잘라 본 컷들과 견준다
   v.comp ??= { v: Math.round(clamp(96 - (plan?.gap ?? .1) / .22 * 14, 78, 96)), issue: null, msg: '구도가 좋아요.' };
   const notes = Object.keys(PART).filter(k => v[k]?.issue && !['flat', 'level'].includes(v[k].issue)).sort((a, b) => (v[a].v - 60) * PART[a] - (v[b].v - 60) * PART[b]).map(k => v[k].msg);
-  return { v, notes, rule, tilt, by, name: main?.name ?? null, m };
+  return { v, notes, rule, tilt, by, key, name: main?.name ?? null, m };
 }
 export function focusOf(img, main, info, long = 2048) { // 주인공(얼굴이 있으면 얼굴)이 또렷한지. 찍기 전 화면과 같은 크기(긴 변 long)에서 봐야 '찍으세요' 해 놓고 흐리다고 하지 않는다
   const W = img.width, H = img.height, ar = W / H, face = main?.face, k = Math.min(1, long / Math.max(W, H)), b = face?.box ?? main?.box ?? [.2, .2 / ar, .8, .8 / ar], pad = face ? .25 * (b[2] - b[0]) : 0;

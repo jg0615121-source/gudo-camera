@@ -2,6 +2,7 @@
 // 계산은 사람 눈에 고르게 느껴지는 색 공간(OKLab)에서 한다. 밝기를 바꿔도 색이 형광빛으로 튀지 않는다.
 import { plan, preview, skin } from './master.js';
 import { mine, read as learned } from './learn.js';
+import { saved } from './store.js';
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), rad = Math.PI / 180;
 const dec = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4, enc = v => v <= 0 ? 0 : v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055;
 const cube = Math.cbrt;
@@ -48,11 +49,19 @@ export const LOOKS = {
 };
 export function adopt() { for (const k of Object.keys(LOOKS)) if (LOOKS[k].map) delete LOOKS[k]; for (const m of mine) LOOKS[m.id] = { ...LOOKS.base, name: m.name, map: m.map }; } // 배운 필터: 자동 보정에 그 앱과의 차이를 더한다
 adopt();
-export const order = () => ['base', ...mine.map(m => m.id), ...Object.keys(LOOKS).filter(k => !['base', 'land', 'pro'].includes(k) && !LOOKS[k].map)];
-export function suit(main, { night, stats } = {}) { // 이 장면에 어울리는 색감 하나
-  if (main?.kind === 'person') return 'skin'; if (['cake', 'dish', 'fruit', 'cup', 'glass'].includes(main?.kind)) return 'tasty';
-  if (night) return 'night'; if (stats?.cast > .42 && stats.p50 < .66) return 'dusk'; if (!main && stats?.p90 - stats?.p10 < .36) return 'deep'; return main ? 'base' : stats?.p50 > .68 ? 'clear' : 'deep';
+export const stars = () => saved.get('stars', '').split(',').filter(k => LOOKS[k] && k !== 'base'); // 즐겨 쓰는 색감은 맨 앞에 나온다
+export const star = k => { const l = stars(), on = !l.includes(k); saved.set('stars', (on ? [k, ...l] : l.filter(q => q !== k)).join()); return on; };
+export const order = () => { const all = [...mine.map(m => m.id), ...Object.keys(LOOKS).filter(k => !['base', 'land', 'pro'].includes(k) && !LOOKS[k].map)], s = stars(); return ['base', ...s, ...all.filter(k => !s.includes(k))]; };
+export const TELL = { base: '밝기와 색만 다듬어요', skin: '살색을 밝고 고르게 해요', tasty: '붉은빛과 윤기를 살려요', film: '초록과 파랑을 덜고 그늘을 살짝 띄워요', clear: '밝고 맑게, 색은 옅게 해요', deep: '그늘을 눌러 색을 깊게 해요', dusk: '노란빛과 붉은빛을 진하게 해요', night: '어두운 곳은 누르고 불빛을 살려요', pastel: '색을 옅고 부드럽게 해요', old: '빛바랜 옛 사진처럼 만들어요', mono: '색을 빼고 밝고 어두움만 남겨요', noir: '검은 곳을 더 검게 한 흑백이에요', none: '아무것도 만지지 않아요' };
+export function advise(main, { night, stats: s = {} } = {}, sight = null) { // 이 장면에 권할 색감 하나와, 무엇을 보고 그랬는지
+  const at = (...l) => l.includes(sight?.key), gap = (s.p90 ?? 1) - (s.p10 ?? 0), got = (id, why) => ({ id, why });
+  if (main?.kind === 'person') return got('skin', '사람이 주인공이에요.'); if (['cake', 'dish', 'fruit', 'cup', 'glass'].includes(main?.kind) || sight?.group === 'food') return got('tasty', '음식이 주인공이에요.');
+  if (night || at('night')) return got('night', '어두운 곳이 많고 불빛이 있어요.'); if (at('dusk') || s.cast > .42 && s.p50 < .66) return got('dusk', '빛이 노랗고 붉어요.');
+  if (s.sat < .1 && gap > .45) return got('mono', '색이 거의 없고 밝고 어두운 차이가 커요.'); if (at('snow')) return got('clear', '하얀 곳이 넓어요.'); if (at('blossom', 'flower')) return got('pastel', '꽃 색이 여려요.');
+  if (at('alley', 'temple', 'hall')) return got('film', '오래된 벽과 길이 보여요.'); if (main) return got('base', '지금 색이 자연스러워요.');
+  if (gap < .36) return got('deep', '밝고 어두운 차이가 적어 밋밋해요.'); if (s.p50 > .68) return got('clear', '전체가 밝고 환해요.'); if (s.sat > .42) return got('base', '색이 이미 진해요.'); return s.p10 < .24 && s.p50 < .5 ? got('deep', '그늘이 넓어요.') : got('base', '색과 밝기가 고르게 좋아요.');
 }
+export const suit = (main, a, sight) => advise(main, a, sight).id;
 
 // 찍기 전에 맞춘 밝기(ev, 스톱)를 화면에서 흉내 낸다. 저장할 때는 bake가 밝은 곳이 하얗게 날아가지 않게 다시 계산한다
 export const shine = ev => 2 ** (ev / 2.4);
@@ -126,11 +135,11 @@ export async function master(G, how, ask) { // 사진 한 장의 보정값을 �
 }
 // 사진마다 다른 기본값. data: 줄인 사진 RGBA, subject: 주인공 상자(0~1, 폭·높이 각각), kind: person|food|view|''
 export function auto({ data, width: w, height: h }, { subject = null, kind = '', merged = false } = {}) {
-  const all = [], who = []; let R = 0, G = 0, B = 0, W = 0;
+  const all = [], who = []; let R = 0, G = 0, B = 0, W = 0, S = 0;
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) {
     const j = (y * w + x) * 4, r = data[j] / 255, g = data[j + 1] / 255, b = data[j + 2] / 255, l = cube(.2126 * dec(r) + .7152 * dec(g) + .0722 * dec(b)), hi = Math.max(r, g, b), lo = Math.min(r, g, b); all.push(l);
     if (subject && x / w > subject[0] && x / w < subject[2] && y / h > subject[1] && y / h < subject[3]) who.push(l);
-    const s = hi ? (hi - lo) / hi : 0; if (l > .35 && l < .95 && s < .3) { const k = (1 - s / .3) * l; R += dec(r) * k; G += dec(g) * k; B += dec(b) * k; W += k; } // 흰색·회색에 가까운 곳
+    const s = hi ? (hi - lo) / hi : 0; S += s; if (l > .35 && l < .95 && s < .3) { const k = (1 - s / .3) * l; R += dec(r) * k; G += dec(g) * k; B += dec(b) * k; W += k; } // 흰색·회색에 가까운 곳
   }
   const at = (a, q) => a[Math.min(a.length - 1, a.length * q | 0)] ?? 0, s = all.sort((a, b) => a - b); who.sort((a, b) => a - b);
   const p1 = at(s, .01), p10 = at(s, .1), p50 = at(s, .5), p90 = at(s, .9), p99 = at(s, .99), me = who.length > 40 ? at(who, .55) : null, night = p50 < .3 && p90 < .72;
@@ -140,7 +149,7 @@ export function auto({ data, width: w, height: h }, { subject = null, kind = '',
   return {
     expo, black: clamp((p1 - .06) * .55, 0, .08), white: 1 - (p99 < .955 ? 1 - clamp(p99 + .035, .92, 1) : 0) * clamp((.68 - p50) / .16, 0, 1), contrast: clamp((.5 - (p90 - p10)) * 1.1, -.25, .35),
     warm: Math.abs(cast) > .3 ? -(cast - Math.sign(cast) * .3) * (kind === 'food' && cast > 0 ? .2 : .36) : 0, tint: Math.abs(green) > .4 ? (green - Math.sign(green) * .4) * .25 : 0, sat: 0,
-    dark: clamp((.42 - (me ?? p50)) * 1.3 + (night ? 0 : (.24 - p10) * .6), 0, night || merged ? .3 : .5), light: clamp((p99 - .97) * 8, 0, .3), clarity: kind === 'person' ? 0 : .06, sharp: merged ? .3 : .08, night, stats: { p1, p10, p50, p90, p99, me, cast, green },
+    dark: clamp((.42 - (me ?? p50)) * 1.3 + (night ? 0 : (.24 - p10) * .6), 0, night || merged ? .3 : .5), light: clamp((p99 - .97) * 8, 0, .3), clarity: kind === 'person' ? 0 : .06, sharp: merged ? .3 : .08, night, stats: { p1, p10, p50, p90, p99, me, cast, green, sat: S / (all.length || 1) },
   };
 }
 export function wish(px, how) { // 찍기 전에 권할 밝기(스톱). 주인공이 어둡거나 너무 밝을 때만

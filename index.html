@@ -100,7 +100,7 @@
     <div id="blink"></div>
   </div></main>
   <div id="task" hidden><button id="taskPrev" aria-label="이전 컷"><svg class="i"><use href="#i-back"/></svg></button><p><b id="taskName"></b><span id="taskTip"></span></p><button id="taskEnd">그만</button></div>
-  <div id="card"><p role="status"><b id="cardName"></b><span id="cardText"></span></p><button id="whyOpen" aria-haspopup="dialog" hidden>근거<svg class="i"><use href="#i-next"/></svg></button></div>
+  <div id="card"><p role="status"><b id="cardName"></b><span id="cardText"></span></p><button id="lookDo" hidden></button><button id="whyOpen" aria-haspopup="dialog" hidden>근거<svg class="i"><use href="#i-next"/></svg></button></div>
   <div id="rows">
     <div class="row" data-row="cuts"><div class="cuts" id="cuts" role="radiogroup" aria-label="추천 컷"></div></div>
     <div class="row" data-row="poses"><div id="poses" role="radiogroup" aria-label="포즈"></div></div>
@@ -128,9 +128,9 @@
   <div id="tray">
     <div data-tab="review"><div id="review"></div></div>
     <div data-tab="pro"><div id="pro" class="talk"></div></div>
-    <div data-tab="look"><div id="strip" role="radiogroup" aria-label="색감"></div><label class="rule"><output id="powerValue"></output><input type="range" id="power" min="0" max="100" aria-label="세기"></label></div>
+    <div data-tab="look"><div id="strip" role="radiogroup" aria-label="색감"></div><label class="rule"><output id="powerValue"></output><input type="range" id="power" min="0" max="100" aria-label="세기"></label><button id="dated" aria-pressed="false">날짜</button></div>
     <div data-tab="tune"><div class="words" id="knobs" role="radiogroup" aria-label="조절"></div><label class="rule"><output id="knobValue"></output><input type="range" id="knob" min="-100" max="100" aria-label="값"></label></div>
-    <div data-tab="crop"><div class="words" id="crops" role="radiogroup" aria-label="비율"></div><div id="lean"><button id="quarter" aria-label="90° 돌리기"><svg class="i"><use href="#i-quarter"/></svg></button><label class="rule"><output id="rotValue"></output><input type="range" id="rot" min="-100" max="100" aria-label="기울기"></label></div></div>
+    <div data-tab="crop"><div class="words" id="crops" role="radiogroup" aria-label="비율"></div><div id="lean"><button id="quarter" aria-label="90° 돌리기"><svg class="i"><use href="#i-quarter"/></svg></button><label class="rule"><output id="rotValue"></output><input type="range" id="rot" min="-100" max="100" aria-label="기울기"></label><button id="plumb" aria-pressed="false" hidden>건물 세우기</button></div></div>
     <div data-tab="erase"><div id="erase" class="talk"></div></div>
     <div data-tab="card"><div class="words" id="cardShape" role="radiogroup" aria-label="모양"></div><div class="words" id="cardPaper" role="radiogroup" aria-label="바탕"></div><div class="words" id="cardLines" role="radiogroup" aria-label="구도 선"></div></div>
   </div>
