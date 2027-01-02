@@ -11,7 +11,8 @@
 // 좌표는 모두 "화면 폭 = 1" 기준.
 import * as ort from '../lib/ort.wasm.min.mjs';
 import { horizon, sky, skyline, vanish } from './scene.js';
-import { KINDS, read, settle, shots, teach } from './land.js';
+import { GOOD, KINDS, read, settle, shots, teach } from './land.js';
+import { Hunt } from './hunt.js';
 
 const DET = 416, INSIDE = ['746', '772']; // 물체 인식기가 속으로 계산하는 특징 두 겹 (26×26칸, 13×13칸). 장면이 무엇인지 알아보는 데 다시 쓴다
 function open2(f) { // 그 특징도 밖으로 나오게, 모델 파일 끝에 이름만 덧붙인다. 모델을 새로 받지 않아도 된다
@@ -504,18 +505,27 @@ async function skeleton(rgba, ar, box) { // 사람 하나의 관절 17곳 [x, y,
 }
 
 /* ---------- 창구 ---------- */
+const pics = new Map(), keep = q => { if (!q.keep) return; for (const k of pics.keys()) { if (pics.size < 30) break; pics.delete(k); } pics.set(q.keep, { px: q.det, stride: DET, w: q.ar >= 1 ? DET : DET * q.ar }); }; let hunter = null; // 둘러보는 동안 본 화면들
 const JOBS = {
   up: async q => ({ up: (await placeOf(q.det, q.ar)).up }),
-  async judge(q) { const w = Math.round(q.ar >= 1 ? DET : DET * q.ar), h = Math.round(q.ar >= 1 ? DET / q.ar : DET), S = SHIFTS[(q.k ?? 0) % 4], e = await see(q.det, DET, [S[0] * w, S[1] * h, S[2] * w, S[3] * h]), { name, group, most, out } = tell(e.p); return { good: e.good, name, group, most, out }; },
+  async judge(q) { const w = Math.round(q.ar >= 1 ? DET : DET * q.ar), h = Math.round(q.ar >= 1 ? DET / q.ar : DET), S = SHIFTS[(q.k ?? 0) % 4]; keep(q); const e = await see(q.det, DET, [S[0] * w, S[1] * h, S[2] * w, S[3] * h]), { name, group, most, out } = tell(e.p); return { good: e.good, name, group, most, out }; },
+  tile({ id0, px, w, stride }) { pics.set(id0, { px, stride, w }); return true; }, // 넓은 렌즈로 잠깐 본 화면
+  async hunt({ world, tiles, ar, least, most, count, been }) { // 둘러본 곳을 이어 붙여 가장 좋은 자리를 찾는다. 한 번에 몇 군데씩
+    if (!sight) return null; if (hunter?.world !== world) { hunter = new Hunt(ar); hunter.world = world; } const l = tiles.filter(t => pics.has(t.id)).map(t => ({ ...pics.get(t.id), M: t.M, wide: t.wide, bent: t.bent })); if (!l.length) return null;
+    const { best, done, tried } = await hunter.go({ tiles: l, names: tiles.map(t => t.id).join(), least, most, count, been }, async (px, stride, box) => (await see(px, stride, box)).raw); return { best: best && { x: best.x, y: best.y, z: best.z, good: place100(best.sum / best.n), sure: best.n > 2 }, done, tried };
+  },
+  async crop({ at }) { return hunter?.map ? hunter.cut(at) : null; }, // 찾은 자리의 그림
   async look(q) { // 무엇이 있는지. small이 있으면 추천 구도까지
-    const eyes = q.big && sight ? await steady(q.big, q.bw, q.bw, q.bh, [[q.det, DET, Math.round(q.ar >= 1 ? DET : DET * q.ar), Math.round(q.ar >= 1 ? DET / q.ar : DET), 1], [q.big, q.bw, q.bw, q.bh, 2]]) : null, T = eyes && tell(eyes.p), off = q.mode === 'view' && !q.pick && T?.inside > .7, want = off ? 'auto' : q.mode; // 풍경을 골랐어도 책상이나 방 안을 비추면 물건과 실내로 본다
+    keep(q);     const eyes = q.big && sight ? await steady(q.big, q.bw, q.bw, q.bh, [[q.det, DET, Math.round(q.ar >= 1 ? DET : DET * q.ar), Math.round(q.ar >= 1 ? DET / q.ar : DET), 1], [q.big, q.bw, q.bw, q.bh, 2]]) : null, T = eyes && tell(eyes.p), off = q.mode === 'view' && !q.pick && T?.inside > .7, want = off ? 'auto' : q.mode; // 풍경을 골랐어도 책상이나 방 안을 비추면 물건과 실내로 본다
     const found = await findThings(q.det, q.ar), faces = found.faces, things = tidy(found.things), X = found.inside && gather(found.inside, q.ar), P = want === 'auto' && !q.pick && X ? told(X, sort, SCENES) : null; if (P) stars(things, P, q.ar, q.was); // 고르지 않았으면 장면부터 알아본다
     let mode = P ? genre(things, P, q.ar) : want; if (P && T && !things.some(t => t.star > 0)) { if (mode !== 'auto' && T.inside > .6) mode = (T.g.in ?? 0) > .6 * T.inside ? 'room' : 'auto'; else if (mode === 'room' && T.out > .7 || mode === 'auto' && T.out > .85 && !things.some(t => t.p > .6 && !['room', 'table'].includes(t.kind) && area(t.box) * q.ar > .06)) mode = 'view'; } // 더 잘 알아보는 눈이 다르게 봤으면 그쪽을 믿는다
     let chosen = chooseSubjects(things, q.ar, mode, q.pick, q.was); if (!P || chosen.subjects.length || P.food + P.item + P.pet > .4 || T && T.inside - (T.g.in ?? 0) > .6) chosen = await findMain({ ...q, mode }, things, chosen);
     let place = null; const first = chosen.subjects[0]; if (P && q.small && first && first.kind !== 'person' && !(first.p > .6 && first.kind !== 'thing') && !(T?.inside > .5)) { place = await placeOf(q.det, q.ar); if (WILD.reduce((a, k) => a + place.kinds[k], 0) > .7 || first.kind === 'thing' && outside(place.parts) > OUT || T?.out > .65) { mode = 'view'; chosen = chooseSubjects(things, q.ar, mode, q.pick, q.was); } } // 바위나 나무를 이름 모를 물건이나 동물로 잘못 본 풍경을 되돌린다
+    if (P && T && eyes.good < GOOD && T.inside < .5 && chosen.subjects[0]?.kind === 'thing' && !chosen.subjects[0].name) { mode = 'view'; chosen = chooseSubjects(things, q.ar, mode, q.pick, q.was); } // 방 안도 아닌데 이름 모를 것을 주인공으로 잡아 봐야 좋은 사진이 안 된다. 풍경으로 보고 둘러보게 한다
+    const s0 = chosen.subjects[0]; if (P && T && !q.pick && mode === 'auto' && s0 && s0.kind !== 'person' && T.out > .5 && T.out > 2 * T.inside && area(s0.box) * q.ar < .1 && (T.g.pet ?? 0) + (T.g.food ?? 0) + (T.g.ride ?? 0) + (T.g.man ?? 0) < .25) { mode = 'view'; chosen = chooseSubjects(things, q.ar, mode, q.pick, q.was); } // 건물의 시계나 길가의 의자처럼 풍경 속의 작은 물건을 주인공으로 잡지 않는다
     if (T?.group === 'man' && !things.some(t => t.kind === 'person')) T.name = ''; // 서핑 보드만 보고 사람이라고 적지 않는다
     if (P && mode === 'auto' && !chosen.subjects.length) mode = T ? T.out > T.inside ? 'view' : 'room' : P.room > P.view + P.ride ? 'room' : 'view'; const top = chosen.subjects[0], scene = ['view', 'room'].includes(mode) || !top ? mode : want !== 'auto' ? want : top.kind === 'person' || top.kind === 'pet' ? top.kind : top.kind === 'car' ? 'ride' : ['dish', 'cake', 'fruit', 'cup', 'glass'].includes(top.kind) ? 'food' : 'item';
-    const p = q.small ? await plan({ ...q, mode, place: top ? null : place ?? await placeOf(q.det, q.ar), look: T && { p: eyes.p, out: T.out }, good: eyes?.good, after: eyes && q.live && !top ? await turned(eyes) : null, see: eyes && (async ([a, b, c, d], twice) => { const at = ([x, y, u, v]) => see(q.big, q.bw, [(a + (c - a) * x) * q.bw, (b + (d - b) * y) * q.bh, (a + (c - a) * u) * q.bw, (b + (d - b) * v) * q.bh]), r = await at(SHIFTS[twice ? 1 : 0]); return r.good; }) }, chosen) : null; if (q.body) for (const t of chosen.subjects.filter(t => t.kind === 'person' && !t.many).slice(0, 2)) t.body = await skeleton(q.det, q.ar, t.box); // 포즈를 볼 때만
+    const p = q.small ? await plan({ ...q, mode, place: top ? null : place ?? await placeOf(q.det, q.ar), look: T && { p: eyes.p, out: T.out }, good: q.force ?? eyes?.good, after: eyes && q.live && !top ? await turned(eyes) : null, see: eyes && (async ([a, b, c, d], twice) => { const at = ([x, y, u, v]) => see(q.big, q.bw, [(a + (c - a) * x) * q.bw, (b + (d - b) * y) * q.bh, (a + (c - a) * u) * q.bw, (b + (d - b) * v) * q.bh]), r = await at(SHIFTS[twice ? 1 : 0]); return r.good; }) }, chosen) : null; if (q.body) for (const t of chosen.subjects.filter(t => t.kind === 'person' && !t.many).slice(0, 2)) t.body = await skeleton(q.det, q.ar, t.box); // 포즈를 볼 때만
     return { ...chosen, faces, ar: q.ar, plan: p, scene, open: P ? P.view + .5 * P.ride > .3 : false, as: want, off, good: eyes?.good ?? null, sight: T && { key: T.key, name: T.name, sure: T.sure, group: T.group, most: T.most, out: T.out, inside: T.inside } };
   },
   async cut({ px }) { // 256×256으로 줄인 조각에서 주인공의 모양 (0~1)

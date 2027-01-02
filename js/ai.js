@@ -27,8 +27,8 @@ export const ai = {
     detPen.fillStyle = 'rgb(114,114,114)'; detPen.fillRect(0, 0, 416, 416); detPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, dw, dh); return [detPen.getImageData(0, 0, 416, 416).data, dw, dh];
   },
   up(paint, ar) { const [det] = ai.show(paint, ar); return send('up', { det, ar }, [det.buffer]); }, // 어느 쪽이 위인지
-  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false, scales = null } = {}) { // scales: 당겨도 화질이 떨어지지 않는 틀 크기
-    const [det, dw, dh] = ai.show(paint, ar), snap = v => Math.round(v / 32) * 32, q = { det, ar, live, mode, pick, was, body, scales };
+  look(paint, ar, { full = true, live = true, mode = 'auto', pick = null, was = null, body = false, scales = null, keep = 0, force = null } = {}) { // scales: 당겨도 화질이 떨어지지 않는 틀 크기
+    const [det, dw, dh] = ai.show(paint, ar), snap = v => Math.round(v / 32) * 32, q = { det, ar, live, mode, pick, was, body, scales, keep, force }; // force: 점수를 이미 알 때
     if (full) {
       small.width = snap(ar >= 1 ? 256 * ar : 256); small.height = snap(ar >= 1 ? 256 : 256 / ar); smallPen.imageSmoothingQuality = 'high';
       smallPen.drawImage(half, 0, 0, dw * 2, dh * 2, 0, 0, small.width, small.height);
@@ -36,7 +36,8 @@ export const ai = {
     }
     return send('look', q, [q.det.buffer, ...(q.small ? [q.small.buffer, q.big.buffer] : [])]);
   },
-  judge(paint, ar) { const [det] = ai.show(paint, ar); return send('judge', { det, ar, k: seq }, [det.buffer]); }, // 지금 화면의 구도 점수와 무엇인지만. 가벼워서 1초에 두세 번 물어도 된다
+  judge(paint, ar, keep = 0) { const [det] = ai.show(paint, ar); return send('judge', { det, ar, k: seq, keep }, [det.buffer]); }, // 지금 화면의 구도 점수와 무엇인지만. 가벼워서 1초에 두세 번 물어도 된다
+  tile: (id, { data, width }) => send('tile', { id0: id, px: data, w: width, stride: width }, [data.buffer]), hunt: q => send('hunt', q), crop: at => send('crop', { at }), // 둘러본 곳에서 가장 좋은 자리 찾기 (hunt.js)
   cut: px => send('cut', { px }, [px.buffer]), // px: 256×256 RGBA → 주인공의 모양
   grade: (px, who) => send('grade', { px, who }, [px.buffer]), // px: 높이 256 RGBA → 색 표. who면 인물 보정가
 };

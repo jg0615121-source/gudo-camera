@@ -28,7 +28,7 @@ export class Camera {
     ask.then(s => { if (late()) s.getTracks().forEach(t => t.stop()); }, () => {}); // 늦게 온 것은 끈다
     const s = await ask; if (late()) return false; // 허용 창이 떠 있는지 알 길이 없어서(떠 있어도 'granted'라고 할 때가 있다) 얼마든지 기다린다
     const t = s.getVideoTracks()[0], can = t.getCapabilities?.() ?? {}, v = this.video, calls = !!v.requestVideoFrameCallback;
-    Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, still: null });
+    Object.assign(this, { stream: s, track: t, front, zoom: 1, lens: 1, digital: 1, want: 1, busy: false, away: false, still: null });
     this.near = can.focusDistance?.min; // 이보다 가까우면 초점이 안 맞는다 (m)
     this.range = can.zoom?.max > (can.zoom?.min ?? 1) ? [can.zoom.min, Math.min(10, can.zoom.max)] : null;
     if (typeof ImageCapture === 'function') { this.still = new ImageCapture(t); this.can = null; this.still.getPhotoCapabilities?.().then(c => { this.can = c; }, () => {}); }
@@ -58,6 +58,10 @@ export class Camera {
     const z = this.want, t = this.track; this.busy = true;
     const done = ok => { if (this.track !== t) return; this.busy = false; if (ok) this.lens = z; else this.range = null; if (!ok) this.zoomTo(this.zoom); else this.push(); };
     t.applyConstraints({ advanced: [{ zoom: z }] }).then(() => done(true), () => done(false));
+  }
+  async glance(z) { // 고른 배율은 그대로 두고 렌즈만 잠깐 바꾼다. 되돌릴 때까지 다른 배율 바꾸기는 기다린다
+    const t = this.track; if (!this.range || !t || this.busy && !this.away) return false; this.busy = this.away = true;
+    try { await soon(t.applyConstraints({ advanced: [{ zoom: z }] }), 700); } catch { return false; } finally { if (Math.abs(z - this.lens) < .002 || this.track !== t) { this.busy = this.away = false; this.push(); } } return this.track === t;
   }
   // 사진 한 장. {blob} 진짜 사진, 안 되는 브라우저면 {canvas} 화면 그대로
   async photo(flash = 'off') {

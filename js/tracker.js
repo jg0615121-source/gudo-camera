@@ -236,6 +236,9 @@ export function makeTracker(w, h) {
       }
       return { T: r.T, good: r.good, seen: r.seen, flow: { w: gw, h: gh, d } };
     },
+    resume(g, M, scale) { // 놓친 뒤에 어디를 보고 있는지 다시 알아냈으면 거기서부터 이어 간다. M: 처음 장면 → 지금 화면
+      if (flat) return false; const p = pyramid(g), next = makeKey(p); if (next.pts.length < 10) return false; key = next; K = M; T = [1, 0, 0, 0]; prev = p[TOP]; miss = 0; if (scale) at0 = scale; return true;
+    },
     whole() { flat = { a: first.pyr[TOP], x: 0, y: 0, k: 1, reach: 6 }; return true; }, // 모서리가 모자란 풍경이면 화면 전체로 따라간다
     ignore(boxes) { // 사람이 옮기는 물건 위의 점은 빼고 배경만 보고 따라간다. 처음 장면 좌표(px)
       skip = boxes; const f = kept(first.pts, [1, 0, 0, 0]), k = kept(key.pts, K); plain = k.length < 14; if (f.length >= 14) first = { ...first, pts: f }; if (!plain) key = { ...key, pts: k };
