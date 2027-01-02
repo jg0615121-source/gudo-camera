@@ -1,4 +1,5 @@
 {"tag": "land", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.5, "y": 0.5, "w": 0.5, "level": true}, "nosensor": true, "robot": "land"}
+{"tag": "find", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.7, "y": 0.65, "w": 0.25, "level": true}, "nosensor": true, "robot": "turn"}
 {"tag": "turn", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.8, "y": 0.67, "w": 0.3, "level": true}, "nosensor": true, "robot": "turn"}
 {"tag": "walk", "photo": "/test/scene/hill.jpg", "pose": {"x": 0.5, "y": 0.5, "w": 0.5, "level": true}, "items": [{"src": "/test/scene/doll.png", "x": 1020, "y": 1640, "w": 160}], "nosensor": true, "rub": [0.43, 0.72, 0.43, 0.9], "robot": "walk"}
 {"tag": "table", "photo": "/test/scene/table.jpg", "pose": {"x": 0.41, "y": 0.5, "w": 0.95, "down": 42}, "items": [{"src": "/test/scene/cup.png", "x": 1950, "y": 2150, "w": 980}, {"src": "/test/scene/orange.png", "x": 800, "y": 1980, "w": 420}, {"src": "/test/scene/orange.png", "x": 1080, "y": 2650, "w": 460}], "robot": "look"}
